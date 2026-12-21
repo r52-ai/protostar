@@ -1,0 +1,71 @@
+{
+ "config": "cg-config-v4.0.0_aces-v2.0_ocio-v2.5",
+ "pyopencolorio": "2.5.2",
+ "pixels": 1024,
+ "cases": [
+  {
+   "view": [
+    "ACEScg",
+    "sRGB - Display",
+    "ACES 2.0 - SDR 100 nits (Rec.709)"
+   ]
+  },
+  {
+   "view": [
+    "ACEScg",
+    "Rec.1886 Rec.709 - Display",
+    "ACES 2.0 - SDR 100 nits (Rec.709)"
+   ]
+  },
+  {
+   "view": [
+    "ACEScg",
+    "Display P3 - Display",
+    "ACES 2.0 - SDR 100 nits (P3 D65)"
+   ]
+  },
+  {
+   "view": [
+    "ACEScg",
+    "sRGB - Display",
+    "Un-tone-mapped"
+   ]
+  },
+  {
+   "convert": [
+    "Linear Rec.709 (sRGB)",
+    "ACEScg"
+   ]
+  },
+  {
+   "convert": [
+    "ACES2065-1",
+    "ACEScg"
+   ]
+  },
+  {
+   "convert": [
+    "sRGB Encoded Rec.709 (sRGB)",
+    "ACEScg"
+   ]
+  },
+  {
+   "convert": [
+    "ACEScg",
+    "ACEScct"
+   ]
+  },
+  {
+   "convert": [
+    "ACEScg",
+    "sRGB Encoded Rec.709 (sRGB)"
+   ]
+  },
+  {
+   "convert": [
+    "ACEScg",
+    "Linear Rec.2020"
+   ]
+  }
+ ]
+}

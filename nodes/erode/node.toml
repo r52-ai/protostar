@@ -1,0 +1,28 @@
+[node]
+id = "protostar.erode"
+version = 1
+category = "matte"
+label = "Erode"
+summary = "size {size}"
+quick = ["size"]
+aka = ["Erode (filter)", "FilterErode", "Erode (fast)", "Dilate", "Choke", "Simple Choker", "Matte Choker"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "matte"
+
+[ports.outputs]
+out = "matte"
+
+[params.size]
+type = "float"
+default = 1.0
+range = [-10.0, 10.0]
+unit = "px"
+label = "Size"
+term = "erode / dilate (choke / spread)"
+tip = "How far to move the matte's edge, in pixels: above 0 shrinks it, below 0 grows it. Fractions move it part of a pixel."
+
+[kernel]
+roi = "code"
+precision = "half"

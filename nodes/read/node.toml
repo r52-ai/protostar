@@ -1,0 +1,53 @@
+[node]
+id = "protostar.read"
+version = 1
+category = "input-output"
+label = "Read"
+summary = "{path}"
+quick = ["path", "colour_space"]
+aka = ["Read", "Loader", "File", "Import"]
+lesson = "lesson.md"
+
+[ports.outputs]
+out = "image"
+
+[params.path]
+type = "path"
+default = ""
+animatable = false
+label = "File"
+term = "file"
+tip = "The image, sequence or movie to read: #### or %04d stands for the frame number."
+
+[params.colour_space]
+type = "string"
+names = "colour_spaces"
+default = ""
+animatable = false
+label = "Colour space"
+term = "input colour space"
+tip = "The colour space the file is in; empty means the file's tag or the OCIO config's file rules decide."
+
+[params.before]
+type = "enum"
+options = ["hold", "black"]
+option_labels = ["Hold the first frame", "Black"]
+default = "hold"
+animatable = false
+label = "Before"
+term = "before"
+tip = "What to show at frames before the sequence starts."
+
+[params.after]
+type = "enum"
+options = ["hold", "black"]
+option_labels = ["Hold the last frame", "Black"]
+default = "hold"
+animatable = false
+label = "After"
+term = "after"
+tip = "What to show at frames after the sequence ends."
+
+[kernel]
+roi = "same"
+precision = "half"

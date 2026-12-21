@@ -1,0 +1,39 @@
+[package]
+name = "protostar-app"
+description = "ProtoStar's app: the window, the viewer and the panels, a client of the command layer (ADR 0004) on egui (ADRs 0010, 0039)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "protostar-app"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.22"
+eframe.workspace = true
+egui.workspace = true
+egui_tiles.workspace = true
+keyring = "4"
+protostar-color = { path = "../protostar-color" }
+protostar-commands = { path = "../protostar-commands" }
+protostar-engine = { path = "../protostar-engine" }
+protostar-gpu = { path = "../protostar-gpu" }
+protostar-graph = { path = "../protostar-graph" }
+protostar-io = { path = "../protostar-io" }
+protostar-mcp = { path = "../protostar-mcp" }
+protostar-nodes = { path = "../protostar-nodes" }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+serde.workspace = true
+serde_json.workspace = true
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+wgpu.workspace = true
+
+[dev-dependencies]
+egui_kittest = { workspace = true, features = ["wgpu", "eframe"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[lints]
+workspace = true

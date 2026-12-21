@@ -1,0 +1,28 @@
+# Nuke writes these next to any script you open.
+*.autosave
+# Operating system clutter.
+.DS_Store
+Thumbs.db
+__pycache__/
+/YouTube/
+
+target/
+testdata/*
+!testdata/README.md
+
+# Python venvs for reference scripts (see crates/protostar-color/tools).
+refenv/
+
+# Shot 1's example plate and background are generated (ADR 0027):
+# cargo run -p protostar-nodes --example example_plate --release
+recipes/green-screen-key/examples/plate/
+recipes/green-screen-key/examples/background/
+
+# Shots 2 and 3's example media are generated (ADR 0050):
+# cargo run -p protostar-nodes --example example_shots --release
+recipes/cg-over-plate/examples/cg/
+recipes/cg-over-plate/examples/plate/
+recipes/finishing-look/examples/plate/
+
+# What packaging/windows/package.ps1 makes.
+/dist/

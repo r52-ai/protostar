@@ -1,0 +1,40 @@
+[node]
+id = "protostar.colour-space"
+version = 1
+category = "colour"
+label = "ColourSpace"
+summary = "to {to}"
+quick = ["from", "to"]
+aka = ["ColorSpace", "OCIOColorSpace", "OCIO Color Space"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.from]
+type = "string"
+names = "colour_spaces"
+default = ""
+animatable = false
+label = "In"
+term = "from"
+tip = "The colour space the image is in; empty means the space the image says it is in."
+
+[params.to]
+type = "string"
+names = "colour_spaces"
+default = ""
+animatable = false
+label = "Out"
+term = "to"
+tip = "The colour space to convert to; empty means the comp's working space."
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

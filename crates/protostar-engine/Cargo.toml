@@ -1,0 +1,15 @@
+[package]
+name = "protostar-engine"
+description = "ProtoStar's engine: request and render passes over tiles, the tile cache and the executors."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+protostar-color = { path = "../protostar-color" }
+protostar-graph = { path = "../protostar-graph" }
+
+[lints]
+workspace = true

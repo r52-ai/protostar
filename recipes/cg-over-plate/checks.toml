@@ -1,0 +1,72 @@
+# The CG over plate recipe's checks (recipe-format.md, checks.toml), with
+# limits set on the example (examples/). The recipe's tests
+# (crates/protostar-cli/tests/shots.rs) run them on it.
+
+[[check]]
+id = "cg-frames"
+label = "Frames the render lacks"
+measure = "frame_range_matches"
+on = "slip:out"
+max = 0.0
+severity = "error"
+hint = "Set CG time offset so the render's first frame lands on the shot's, or render the missing frames."
+
+[[check]]
+id = "plate-frames"
+label = "Frames the plate lacks"
+measure = "frame_range_matches"
+on = "shadow_on_plate:out"
+max = 0.0
+severity = "error"
+hint = "The comp runs longer than the plate: shorten the comp's frame range."
+
+[[check]]
+id = "cg-there"
+label = "The render is in the picture"
+measure = "matte_coverage"
+on = "cg_matte:matte"
+min = 0.001
+severity = "warning"
+hint = "Almost nothing of the render shows: look at its alpha and at CG time offset."
+
+[[check]]
+id = "negative-pixels"
+label = "Negative pixels"
+measure = "negative_fraction"
+on = "out"
+max = 0.0
+severity = "error"
+hint = "A node is pushing values below zero; look at the render's light layers first."
+
+[[check]]
+id = "not-a-number"
+label = "Pixels that aren't numbers"
+measure = "nan_fraction"
+on = "out"
+max = 0.0
+severity = "error"
+hint = "The render or a node made NaN or infinite values; sample the cg slot there."
+
+[[check]]
+id = "black-level"
+label = "Blacks match the plate"
+measure = "black_level_match"
+on = "out"
+compare = ["core", "outside"]
+min = 0.5
+max = 2.5
+severity = "warning"
+hint = "The render's darkest parts should be about as dark as the plate's."
+fix = { knob = "black_level", direction = "toward", target = 1.0 }
+
+[[check]]
+id = "grain-match"
+label = "Grain matches the plate"
+measure = "noise_ratio"
+on = "out"
+compare = ["core", "outside"]
+min = 0.5
+max = 1.5
+severity = "info"
+hint = "The render and the plate should be as grainy as each other."
+fix = { knob = "grain_match", direction = "toward", target = 1.0 }

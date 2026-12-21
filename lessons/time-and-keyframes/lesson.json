@@ -1,0 +1,45 @@
+{
+  "minutes": 12,
+  "after": ["what-compositing-is"],
+  "comp": {
+    "label": "Time and keyframes",
+    "summary": "Make a setting change over time, and make the change feel natural.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 48}},
+    "nodes": [
+      {"name": "Sky", "type": "ramp", "params": {"start": [0, 0], "end": [0, 400], "start_colour": [0.03, 0.08, 0.26, 1], "end_colour": [1.1, 0.42, 0.16, 1], "ease": "smooth"}},
+      {"name": "FarHill", "type": "shape", "params": {"shape": "ellipse", "position": [260, 330], "size": [1150, 450], "softness": 3, "colour": [0.16, 0.085, 0.12, 1]}},
+      {"name": "AddFarHill", "type": "merge", "inputs": {"b": "Sky", "a": "FarHill"}},
+      {"name": "NearHill", "type": "shape", "params": {"shape": "ellipse", "position": [-280, 380], "size": [1250, 450], "colour": [0.02, 0.016, 0.03, 1]}},
+      {"name": "Plate", "type": "merge", "inputs": {"b": "AddFarHill", "a": "NearHill"}},
+      {"name": "Card", "type": "shape", "params": {"size": [520, 130], "corner": 24, "colour": [0.9, 0.82, 0.68, 1]}},
+      {"name": "Words", "type": "text", "params": {"text": "Episode One", "size": 70, "colour": [0.06, 0.03, 0.05, 1]}},
+      {"name": "Title", "type": "merge", "inputs": {"b": "Card", "a": "Words"}},
+      {"name": "Slide", "type": "transform", "params": {"translate": [-800, 0]}, "inputs": {"in": "Title"}},
+      {"name": "Comp", "type": "merge", "inputs": {"b": "Plate", "a": "Slide"}}
+    ],
+    "notes": [
+      {"label": "The plate", "nodes": ["Sky", "FarHill", "AddFarHill", "NearHill", "Plate"], "colour": "#3d4f6b"},
+      {"label": "A title card, waiting off the left side", "nodes": ["Card", "Words", "Title", "Slide"], "colour": "#6b5a3d"}
+    ],
+    "view": ["Comp", "Title"],
+    "frame": 24
+  },
+  "task": "Bring the card in over one second. On `Slide`, key Translate: -800, 0 at frame 1, and 0, 0 at frame 24. Then ease both keys.",
+  "hints": [
+    "The diamond beside a setting keys it at this frame. After that, changing the value on another frame makes a key there.",
+    "Select both keys in the Timeline and press F9."
+  ],
+  "checks": [
+    {"label": "At frame 1 it is out of sight", "node": "Comp", "box": [0, 180, 960, 360], "within": 0.005, "frame": 1, "hint": "At frame 1 Translate is -800, 0."},
+    {"label": "At frame 24 it is in the middle", "node": "Comp", "box": [200, 190, 760, 350], "within": 0.01, "frame": 24, "hint": "At frame 24 Translate is 0, 0."},
+    {"label": "It starts gently", "node": "Comp", "box": [0, 200, 300, 340], "within": 0.02, "frame": 7, "hint": "Ease both keys: select them and press F9."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "Slide", "param": "translate", "value": {"keys": [{"frame": 1, "value": [-800, 0], "in": "ease", "out": "ease"}, {"frame": 24, "value": [0, 0], "in": "ease", "out": "ease"}]}}
+  ],
+  "pictures": [
+    {"file": "f07.jpg", "node": "Comp", "frame": 7, "solved": true},
+    {"file": "f12.jpg", "node": "Comp", "frame": 12, "solved": true},
+    {"file": "f24.jpg", "node": "Comp", "frame": 24, "solved": true}
+  ]
+}

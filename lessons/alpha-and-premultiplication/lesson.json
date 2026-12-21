@@ -1,0 +1,37 @@
+{
+  "minutes": 12,
+  "after": ["what-compositing-is"],
+  "comp": {
+    "label": "Alpha and premultiplication",
+    "summary": "How a picture says where it is see-through, and why edges go bright or dark.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Night", "type": "ramp", "params": {"start": [0, 0], "end": [0, 540], "start_colour": [0.01, 0.02, 0.06, 1], "end_colour": [0.06, 0.1, 0.2, 1]}},
+      {"name": "Moon", "type": "shape", "params": {"shape": "ellipse", "size": [300, 300], "softness": 50, "colour": [0.75, 0.68, 0.5, 1]}},
+      {"name": "Straight", "type": "premult", "params": {"mode": "divide"}, "inputs": {"in": "Moon"}},
+      {"name": "Comp", "type": "merge", "inputs": {"b": "Night", "a": "Straight"}}
+    ],
+    "notes": [
+      {"label": "The moon, its colour not multiplied by its alpha", "nodes": ["Moon", "Straight"], "colour": "#6b5a3d"}
+    ],
+    "view": ["Comp", "Straight"],
+    "frame": 1
+  },
+  "task": "The moon has a hard, bright rim, because its colour is straight: not yet multiplied by its alpha. Add a Premult between `Straight` and `Comp`.",
+  "hints": [
+    "Merge expects colour already multiplied by alpha. What does that multiplying?",
+    "Add a Premult, its Mode on Multiply. Connect `Straight` to it, and it to the A of `Comp`."
+  ],
+  "checks": [
+    {"label": "The rim is soft again", "node": "Comp", "box": [300, 90, 660, 450], "within": 0.004, "hint": "A Premult on Multiply goes between Straight and the A of Comp."}
+  ],
+  "solution": [
+    {"cmd": "node.add", "type": "premult", "name": "Premult1", "inputs": {"in": "Straight"}},
+    {"cmd": "node.connect", "node": "Comp", "input": "a", "source": "Premult1"}
+  ],
+  "pictures": [
+    {"file": "straight.jpg", "node": "Comp"},
+    {"file": "premultiplied.jpg", "node": "Comp", "solved": true},
+    {"file": "offset.jpg", "node": "Comp", "do": [{"cmd": "node.add", "type": "grade", "name": "Lift", "inputs": {"in": "Moon"}, "params": {"offset": [0.08, 0.08, 0.08, 0]}}, {"cmd": "node.connect", "node": "Comp", "input": "a", "source": "Lift"}]}
+  ]
+}

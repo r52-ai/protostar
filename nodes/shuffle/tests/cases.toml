@@ -1,0 +1,32 @@
+# Shuffle's cases (node style guide, Tests), worked by hand.
+
+[[case]]
+name = "defaults-change-nothing"
+input = "ramp:300x40"
+expect = "input"
+
+[[case]]
+name = "swap-red-and-blue-and-fill-alpha"
+input = "constant:8x8:0.1,0.2,0.3,0.4"
+params = { red = "b", blue = "r", alpha = "one" }
+samples = [ { at = [3, 3], value = [0.3, 0.2, 0.1, 1.0] } ]
+
+[[case]]
+name = "an-alpha-from-another-image"
+input = "constant:8x8:0.1,0.2,0.3,0.4"
+inputs = { copy_from = "constant:8x8:0.5,0.6,0.7,0.8" }
+params = { alpha = "copy_a", green = "copy_r", blue = "zero" }
+samples = [ { at = [3, 3], value = [0.1, 0.5, 0.0, 0.8] } ]
+
+[[case]]
+name = "any-channel-as-a-matte"
+input = "constant:8x8:0.1,0.2,0.3,0.4"
+output = "matte"
+params = { alpha = "g" }
+samples = [ { at = [3, 3], value = [0.2, 0.2, 0.2, 0.2] } ]
+
+[[case]]
+name = "another-layer-leaves-rgba-alone"
+input = "ramp:300x40"
+params = { to = "spare", red = "a" }
+expect = "input"

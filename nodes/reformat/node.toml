@@ -1,0 +1,63 @@
+[node]
+id = "protostar.reformat"
+version = 1
+category = "spatial"
+label = "Reformat"
+summary = "{width} × {height} {resize}"
+quick = ["width", "height"]
+aka = ["Reformat", "Resize", "Scale to frame", "Resample"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.width]
+type = "int"
+default = 1920
+range = [16, 4096]
+min = 1
+max = 16384
+unit = "px"
+animatable = false
+label = "Width"
+term = "format width"
+tip = "The new frame's width in pixels."
+
+[params.height]
+type = "int"
+default = 1080
+range = [16, 4096]
+min = 1
+max = 16384
+unit = "px"
+animatable = false
+label = "Height"
+term = "format height"
+tip = "The new frame's height in pixels."
+
+[params.resize]
+type = "enum"
+options = ["fit", "fill", "none"]
+option_labels = ["Fit", "Fill", "None"]
+default = "fit"
+animatable = false
+label = "Resize type"
+term = "resize"
+tip = "Fit scales until the whole image fits, Fill until the frame is covered, None keeps pixels their size."
+
+[params.filter]
+type = "enum"
+options = ["impulse", "cubic", "keys", "simon", "rifman", "mitchell", "parzen", "notch", "lanczos4", "lanczos6"]
+option_labels = ["Impulse", "Cubic", "Keys", "Simon", "Rifman", "Mitchell", "Parzen", "Notch", "Lanczos4", "Lanczos6"]
+default = "cubic"
+animatable = false
+label = "Filter"
+term = "filter"
+tip = "How new pixels are made from old ones, as in Transform."
+
+[kernel]
+roi = "code"
+precision = "half"

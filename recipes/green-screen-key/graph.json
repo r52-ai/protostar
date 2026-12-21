@@ -1,0 +1,52 @@
+{
+  "format": "protostar.recipe-graph",
+  "version": 1,
+  "nodes": {
+    "despill": {
+      "name": "Despill", "type": "protostar.despill@1", "pos": [0, 0],
+      "inputs": { "in": "@slot:plate" },
+      "params": { "screen_colour": { "const": [0.05, 0.3, 0.08, 1.0] } }
+    },
+    "key": {
+      "name": "Key", "type": "protostar.keyer@1", "pos": [0, 160],
+      "inputs": { "in": "@slot:plate" },
+      "params": { "screen_colour": { "const": [0.05, 0.3, 0.08, 1.0] },
+                  "clip_black": { "const": 0.15 }, "clip_white": { "const": 0.7 } }
+    },
+    "matte_combine": {
+      "name": "GarbageOut", "type": "protostar.matte-op@1", "pos": [240, 160],
+      "inputs": { "a": "key:matte", "b": "@slot:holdout", "garbage": "@slot:garbage" },
+      "params": { "op": { "const": "max" } }
+    },
+    "matte_final": {
+      "name": "Choke", "type": "protostar.erode@1", "pos": [480, 160],
+      "inputs": { "in": "matte_combine:out" },
+      "params": { "size": { "const": 0.0 } }
+    },
+    "edge_blur": {
+      "name": "EdgeSoften", "type": "protostar.edge-blur@1", "pos": [720, 160],
+      "inputs": { "in": "matte_final:out" },
+      "params": { "size": { "const": [2.0, 2.0] } }
+    },
+    "premult": {
+      "name": "CutOut", "type": "protostar.copy-matte@1", "pos": [960, 0],
+      "inputs": { "in": "despill:out", "matte": "edge_blur:out" },
+      "params": { "premultiply": { "const": true } }
+    },
+    "comp": {
+      "name": "OverBackground", "type": "protostar.merge@1", "pos": [1200, 0],
+      "inputs": { "a": "premult:out", "b": "@slot:background" },
+      "params": { "operation": { "const": "over" } }
+    },
+    "wrap": {
+      "name": "LightWrap", "type": "protostar.light-wrap@1", "pos": [1440, 0],
+      "inputs": { "in": "comp:out", "matte": "edge_blur:out", "background": "@slot:background" },
+      "params": { "amount": { "const": 0.2 } }
+    },
+    "grain": {
+      "name": "GrainMatch", "type": "protostar.grain@1", "pos": [1680, 0],
+      "inputs": { "in": "wrap:out" },
+      "params": { "amount": { "const": 0.3 } }
+    }
+  }
+}

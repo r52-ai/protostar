@@ -1,0 +1,189 @@
+[node]
+id = "protostar.write"
+version = 1
+category = "input-output"
+label = "Write"
+summary = "{path}"
+quick = ["path", "file_type"]
+aka = ["Write", "Render", "Output", "Saver", "Export"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.path]
+type = "path"
+default = ""
+animatable = false
+label = "File"
+term = "file path"
+tip = "Where to write: #### or %04d stands for the frame number, and @NAME for a comp variable. An .mp4 or .mov holds every frame."
+
+[params.file_type]
+type = "enum"
+options = ["auto", "exr", "png", "jpeg", "movie"]
+option_labels = ["From the name", "EXR", "PNG", "JPEG", "Movie"]
+default = "auto"
+animatable = false
+label = "File type"
+term = "format"
+tip = "EXR, PNG, JPEG or a movie; From the name goes by the file's extension."
+
+[params.codec]
+type = "enum"
+options = ["auto", "h264", "prores422hq", "prores4444"]
+option_labels = ["From the name", "H.264", "ProRes 422 HQ", "ProRes 4444"]
+default = "auto"
+animatable = false
+label = "Movie codec"
+term = "codec"
+tip = "Use Review & Share for H.264 MP4 or Production Master for ProRes 422 HQ MOV. Choose ProRes 4444 to keep alpha."
+
+[params.youtube]
+type = "bool"
+default = false
+animatable = false
+label = "YouTube SDR"
+term = "delivery preset"
+tip = "MP4 only. Use the Rec.709 display, its default view and H.264 High with a bitrate based on size and frame rate. Check Audio before export. Saves locally."
+
+[params.colour_space]
+type = "string"
+names = "colour_spaces"
+default = ""
+animatable = false
+label = "Colour space"
+term = "colorspace"
+tip = "The colour space written. Empty: the working space for EXR, the display and view for the others."
+
+[params.display]
+type = "string"
+names = "displays"
+default = ""
+animatable = false
+label = "Display"
+term = "display"
+tip = "Writes through a display and view instead, as the viewer shows it. Empty: the config's default display."
+
+[params.view]
+type = "string"
+names = "views"
+default = ""
+animatable = false
+label = "View transform"
+term = "view"
+tip = "The view for the display. Empty: the display's default view."
+
+[params.precision]
+type = "enum"
+options = ["auto", "half", "float"]
+option_labels = ["Each layer's own", "Half float", "Full float"]
+default = "auto"
+animatable = false
+label = "Datatype"
+term = "precision"
+tip = "EXR: half float (16 bits), full float (32 bits), or what each layer is held in."
+
+[params.compression]
+type = "enum"
+options = ["none", "rle", "zips", "zip", "piz", "pxr24", "b44", "b44a", "dwaa", "dwab"]
+default = "zip"
+animatable = false
+label = "Compression"
+term = "compression"
+tip = "EXR: how the file is packed. None to PIZ are lossless; PXR24, B44 and DWA lose a little for smaller files."
+
+[params.layers]
+type = "string"
+default = "all"
+animatable = false
+label = "Layers"
+term = "channels"
+tip = "EXR: all, or one layer's name. The others write one layer: rgba unless named."
+layers_of = ["in"]
+also = ["all"]
+
+[params.bit_depth]
+type = "enum"
+options = ["8", "16"]
+option_labels = ["8 bits", "16 bits"]
+default = "8"
+animatable = false
+label = "Bit depth"
+term = "depth"
+tip = "PNG: 8 or 16 bits a value."
+
+[params.unpremultiply]
+type = "bool"
+default = true
+animatable = false
+label = "Unpremultiply"
+term = "straight alpha"
+tip = "PNG and ProRes 4444: divide colour by alpha first, as they expect, so edges don't come out dark elsewhere."
+
+[params.quality]
+type = "int"
+default = 90
+range = [1, 100]
+min = 1
+max = 100
+animatable = false
+label = "Quality"
+term = "quality"
+tip = "JPEG and H.264: 1 is smallest, 100 is best."
+
+[params.audio_path]
+type = "path"
+default = ""
+animatable = false
+section = "Audio"
+label = "Sound source"
+term = "audio file"
+tip = "Choose a movie or WAV. Empty makes a silent movie. Sound runs in real time, independently of picture edits."
+
+[params.audio_stream]
+type = "int"
+default = 1
+min = 1
+max = 256
+range = [1, 8]
+animatable = false
+section = "Audio"
+label = "Audio track"
+term = "stream"
+tip = "1 is the first audio track in the file. Pick one language or mix."
+
+[params.audio_trim]
+type = "int"
+default = 0
+min = 0
+range = [0, 240]
+unit = "frames"
+animatable = false
+section = "Audio"
+label = "Trim start"
+term = "source in"
+tip = "Skip this many comp frames at the head of the sound source before placing it."
+
+[params.audio_offset]
+type = "int"
+default = 0
+range = [-120, 120]
+unit = "frames"
+animatable = false
+section = "Audio"
+label = "Start offset"
+term = "sync"
+tip = "Place trimmed sound relative to the first comp frame. Positive starts later, negative earlier. Rendering a subrange keeps sync."
+
+[params.audio_mute]
+type = "bool"
+default = false
+animatable = false
+section = "Audio"
+label = "Mute audio"
+term = "silent export"
+tip = "Export video alone. Keep your sound settings for the next take."

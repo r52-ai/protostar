@@ -1,0 +1,54 @@
+{
+  "format": "protostar.recipe-graph",
+  "version": 1,
+  "nodes": {
+    "balance": {
+      "name": "Balance", "type": "protostar.multiply@1", "pos": [0, 0],
+      "inputs": { "in": "@slot:plate" },
+      "params": { }
+    },
+    "to_log": {
+      "name": "ToLog", "type": "protostar.colour-space@1", "pos": [240, 0],
+      "inputs": { "in": "balance:out" },
+      "params": { "to": { "const": "ACEScct" } }
+    },
+    "contrast": {
+      "name": "Contrast", "type": "protostar.grade@1", "pos": [480, 0],
+      "inputs": { "in": "to_log:out" },
+      "params": { "contrast": { "const": [1.1, 1.1, 1.1, 1.1] }, "pivot": { "const": 0.4135884 },
+                  "black_clamp": { "const": false } }
+    },
+    "to_linear": {
+      "name": "ToLinear", "type": "protostar.colour-space@1", "pos": [720, 0],
+      "inputs": { "in": "contrast:out" },
+      "params": { "from": { "const": "ACEScct" } }
+    },
+    "saturation": {
+      "name": "Saturation", "type": "protostar.saturation@1", "pos": [960, 0],
+      "inputs": { "in": "to_linear:out" },
+      "params": { "saturation": { "const": 1.0 } }
+    },
+    "floor": {
+      "name": "Floor", "type": "protostar.multiply@1", "pos": [1200, 0],
+      "inputs": { "in": "saturation:out" },
+      "params": { "operation": { "const": "clamp" }, "minimum": { "const": [0.0, 0.0, 0.0, 0.0] },
+                  "maximum": { "const": [65504.0, 65504.0, 65504.0, 65504.0] } }
+    },
+    "core": {
+      "name": "Core", "type": "protostar.glow@1", "pos": [1440, 0],
+      "inputs": { "in": "floor:out", "emitter": "floor:out" },
+      "params": { "threshold": { "const": 0.15 }, "size": { "const": 3.0 }, "gain": { "const": 0.455 } }
+    },
+    "bloom": {
+      "name": "Bloom", "type": "protostar.glow@1", "pos": [1680, 0],
+      "inputs": { "in": "core:out", "emitter": "floor:out" },
+      "params": { "threshold": { "const": 0.35 }, "size": { "const": 22.0 }, "gain": { "const": 0.4675 } }
+    },
+    "halo": {
+      "name": "Halo", "type": "protostar.glow@1", "pos": [1920, 0],
+      "inputs": { "in": "bloom:out", "emitter": "floor:out" },
+      "params": { "threshold": { "const": 0.5 }, "size": { "const": 100.0 }, "gain": { "const": 0.325 },
+                  "widths": { "const": [1.0, 1.2, 1.4] } }
+    }
+  }
+}

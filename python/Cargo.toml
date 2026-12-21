@@ -1,0 +1,28 @@
+[package]
+name = "protostar-python"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+description = "ProtoStar's Python client: the command API on a comp of its own, or on the one open in the app."
+license = "MIT OR Apache-2.0"
+
+# Its own workspace and lock file, so that building ProtoStar needs no Python
+# (ADR 0051).
+[workspace]
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+# abi3: one wheel for a platform works on every Python from 3.10.
+pyo3 = { version = "0.30", features = ["abi3-py310", "extension-module"] }
+protostar-commands = { path = "../crates/protostar-commands" }
+protostar-mcp = { path = "../crates/protostar-mcp" }
+protostar-nodes = { path = "../crates/protostar-nodes" }
+serde_json = { version = "1.0", features = ["preserve_order", "float_roundtrip"] }
+
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"

@@ -1,0 +1,40 @@
+# Blur's cases (node style guide, Tests). A gaussian of size 1 has weights
+# 8/9 at the centre and 1/18 one pixel out; a box of size 3, 1/3 each.
+
+[[case]]
+name = "size-0-changes-nothing"
+input = "ramp:300x40"
+params = { size = [0.0, 0.0] }
+expect = "input"
+
+[[case]]
+name = "a-flat-image-stays-flat"
+input = "constant:40x40:0.2,0.4,0.6,0.8"
+params = { size = [7.0, 3.0] }
+samples = [ { at = [0, 0], value = [0.2, 0.4, 0.6, 0.8] }, { at = [20, 20], value = [0.2, 0.4, 0.6, 0.8] } ]
+
+[[case]]
+name = "spreads-a-point"
+input = "point:16x16:8,8"
+params = { size = [1.0, 1.0] }
+samples = [
+  { at = [8, 8], value = [0.7901235, 0.7901235, 0.7901235, 0.7901235] },
+  { at = [9, 8], value = [0.04938272, 0.04938272, 0.04938272, 0.04938272] },
+  { at = [9, 9], value = [0.00308642, 0.00308642, 0.00308642, 0.00308642] },
+  { at = [10, 8], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "only-across-and-only-colour"
+input = "point:16x16:8,8"
+params = { size = [3.0, 0.0], filter = "box", channels = "colour" }
+samples = [
+  { at = [9, 8], value = [0.33333334, 0.33333334, 0.33333334, 0.0] },
+  { at = [8, 9], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "a-point-on-the-edge-repeats"
+input = "point:16x16:0,8"
+params = { size = [1.0, 0.0] }
+samples = [ { at = [0, 8], value = [0.9444444, 0.9444444, 0.9444444, 0.9444444] } ]

@@ -1,0 +1,58 @@
+[node]
+id = "protostar.multiply"
+version = 1
+category = "colour"
+label = "Multiply"
+summary = "{operation} {value}"
+quick = ["operation", "value"]
+aka = ["Multiply", "Add", "Gamma", "Clamp", "Invert", "Math", "Exposure", "Brightness"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.operation]
+type = "enum"
+options = ["multiply", "add", "gamma", "clamp", "invert"]
+option_labels = ["Multiply", "Add", "Gamma", "Clamp", "Invert"]
+default = "multiply"
+animatable = false
+label = "Operation"
+term = "operation"
+tip = "What happens to each value: times Value, plus Value, bent by Value as a gamma, held between Minimum and Maximum, or taken from 1."
+
+[params.value]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 4.0]
+label = "Value"
+term = "value"
+tip = "What Multiply, Add and Gamma use, for each channel. 1 changes nothing for Multiply and Gamma; 0 changes nothing for Add."
+
+[params.minimum]
+type = "colour"
+default = [0.0, 0.0, 0.0, 0.0]
+range = [-1.0, 1.0]
+label = "Minimum"
+term = "minimum"
+tip = "The lowest value Clamp lets through, for each channel."
+section = "More"
+
+[params.maximum]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 4.0]
+label = "Maximum"
+term = "maximum"
+tip = "The highest value Clamp lets through, for each channel."
+section = "More"
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

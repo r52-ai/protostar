@@ -1,0 +1,205 @@
+{
+  "format": "protostar.lesson",
+  "format_version": 1,
+  "id": "lesson.3b6bc726-331f-4bbe-a318-0322ad30d136",
+  "version": "1.0.0",
+  "author": "ProtoStar contributors",
+  "license": "CC-BY-4.0",
+  "credits": "Original generated shapes and text. No external footage.",
+  "about": {
+    "language": "en",
+    "preview": "after.jpg",
+    "app": "0.0.1",
+    "difficulty": "beginner",
+    "category": "compositing"
+  },
+  "guide": "# Put a presenter on a new background\n\nKey a screen and position an animated two-line title.\n\n## The ideas {#ideas}\n\n### Find the screen {#idea-1}\n\nSelect `Key` and compare Source, Matte and Result in the viewer. The screen should be black in the matte and the subject white. Pick **Sample screen** and click away from the subject. The source here is green. A blue screen needs the blue channel.\n\n![Before](before.jpg)\n\n### Leave room for a name {#idea-2}\n\nView `Finish` in slot 1. Select `Name` and try the fitted layouts. The panel follows the letters. At frame 24 the slide has finished. Scrub back to frame 1 to see how the title enters.\n\n![After](after.jpg)\n\n## Try it {#try}\n\nSwitch the screen type of `Key` to Green. Move `Name` to Lower third using Layout. Keep the face visible.\n\n## Check yourself {#check}\n\nWhy should you sample the original screen before judging the result over the new background?\n",
+  "plan": {
+    "minutes": 6,
+    "after": [],
+    "comp": {
+      "label": "Put a presenter on a new background",
+      "summary": "Key a generated screen and position an animated title.",
+      "settings": {
+        "format": {
+          "width": 960,
+          "height": 540,
+          "aspect": 1
+        },
+        "frames": {
+          "first": 1,
+          "last": 72
+        },
+        "fps": [
+          24,
+          1
+        ]
+      },
+      "nodes": [
+        {
+          "name": "Screen",
+          "type": "constant",
+          "params": {
+            "colour": [
+              0.1,
+              0.65,
+              0.15,
+              1
+            ]
+          }
+        },
+        {
+          "name": "Host",
+          "type": "shape",
+          "params": {
+            "shape": "ellipse",
+            "position": [
+              90,
+              -35
+            ],
+            "size": [
+              215,
+              320
+            ],
+            "colour": [
+              0.52,
+              0.52,
+              0.52,
+              1
+            ]
+          }
+        },
+        {
+          "name": "Plate",
+          "type": "merge",
+          "inputs": {
+            "a": "Host",
+            "b": "Screen"
+          }
+        },
+        {
+          "name": "Key",
+          "type": "keyer",
+          "inputs": {
+            "in": "Plate"
+          },
+          "params": {
+            "screen": "blue",
+            "screen_colour": [
+              0.1,
+              0.65,
+              0.15,
+              1
+            ]
+          }
+        },
+        {
+          "name": "Studio",
+          "type": "constant",
+          "params": {
+            "colour": [
+              0.025,
+              0.06,
+              0.145,
+              1
+            ]
+          }
+        },
+        {
+          "name": "Composite",
+          "type": "merge",
+          "inputs": {
+            "a": "Key",
+            "b": "Studio"
+          }
+        },
+        {
+          "name": "Name",
+          "type": "text",
+          "params": {
+            "text": "Maya Gray\nPresenter",
+            "layout": "card",
+            "align": "left",
+            "size": 36,
+            "motion": "slide",
+            "duration": 72,
+            "ease": 12,
+            "guides": true
+          }
+        },
+        {
+          "name": "Finish",
+          "type": "merge",
+          "inputs": {
+            "a": "Name",
+            "b": "Composite"
+          }
+        }
+      ],
+      "notes": [],
+      "view": [
+        "Finish",
+        "Plate",
+        "Key"
+      ],
+      "frame": 24
+    },
+    "task": "Switch the screen type of `Key` to Green. Move `Name` to Lower third using Layout. Keep the face visible.",
+    "hints": [
+      "On Key, choose Green for Screen type.",
+      "On Name, choose Lower third in Layout."
+    ],
+    "checks": [
+      {
+        "label": "The screen is clear",
+        "node": "Composite",
+        "box": [
+          20,
+          20,
+          140,
+          140
+        ],
+        "within": 0.02,
+        "hint": "Choose Green on Key or sample the original plate and choose Green."
+      },
+      {
+        "label": "The title is in the lower third",
+        "node": "Finish",
+        "box": [
+          125,
+          391,
+          290,
+          475
+        ],
+        "within": 0.025,
+        "hint": "Check Layout on Name."
+      }
+    ],
+    "solution": [
+      {
+        "cmd": "param.set",
+        "node": "Key",
+        "param": "screen",
+        "value": "green"
+      },
+      {
+        "cmd": "param.set",
+        "node": "Name",
+        "param": "layout",
+        "value": "lower"
+      }
+    ],
+    "pictures": [
+      {
+        "file": "before.jpg",
+        "node": "Finish",
+        "solved": false
+      },
+      {
+        "file": "after.jpg",
+        "node": "Finish",
+        "solved": true
+      }
+    ]
+  }
+}

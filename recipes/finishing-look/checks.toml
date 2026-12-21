@@ -1,0 +1,39 @@
+# The finishing look's checks (recipe-format.md, checks.toml). A look is a
+# matter of taste, so these only catch what is broken.
+
+[[check]]
+id = "shot-frames"
+label = "Frames the shot lacks"
+measure = "frame_range_matches"
+on = "balance:out"
+max = 0.0
+severity = "error"
+hint = "The comp runs longer than the footage: shorten the comp's frame range."
+
+[[check]]
+id = "negative-pixels"
+label = "Negative pixels"
+measure = "negative_fraction"
+on = "out"
+max = 0.0
+severity = "error"
+hint = "Floor should have removed these; check that it is on, and that no glow has an amount below 0."
+
+[[check]]
+id = "not-a-number"
+label = "Pixels that aren't numbers"
+measure = "nan_fraction"
+on = "out"
+max = 0.0
+severity = "error"
+hint = "The footage or a node made NaN or infinite values; a glow spreads one broken pixel over many."
+
+[[check]]
+id = "highlights"
+label = "Picture above white"
+measure = "clipped_fraction"
+on = "out"
+max = 0.25
+severity = "info"
+hint = "More than a quarter of the picture is above 1, so the glow may be washing it out: lower the halo first."
+fix = { knob = "halo_amount", direction = "down", step = 0.05 }

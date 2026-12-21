@@ -1,0 +1,43 @@
+# Glow's cases (node style guide, Tests). At size 0 the blurs do nothing, so
+# the light is what glows, times the gain.
+
+[[case]]
+name = "size-0-adds-what-glows"
+input = "constant:40x40:0.5,0.25,0.0,0.7"
+params = { size = 0.0, gain = 0.5 }
+samples = [ { at = [20, 20], value = [0.75, 0.375, 0.0, 0.7] } ]
+
+[[case]]
+name = "a-flat-image-glows-flat"
+input = "constant:64x64:2.0,1.0,0.5,1.0"
+params = { size = 6.0, threshold = 1.0, knee = 0.0 }
+samples = [ { at = [0, 0], value = [3.0, 1.5, 0.75, 1.0] }, { at = [30, 30], value = [3.0, 1.5, 0.75, 1.0] } ]
+
+[[case]]
+name = "exposure-doubles-and-tint-colours"
+input = "constant:40x40:0.2,0.4,0.1,1.0"
+params = { size = 3.0, exposure = 1.0, tint_amount = 1.0, tint = [1.0, 0.5, 0.0, 1.0], view = "glow" }
+samples = [ { at = [20, 20], value = [0.8, 0.4, 0.0, 1.0] } ]
+
+[[case]]
+name = "screen-on-a-checker"
+input = "checker:64x64"
+params = { size = 8.0, combine = "screen", falloff = 0.8, widths = [1.0, 1.2, 1.4], stretch = 2.0 }
+
+[[case]]
+name = "the-emitter-glows-not-the-image"
+input = "constant:40x40:0.1,0.1,0.1,1.0"
+inputs = { emitter = "constant:40x40:0.5,0.0,1.0,0.0" }
+params = { size = 4.0, key = "rec709" }
+samples = [ { at = [20, 20], value = [0.6, 0.1, 1.1, 1.0] } ]
+
+[[case]]
+name = "what-glows-through-a-knee"
+input = "ramp:64x64"
+params = { threshold = 0.5, knee = 0.25, key = "working", view = "key" }
+
+[[case]]
+name = "nothing-under-the-threshold"
+input = "ramp:64x64"
+params = { threshold = 2.0 }
+expect = "input"

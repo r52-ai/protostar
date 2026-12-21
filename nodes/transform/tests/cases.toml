@@ -1,0 +1,36 @@
+# Transform's cases (node style guide, Tests). Inputs are the built-in test images.
+
+[[case]]
+name = "defaults-change-nothing"
+input = "ramp:300x40"
+expect = "input"
+
+[[case]]
+name = "whole-pixel-move-is-exact"
+input = "point:16x16:4,5"
+params = { translate = [3.0, 2.0] }
+samples = [ { at = [7, 7], value = [1.0, 1.0, 1.0, 1.0] }, { at = [4, 5], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "half-pixel-move-blends-two"
+input = "point:16x16:8,8"
+params = { translate = [0.5, 0.0] }
+samples = [ { at = [8, 8], value = [0.5, 0.5, 0.5, 0.5] }, { at = [9, 8], value = [0.5, 0.5, 0.5, 0.5] } ]
+
+[[case]]
+name = "impulse-on-a-boundary-takes-the-left-pixel"
+input = "point:16x16:8,8"
+params = { translate = [0.5, 0.0], filter = "impulse" }
+samples = [ { at = [8, 8], value = [0.0, 0.0, 0.0, 0.0] }, { at = [9, 8], value = [1.0, 1.0, 1.0, 1.0] } ]
+
+[[case]]
+name = "scale-up-about-the-centre"
+input = "ramp:64x64"
+params = { scale = [2.0, 2.0], filter = "impulse" }
+samples = [ { at = [32, 32], value = [0.5078125, 0.5078125, 0.4921875, 1.0] } ]
+
+[[case]]
+name = "mix-zero-changes-nothing"
+input = "ramp:64x64"
+params = { rotate = 30.0, mix = 0.0 }
+expect = "input"

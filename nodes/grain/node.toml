@@ -1,0 +1,96 @@
+[node]
+id = "protostar.grain"
+version = 1
+category = "filter"
+label = "Grain"
+summary = "amount {amount}"
+quick = ["amount", "size"]
+aka = ["Grain", "Grain2", "Film grain", "Add grain", "Noise"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.amount]
+type = "float"
+default = 1.0
+range = [0.0, 2.0]
+min = 0.0
+label = "Amount"
+term = "grain amount"
+tip = "How strong the grain is: 0 none, 1 as the settings below give it, 2 twice as strong."
+
+[params.size]
+type = "vec3"
+default = [3.3, 2.9, 2.5]
+range = [0.0, 10.0]
+min = 0.0
+unit = "px"
+label = "Size"
+term = "size"
+tip = "How big the grain is in red, green and blue, in pixels."
+
+[params.irregularity]
+type = "vec3"
+default = [0.6, 0.6, 0.6]
+range = [0.0, 1.0]
+min = 0.0
+label = "Irregularity"
+term = "irregularity"
+tip = "How uneven the grain is in each channel: 0 shows a faint grid in the noise, higher hides it."
+
+[params.intensity]
+type = "vec3"
+default = [0.416, 0.46, 0.85]
+range = [0.0, 2.0]
+min = 0.0
+label = "Intensity"
+term = "intensity"
+tip = "How much grain each channel takes, in proportion to its brightness: the grain a white pixel gets."
+
+[params.black]
+type = "vec3"
+default = [0.0, 0.0, 0.0]
+range = [0.0, 0.1]
+min = 0.0
+label = "Black"
+term = "black"
+tip = "Grain added everywhere, black included, on top of what Intensity adds."
+section = "More"
+
+[params.minimum]
+type = "vec3"
+default = [0.0, 0.0, 0.0]
+range = [0.0, 0.01]
+label = "Minimum"
+term = "minimum"
+tip = "The lowest a channel may go once grain is added, so grain can't push black below it."
+section = "More"
+
+[params.seed]
+type = "int"
+default = 134
+range = [0.0, 1000.0]
+animatable = false
+label = "Seed"
+term = "seed"
+tip = "Change it to give this Grain a different pattern from another with the same settings."
+section = "More"
+
+[params.through_alpha]
+type = "bool"
+default = true
+animatable = false
+label = "Through alpha"
+term = "apply only through alpha"
+tip = "Add grain only where the image has alpha, in proportion to it. Off, the whole image takes grain."
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

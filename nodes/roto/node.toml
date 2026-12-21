@@ -1,0 +1,26 @@
+[node]
+id = "protostar.roto"
+version = 1
+category = "matte"
+label = "Roto"
+summary = "shapes"
+quick = []
+aka = ["Roto", "RotoPaint", "Mask", "Garbage matte", "Bezier", "Spline"]
+lesson = "lesson.md"
+
+# The input only gives the format; without it the matte is the comp's size.
+[ports.inputs]
+in = "image?"
+
+[ports.outputs]
+matte = "matte"
+
+[params.shapes]
+type = "shapes"
+default = []
+label = "Shapes"
+term = "shapes"
+tip = "The closed shapes the matte is drawn from, as many as you need, each with its own feather, opacity and Invert shape. A key holds the whole list."
+
+[kernel]
+roi = "code"

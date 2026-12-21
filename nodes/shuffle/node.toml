@@ -1,0 +1,89 @@
+[node]
+id = "protostar.shuffle"
+version = 1
+category = "channels"
+label = "Shuffle"
+summary = "{from} to {to}"
+quick = ["from", "to"]
+aka = ["Shuffle", "ShuffleCopy", "Copy", "Set Channels", "Channel Booleans", "Shift Channels"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+copy_from = "image?"
+
+[ports.outputs]
+out = "image"
+matte = "matte"
+
+[params.from]
+type = "string"
+default = "rgba"
+label = "In layer"
+animatable = false
+term = "from layer"
+tip = "The layer of the main input to take channels from, such as depth or a light."
+layers_of = ["in"]
+
+[params.copy_layer]
+type = "string"
+default = "rgba"
+label = "In 2 layer"
+animatable = false
+term = "copy from layer"
+tip = "The layer of the Copy from input to take channels from."
+layers_of = ["copy_from"]
+
+[params.to]
+type = "string"
+default = "rgba"
+label = "Out layer"
+animatable = false
+term = "to layer"
+tip = "The layer to fill. One that isn't there yet is added."
+layers_of = ["in"]
+new_layer = true
+
+[params.red]
+type = "enum"
+options = ["r", "g", "b", "a", "copy_r", "copy_g", "copy_b", "copy_a", "zero", "one"]
+option_labels = ["Red", "Green", "Blue", "Alpha", "Copy's red", "Copy's green", "Copy's blue", "Copy's alpha", "0", "1"]
+default = "r"
+animatable = false
+label = "Red"
+term = "red out"
+tip = "What fills the first channel. For a layer with other channels, such as depth, Red means its first channel, Green its second and so on."
+
+[params.green]
+type = "enum"
+options = ["r", "g", "b", "a", "copy_r", "copy_g", "copy_b", "copy_a", "zero", "one"]
+option_labels = ["Red", "Green", "Blue", "Alpha", "Copy's red", "Copy's green", "Copy's blue", "Copy's alpha", "0", "1"]
+default = "g"
+animatable = false
+label = "Green"
+term = "green out"
+tip = "What fills the second channel."
+
+[params.blue]
+type = "enum"
+options = ["r", "g", "b", "a", "copy_r", "copy_g", "copy_b", "copy_a", "zero", "one"]
+option_labels = ["Red", "Green", "Blue", "Alpha", "Copy's red", "Copy's green", "Copy's blue", "Copy's alpha", "0", "1"]
+default = "b"
+animatable = false
+label = "Blue"
+term = "blue out"
+tip = "What fills the third channel."
+
+[params.alpha]
+type = "enum"
+options = ["r", "g", "b", "a", "copy_r", "copy_g", "copy_b", "copy_a", "zero", "one"]
+option_labels = ["Red", "Green", "Blue", "Alpha", "Copy's red", "Copy's green", "Copy's blue", "Copy's alpha", "0", "1"]
+default = "a"
+animatable = false
+label = "Alpha"
+term = "alpha out"
+tip = "What fills the fourth channel. A channel the source doesn't have changes nothing."
+
+[kernel]
+roi = "same"
+precision = "half"

@@ -1,0 +1,49 @@
+{
+  "minutes": 15,
+  "after": ["mattes"],
+  "comp": {
+    "label": "Matching a plate",
+    "summary": "Why a cutout looks pasted on, and the order to fix it in.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Haze", "type": "ramp", "params": {"start": [0, 0], "end": [0, 540], "start_colour": [0.42, 0.46, 0.52, 1], "end_colour": [0.2, 0.21, 0.22, 1]}},
+      {"name": "Hall", "type": "shape", "params": {"position": [-250, 30], "size": [300, 360], "colour": [0.1, 0.112, 0.135, 1]}},
+      {"name": "AddHall", "type": "merge", "inputs": {"b": "Haze", "a": "Hall"}},
+      {"name": "Plate", "type": "blur", "params": {"size": [3, 3]}, "inputs": {"in": "AddHall"}},
+      {"name": "Body", "type": "shape", "params": {"position": [190, 90], "size": [260, 220], "colour": [0.004, 0.004, 0.004, 1]}},
+      {"name": "Label", "type": "shape", "params": {"position": [190, 60], "size": [180, 70], "colour": [0.4, 0.1, 0.04, 1]}},
+      {"name": "Crate", "type": "merge", "inputs": {"b": "Body", "a": "Label"}},
+      {"name": "Unpremult", "type": "premult", "params": {"mode": "divide"}, "inputs": {"in": "Crate"}},
+      {"name": "MatchBlacks", "type": "grade", "inputs": {"in": "Unpremult"}},
+      {"name": "Premult", "type": "premult", "inputs": {"in": "MatchBlacks"}},
+      {"name": "MatchSoftness", "type": "blur", "params": {"size": [0, 0]}, "inputs": {"in": "Premult"}},
+      {"name": "PutTogether", "type": "merge", "inputs": {"b": "Plate", "a": "MatchSoftness"}},
+      {"name": "Comp", "type": "grain", "params": {"amount": 0.08}, "inputs": {"in": "PutTogether"}}
+    ],
+    "notes": [
+      {"label": "A misty yard", "nodes": ["Haze", "Hall", "AddHall", "Plate"], "colour": "#3d4f6b"},
+      {"label": "A crate that was never there", "nodes": ["Body", "Label", "Crate"], "colour": "#6b5a3d"},
+      {"label": "Match it before it goes in", "nodes": ["Unpremult", "MatchBlacks", "Premult", "MatchSoftness"], "colour": "#4a6b4f"}
+    ],
+    "view": ["Comp", "Plate"],
+    "frame": 1
+  },
+  "task": "Nothing in this mist is black, but the crate is. Raise its blacks with the Offset of `MatchBlacks` until they match the dark hall on the left. Then give it the same softness with `MatchSoftness`: Size 3.",
+  "hints": [
+    "Put the pointer on the hall and read its values: about 0.10, 0.11, 0.135.",
+    "Offset 0.1, 0.11, 0.13. Then Size 3."
+  ],
+  "checks": [
+    {"label": "The crate is as dark as the mist allows", "node": "Comp", "box": [570, 420, 770, 460], "min": [0.08, 0.09, 0.105], "max": [0.125, 0.135, 0.16], "hint": "Read the dark hall with the pointer, and raise Offset to match."},
+    {"label": "Its edges are as soft as the scene", "node": "MatchSoftness", "box": [538, 330, 542, 400], "within": 0.01, "hint": "Size 3 in MatchSoftness, as the plate has."},
+    {"label": "The mist is as it was", "node": "Comp", "box": [600, 20, 940, 180], "within": 0.004, "hint": "Only the crate should change: keep the plate in the B input of PutTogether."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "MatchBlacks", "param": "offset", "value": [0.098, 0.108, 0.131, 0]},
+    {"cmd": "param.set", "node": "MatchSoftness", "param": "size", "value": [3, 3]}
+  ],
+  "pictures": [
+    {"file": "pasted.jpg", "node": "Comp"},
+    {"file": "matched.jpg", "node": "Comp", "solved": true}
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "format": "protostar.recipe-graph",
+  "version": 1,
+  "nodes": {
+    "slip": {
+      "name": "Slip", "type": "protostar.time-offset@1", "pos": [0, 0],
+      "inputs": { "in": "@slot:cg" },
+      "params": { "frames": { "const": 0 } }
+    },
+    "key_light": {
+      "name": "KeyLight", "type": "protostar.multiply@1", "pos": [240, 0],
+      "inputs": { "in": "slip:out" },
+      "params": { "layer": { "const": "light_key" } }
+    },
+    "fill_light": {
+      "name": "FillLight", "type": "protostar.multiply@1", "pos": [480, 0],
+      "inputs": { "in": "key_light:out" },
+      "params": { "layer": { "const": "light_fill" } }
+    },
+    "rim_light": {
+      "name": "RimLight", "type": "protostar.multiply@1", "pos": [720, 0],
+      "inputs": { "in": "fill_light:out" },
+      "params": { "layer": { "const": "light_rim" } }
+    },
+    "lights": {
+      "name": "StartFromKey", "type": "protostar.shuffle@1", "pos": [960, 0],
+      "inputs": { "in": "rim_light:out", "copy_from": "rim_light:out" },
+      "params": { "from": { "const": "light_key" }, "copy_layer": { "const": "rgba" },
+                  "to": { "const": "rgba" }, "alpha": { "const": "copy_a" } }
+    },
+    "add_fill": {
+      "name": "AddFill", "type": "protostar.merge@1", "pos": [1200, 0],
+      "inputs": { "a": "rim_light:out", "b": "lights:out" },
+      "params": { "operation": { "const": "plus" }, "a_layer": { "const": "light_fill" } }
+    },
+    "add_rim": {
+      "name": "AddRim", "type": "protostar.merge@1", "pos": [1440, 0],
+      "inputs": { "a": "rim_light:out", "b": "add_fill:out" },
+      "params": { "operation": { "const": "plus" }, "a_layer": { "const": "light_rim" } }
+    },
+    "pick": {
+      "name": "PickObject", "type": "protostar.cryptomatte@1", "pos": [1440, 160],
+      "inputs": { "in": "add_rim:out" },
+      "params": { "names": { "const": "" } }
+    },
+    "object_colour": {
+      "name": "ObjectColour", "type": "protostar.multiply@1", "pos": [1680, 0],
+      "inputs": { "in": "add_rim:out", "mask": "pick:matte" },
+      "params": { }
+    },
+    "focus": {
+      "name": "Focus", "type": "protostar.defocus@1", "pos": [1920, 0],
+      "inputs": { "in": "object_colour:out" },
+      "params": { "mode": { "const": "depth" }, "size": { "const": 0.0 }, "focus": { "const": 10.0 },
+                  "maximum": { "const": 20.0 } }
+    },
+    "straight": {
+      "name": "Straight", "type": "protostar.premult@1", "pos": [2160, 0],
+      "inputs": { "in": "focus:out" },
+      "params": { "mode": { "const": "divide" } }
+    },
+    "blacks": {
+      "name": "Blacks", "type": "protostar.grade@1", "pos": [2400, 0],
+      "inputs": { "in": "straight:out" },
+      "params": { }
+    },
+    "joined": {
+      "name": "Premultiplied", "type": "protostar.premult@1", "pos": [2640, 0],
+      "inputs": { "in": "blacks:out" },
+      "params": { "mode": { "const": "multiply" } }
+    },
+    "cg_matte": {
+      "name": "CGMatte", "type": "protostar.shuffle@1", "pos": [2880, 160],
+      "inputs": { "in": "joined:out" },
+      "params": { }
+    },
+    "shadow": {
+      "name": "ShadowMatte", "type": "protostar.shuffle@1", "pos": [2400, 320],
+      "inputs": { "in": "slip:out" },
+      "params": { "from": { "const": "shadow" }, "alpha": { "const": "r" } }
+    },
+    "shadow_on_plate": {
+      "name": "ShadowOnPlate", "type": "protostar.multiply@1", "pos": [2640, 320],
+      "inputs": { "in": "@slot:plate", "mask": "shadow:matte" },
+      "params": { "value": { "const": [0.0, 0.0, 0.0, 1.0] }, "mix": { "const": 0.65 } }
+    },
+    "over": {
+      "name": "OverPlate", "type": "protostar.merge@1", "pos": [2880, 0],
+      "inputs": { "a": "joined:out", "b": "shadow_on_plate:out" },
+      "params": { "operation": { "const": "over" } }
+    },
+    "grain": {
+      "name": "GrainMatch", "type": "protostar.grain@1", "pos": [3120, 0],
+      "inputs": { "in": "over:out", "mask": "cg_matte:matte" },
+      "params": { "amount": { "const": 0.5 } }
+    }
+  }
+}

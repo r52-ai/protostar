@@ -1,0 +1,46 @@
+# InvertAlpha's cases (node style guide, Tests): the table in
+# design/specs/roto-and-invert-alpha.md, worked by hand. The input comes in
+# as a matte.
+
+[[case]]
+name = "empty-is-solid"
+input = "constant:8x8:0,0,0,0"
+samples = [ { at = [4, 4], value = [1.0, 1.0, 1.0, 1.0] } ]
+
+[[case]]
+name = "solid-is-empty"
+input = "constant:8x8:1,1,1,1"
+samples = [ { at = [4, 4], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "a-soft-edge-keeps-its-share"
+input = "constant:8x8:0.25,0.25,0.25,0.25"
+samples = [ { at = [4, 4], value = [0.75, 0.75, 0.75, 0.75] } ]
+
+[[case]]
+name = "two-halves-overlapping"
+input = "constant:8x8:0.75,0.75,0.75,0.75"
+samples = [ { at = [4, 4], value = [0.25, 0.25, 0.25, 0.25] } ]
+
+[[case]]
+name = "above-one-goes-below-zero"
+input = "constant:8x8:1.25,1.25,1.25,1.25"
+samples = [ { at = [4, 4], value = [-0.25, -0.25, -0.25, -0.25] } ]
+
+[[case]]
+name = "below-zero-goes-above-one"
+input = "constant:8x8:-0.5,-0.5,-0.5,-0.5"
+samples = [ { at = [4, 4], value = [1.5, 1.5, 1.5, 1.5] } ]
+
+[[case]]
+name = "only-the-alpha-counts"
+input = "constant:8x8:0.9,0.2,0.6,0.25"
+samples = [ { at = [4, 4], value = [0.75, 0.75, 0.75, 0.75] } ]
+
+[[case]]
+name = "a-dot-becomes-a-hole"
+input = "point:8x8:2,5"
+samples = [
+  { at = [2, 5], value = [0.0, 0.0, 0.0, 0.0] },
+  { at = [3, 5], value = [1.0, 1.0, 1.0, 1.0] },
+]

@@ -1,0 +1,32 @@
+[node]
+id = "protostar.matte-op"
+version = 1
+category = "matte"
+label = "MatteOp"
+summary = "{op}"
+quick = ["op"]
+aka = ["ChannelMerge", "Merge (on alpha)", "Invert", "Track matte", "Matte combine", "Add / subtract mask"]
+lesson = "lesson.md"
+
+# A first: the main line, and what a disabled MatteOp passes through.
+[ports.inputs]
+a = "matte"
+b = "matte?"
+garbage = "matte?"
+
+[ports.outputs]
+out = "matte"
+
+[params.op]
+type = "enum"
+options = ["max", "min", "multiply", "subtract", "invert"]
+option_labels = ["Max", "Min", "Multiply", "Subtract", "Invert"]
+default = "max"
+animatable = false
+label = "Operation"
+term = "operation"
+tip = "How A and B combine: Max keeps the more solid of the two, Min the less, Multiply keeps only what both hold, Subtract takes B away from A, Invert turns A inside out and ignores B."
+
+[kernel]
+roi = "same"
+precision = "half"

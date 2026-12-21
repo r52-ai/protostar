@@ -4,17 +4,47 @@
 
 ProtoStar is a node-based 2D compositor for artists, students and educators. Follow a signal through the graph, change a setting and compare the result in the viewer. Lessons sit beside the image so you can try each idea as you read.
 
-**Pre-beta · Windows first.** This repository is the future home of the open-source project. The application source and a downloadable beta will follow once the core workflows are ready.
+**M1 Creator source preview · Windows first.** Build the desktop app and command-line tools from this repository. The preview is pre-beta. Use a copy of your shot and a separate render folder.
 
 ## What you can explore
 
 - **Build a shot.** Combine footage, graphics and rendered layers in an editable graph. Use Flow to build, Focus to compare and Motion to animate.
 - **Learn from the picture.** Work through 14 built-in lessons. In the light exercise, for example, see what happens where two lamps overlap.
-- **Teach a technique.** The lesson library is in development. Its goal is to let an instructor share a portable exercise with a class without rebuilding the application.
+- **Teach a technique.** Create and share [portable lessons](docs/making-lessons.md) as `.pslesson` files. Students can import them without rebuilding the app.
 - **Work with an optional assistant.** Ask for a proposed change, inspect it against your original and decide whether to apply it. The core learning workflow works offline.
 
 [Explore the project wiki](https://github.com/r52-ai/protostar/wiki) for the design, node catalogue, lessons and proposed roadmap.
 
+## Build and run
+
+Use Rust 1.96 or newer with Cargo. On Windows use the MSVC toolchain and a GPU with Vulkan or DirectX 12 support. For movies, put FFmpeg and ffprobe on your PATH. Audio audition also uses ffplay.
+
+```sh
+cargo build --locked --release -p protostar-app -p protostar-cli
+cargo run --locked --release -p protostar-app
+```
+
+Open **Learn** for a built-in exercise or choose **File → Open an example** to explore a graph. The [Creator walkthrough](docs/creator-release.md) covers green screen, titles, playback and delivery.
+
+## Try the timing map
+
+Connect an unplaced Read covering frames 1–120 to [TimeOffset](nodes/time-offset/lesson.md) in a shot starting at 1001. Select TimeOffset and press **1** to view its output. At zero offset, the default hold repeats frame 120. Choose **Align to shot** and scrub. Comp frame 1001 now shows source frame 1, and 1060 shows frame 60.
+
+On a [Write](nodes/write/lesson.md), choose **Review & Share** for H.264 MP4 or **Production Master** for ProRes 422 HQ MOV.
+
+## Development
+
+The [node folders](nodes/) contain manifests, implementations and lessons. See the [Python client](python/README.md), [expression reference](docs/expressions.md) and [lesson file format](docs/pslesson-format.md).
+
+```sh
+cargo test --locked --release -p protostar-app --test graph time_offset_
+cargo test --locked --release -p protostar-nodes --test time
+```
+
+This snapshot includes the example graphs, built-in lessons and generated test fixtures. Some integration tests require optional external footage and will skip when it is unavailable.
+
 ## Licensing
 
-The planned source release uses MIT OR Apache-2.0. Project documentation and original lessons are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+ProtoStar code is available under [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE). Project documentation and original lessons are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Third-party components retain their own licenses. See [vendored sources](vendor/VENDOR.md) and [bundled font licenses](crates/protostar-app/assets/fonts).

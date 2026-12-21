@@ -1,0 +1,156 @@
+{
+  "format": "protostar.lesson",
+  "format_version": 1,
+  "id": "lesson.7b6d0c19-52e4-4f8e-a3b7-0d9c41e8f5a2",
+  "version": "1.0.0",
+  "author": "ProtoStar contributors",
+  "license": "CC0-1.0",
+  "credits": "Written for ProtoStar as a template to begin from.",
+  "about": {
+    "category": "colour",
+    "difficulty": "beginner",
+    "language": "en",
+    "tags": [
+      "grade",
+      "matching"
+    ],
+    "preview": "after.jpg"
+  },
+  "guide": "# Matching one colour to another\n\nGrade a patch until it can’t be told from the wall behind it.\n\n## The ideas {#ideas}\n\n### Match by channels, not by eye alone {#idea-1}\n\nTwo greys can differ a little in each of red, green and blue. Put the pointer on both, and compare the three numbers under the picture.\n\n### Multiply the light {#idea-2}\n\n`MatchPatch` is a Grade. Its **Multiply** scales each channel by itself: 2 makes a channel twice as bright, 0.5 half as bright.\n\nDivide the colour you want by the colour you have. That is the number to multiply by.\n\n![Start](before.jpg)\n![Finished](after.jpg)\n\n## Try it {#try}\n\nSet **Multiply** on `MatchPatch` so that the patch disappears into the wall.\n\n## In other apps {#aka}\n\nNuke: Grade. After Effects: Levels. Fusion: Color Corrector.\n\n## Check yourself {#check}\n\nWhy does multiplying keep black as black, when an offset would not?\n",
+  "plan": {
+    "minutes": 8,
+    "after": [
+      "seeing-colour"
+    ],
+    "comp": {
+      "label": "Matching one colour to another",
+      "summary": "Grade a patch until it can’t be told from the wall behind it.",
+      "settings": {
+        "format": {
+          "width": 960,
+          "height": 540,
+          "aspect": 1
+        },
+        "frames": {
+          "first": 1,
+          "last": 24
+        }
+      },
+      "nodes": [
+        {
+          "name": "Wall",
+          "type": "constant",
+          "params": {
+            "colour": [
+              0.32,
+              0.24,
+              0.16,
+              1
+            ]
+          }
+        },
+        {
+          "name": "Patch",
+          "type": "shape",
+          "params": {
+            "size": [
+              300,
+              220
+            ],
+            "colour": [
+              0.16,
+              0.24,
+              0.32,
+              1
+            ]
+          }
+        },
+        {
+          "name": "MatchPatch",
+          "type": "grade",
+          "inputs": {
+            "in": "Patch"
+          }
+        },
+        {
+          "name": "OnWall",
+          "type": "merge",
+          "inputs": {
+            "b": "Wall",
+            "a": "MatchPatch"
+          }
+        }
+      ],
+      "notes": [
+        {
+          "label": "The patch, and the Grade that matches it",
+          "nodes": [
+            "Patch",
+            "MatchPatch"
+          ],
+          "colour": "#3d4f6b"
+        }
+      ],
+      "view": [
+        "OnWall",
+        "MatchPatch"
+      ],
+      "frame": 1
+    },
+    "task": "Set **Multiply** on `MatchPatch` so that the patch disappears into the wall.",
+    "hints": [
+      "Point at the wall, then at the patch. Which channel is furthest off?",
+      "Red needs about twice as much, green the same, and blue about half."
+    ],
+    "checks": [
+      {
+        "label": "The patch matches the wall",
+        "node": "OnWall",
+        "box": [
+          400,
+          200,
+          560,
+          340
+        ],
+        "within": 0.01,
+        "hint": "Compare the patch with the wall channel by channel, and change **Multiply** on `MatchPatch`."
+      },
+      {
+        "label": "The wall is as it was",
+        "node": "OnWall",
+        "box": [
+          40,
+          40,
+          200,
+          140
+        ],
+        "within": 0.005,
+        "hint": "Change the patch, and leave `Wall` alone."
+      }
+    ],
+    "solution": [
+      {
+        "cmd": "param.set",
+        "node": "MatchPatch",
+        "param": "multiply",
+        "value": [
+          2,
+          1,
+          0.5,
+          1
+        ]
+      }
+    ],
+    "pictures": [
+      {
+        "file": "before.jpg",
+        "node": "OnWall"
+      },
+      {
+        "file": "after.jpg",
+        "node": "OnWall",
+        "solved": true
+      }
+    ]
+  }
+}

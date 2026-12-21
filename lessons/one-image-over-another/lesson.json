@@ -1,0 +1,50 @@
+{
+  "minutes": 12,
+  "after": ["alpha-and-premultiplication"],
+  "comp": {
+    "label": "One image over another",
+    "summary": "The Merge operations: which to pick for a thing, a shadow and a light.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Floor", "type": "ramp", "params": {"start": [0, 0], "end": [0, 540], "start_colour": [0.3, 0.34, 0.4, 1], "end_colour": [0.12, 0.11, 0.1, 1]}},
+      {"name": "White", "type": "constant", "params": {"colour": [1, 1, 1, 1]}},
+      {"name": "Dark", "type": "shape", "params": {"shape": "ellipse", "position": [0, 150], "size": [460, 90], "softness": 50, "colour": [0, 0, 0, 0.75]}},
+      {"name": "Shadow", "type": "merge", "inputs": {"b": "White", "a": "Dark"}},
+      {"name": "AddShadow", "type": "merge", "inputs": {"b": "Floor", "a": "Shadow"}},
+      {"name": "Ball", "type": "shape", "params": {"shape": "ellipse", "position": [0, 20], "size": [250, 250], "colour": [0.05, 0.18, 0.45, 1]}},
+      {"name": "AddBall", "type": "merge", "inputs": {"b": "AddShadow", "a": "Ball"}},
+      {"name": "Black", "type": "constant", "params": {"colour": [0, 0, 0, 1]}},
+      {"name": "Spark1", "type": "shape", "params": {"shape": "ellipse", "position": [-150, -120], "size": [70, 70], "softness": 35.0, "colour": [3, 1.1, 0.2, 1]}},
+      {"name": "Spark2", "type": "shape", "params": {"shape": "ellipse", "position": [-60, -190], "size": [40, 40], "softness": 20.0, "colour": [3, 1.1, 0.2, 1]}},
+      {"name": "Spark3", "type": "shape", "params": {"shape": "ellipse", "position": [110, -160], "size": [90, 90], "softness": 45.0, "colour": [3, 1.1, 0.2, 1]}},
+      {"name": "Two", "type": "merge", "params": {"operation": "plus"}, "inputs": {"b": "Black", "a": "Spark1"}},
+      {"name": "Three", "type": "merge", "params": {"operation": "plus"}, "inputs": {"b": "Two", "a": "Spark2"}},
+      {"name": "Sparks", "type": "merge", "params": {"operation": "plus"}, "inputs": {"b": "Three", "a": "Spark3"}},
+      {"name": "AddSparks", "type": "merge", "inputs": {"b": "AddBall", "a": "Sparks"}}
+    ],
+    "notes": [
+      {"label": "A shadow: dark on white", "nodes": ["White", "Dark", "Shadow"], "colour": "#5b4a6b"},
+      {"label": "Light: sparks filmed on black", "nodes": ["Black", "Spark1", "Spark2", "Spark3", "Two", "Three", "Sparks"], "colour": "#6b5a3d"}
+    ],
+    "view": ["AddSparks", "Shadow", "Sparks"],
+    "frame": 1
+  },
+  "task": "Every Merge on the main line is set to Over, so the last picture hides the rest. Give `AddShadow` and `AddSparks` the Operation each needs.",
+  "hints": [
+    "`Shadow` is white where nothing should change. `Sparks` is black where nothing should change. Which sum leaves a number alone with 1, and which with 0?",
+    "`AddShadow`: Multiply. `AddSparks`: Plus."
+  ],
+  "checks": [
+    {"label": "The shadow darkens the floor", "node": "AddShadow", "box": [200, 300, 760, 530], "within": 0.005, "hint": "A shadow takes light away: Multiply."},
+    {"label": "The sparks add their light", "node": "AddSparks", "box": [280, 40, 680, 260], "within": 0.01, "hint": "Light adds: Plus."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "AddShadow", "param": "operation", "value": "multiply"},
+    {"cmd": "param.set", "node": "AddSparks", "param": "operation", "value": "plus"}
+  ],
+  "pictures": [
+    {"file": "shadow.jpg", "node": "Shadow"},
+    {"file": "sparks.jpg", "node": "Sparks"},
+    {"file": "result.jpg", "node": "AddSparks", "solved": true}
+  ]
+}

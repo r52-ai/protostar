@@ -1,0 +1,36 @@
+{
+  "minutes": 10,
+  "after": ["controls-every-node-shares"],
+  "comp": {
+    "label": "Spreading pixels",
+    "summary": "Blur, defocus and glow: light that leaves its own pixel.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Bricks", "type": "noise", "params": {"size": 60, "dark_colour": [0.008, 0.007, 0.012, 1], "bright_colour": [0.04, 0.03, 0.04, 1]}},
+      {"name": "Sign", "type": "text", "params": {"text": "OPEN", "size": 150, "tracking": 0.1, "colour": [3, 0.35, 0.7, 1]}},
+      {"name": "AddSign", "type": "merge", "inputs": {"b": "Bricks", "a": "Sign"}},
+      {"name": "SignGlow", "type": "glow", "params": {"size": 45, "gain": 0, "threshold": 0.5}, "inputs": {"in": "AddSign"}}
+    ],
+    "notes": [
+      {"label": "A neon sign on a dark wall", "nodes": ["Bricks", "Sign", "AddSign"], "colour": "#3d4f6b"}
+    ],
+    "view": ["SignGlow", "AddSign"],
+    "frame": 1
+  },
+  "task": "The sign is bright but lights nothing. Raise the Gain of `SignGlow` until its light reaches the wall, and stop while the wall is still dark.",
+  "hints": [
+    "Try Gain 1, then look above and below the letters.",
+    "Gain 1 is about right. Size sets how far it reaches."
+  ],
+  "checks": [
+    {"label": "The wall near the sign catches its light", "node": "SignGlow", "box": [380, 165, 580, 195], "min": [0.05, 0, 0], "max": [9, 9, 9], "hint": "Raise the Gain of SignGlow."},
+    {"label": "The wall further off is still dark", "node": "SignGlow", "box": [380, 20, 580, 60], "min": [0, 0, 0], "max": [0.12, 0.12, 0.12], "hint": "Too much: lower the Gain or the Size."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "SignGlow", "param": "gain", "value": 1}
+  ],
+  "pictures": [
+    {"file": "before.jpg", "node": "SignGlow"},
+    {"file": "after.jpg", "node": "SignGlow", "solved": true}
+  ]
+}

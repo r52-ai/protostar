@@ -1,0 +1,54 @@
+{
+  "minutes": 12,
+  "after": ["controls-every-node-shares"],
+  "comp": {
+    "label": "Mattes",
+    "summary": "The picture that says what to keep: where it comes from and how to tidy its edge.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Sky", "type": "ramp", "params": {"start": [0, 0], "end": [0, 400], "start_colour": [0.03, 0.08, 0.26, 1], "end_colour": [1.1, 0.42, 0.16, 1], "ease": "smooth"}},
+      {"name": "FarHill", "type": "shape", "params": {"shape": "ellipse", "position": [260, 330], "size": [1150, 450], "softness": 3, "colour": [0.16, 0.085, 0.12, 1]}},
+      {"name": "AddFarHill", "type": "merge", "inputs": {"b": "Sky", "a": "FarHill"}},
+      {"name": "NearHill", "type": "shape", "params": {"shape": "ellipse", "position": [-280, 380], "size": [1250, 450], "colour": [0.02, 0.016, 0.03, 1]}},
+      {"name": "Plate", "type": "merge", "inputs": {"b": "AddFarHill", "a": "NearHill"}},
+      {"name": "Head", "type": "shape", "params": {"shape": "ellipse", "position": [0, -60], "size": [150, 190], "colour": [0.3, 0.17, 0.11, 1]}},
+      {"name": "Shoulders", "type": "shape", "params": {"position": [0, 230], "size": [420, 340], "corner": 120, "colour": [0.05, 0.09, 0.14, 1]}},
+      {"name": "Person", "type": "merge", "inputs": {"b": "Shoulders", "a": "Head"}},
+      {"name": "BrightWall", "type": "constant", "params": {"colour": [0.85, 0.9, 0.95, 1]}},
+      {"name": "Footage", "type": "merge", "inputs": {"b": "BrightWall", "a": "Person"}},
+      {"name": "Outline", "type": "shuffle", "inputs": {"in": "Person"}},
+      {"name": "RoughMatte", "type": "erode", "params": {"size": -5}, "inputs": {"in": "Outline:matte"}},
+      {"name": "Shrink", "type": "erode", "params": {"size": 0}, "inputs": {"in": "RoughMatte"}},
+      {"name": "Soften", "type": "edge-blur", "params": {"size": [0, 0]}, "inputs": {"in": "Shrink"}},
+      {"name": "Cut", "type": "copy-matte", "inputs": {"in": "Footage", "matte": "Soften"}},
+      {"name": "Comp", "type": "merge", "inputs": {"b": "Plate", "a": "Cut"}}
+    ],
+    "notes": [
+      {"label": "The new background", "nodes": ["Sky", "FarHill", "AddFarHill", "NearHill", "Plate"], "colour": "#3d4f6b"},
+      {"label": "A person filmed on a bright wall", "nodes": ["Head", "Shoulders", "Person", "BrightWall", "Footage"], "colour": "#6b5a3d"},
+      {"label": "A matte a little too big", "nodes": ["Outline", "RoughMatte"], "colour": "#5b4a6b"},
+      {"label": "Tidy the edge", "nodes": ["Shrink", "Soften"], "colour": "#4a6b4f"}
+    ],
+    "view": ["Comp", "Footage"],
+    "frame": 1
+  },
+  "task": "The matte is about 5 pixels too big, so a rim of bright wall comes with the person. Take it off with the Size of `Shrink`, then soften the edge with `Soften`.",
+  "hints": [
+    "Look at the rim up close. `Shrink` eats into the matte from its edge, in pixels.",
+    "`Shrink` 6, one more than the rim, and `Soften` 2."
+  ],
+  "checks": [
+    {"label": "The bright rim is gone", "node": "Comp", "box": [250, 90, 710, 540], "within": 0.004, "hint": "Raise the Size of Shrink until no bright line is left."},
+    {"label": "The edge is a little soft", "node": "Comp", "box": [405, 195, 407, 225], "within": 0.018, "hint": "Soften 2, after Shrink 6."},
+    {"label": "The face is all there", "node": "Comp", "box": [430, 150, 530, 270], "within": 0.01, "hint": "Shrink is eating the person: lower it."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "Shrink", "param": "size", "value": 6},
+    {"cmd": "param.set", "node": "Soften", "param": "size", "value": [2, 2]}
+  ],
+  "pictures": [
+    {"file": "footage.jpg", "node": "Footage"},
+    {"file": "rim.jpg", "node": "Comp"},
+    {"file": "clean.jpg", "node": "Comp", "solved": true}
+  ]
+}

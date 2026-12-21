@@ -1,0 +1,43 @@
+# Grade's cases (node style guide, Tests). Inputs are the built-in test images.
+
+[[case]]
+name = "defaults-change-nothing"
+input = "ramp:300x40"
+expect = "input"
+
+[[case]]
+name = "gain-doubles-colour-not-alpha"
+input = "constant:8x8:0.25,0.5,0.125,0.5"
+params = { gain = [2.0, 2.0, 2.0, 2.0] }
+samples = [ { at = [3, 3], value = [0.5, 1.0, 0.25, 0.5] } ]
+
+[[case]]
+name = "alpha-only-grades-the-matte"
+input = "constant:8x8:0.25,0.5,0.125,0.5"
+params = { gain = [2.0, 2.0, 2.0, 2.0], channels = "alpha" }
+samples = [ { at = [0, 0], value = [0.25, 0.5, 0.125, 1.0] } ]
+
+[[case]]
+name = "per-channel-gain-warms"
+input = "constant:4x4:1.0,1.0,1.0,1.0"
+params = { gain = [1.1, 1.0, 0.9, 1.0] }
+samples = [ { at = [1, 1], value = [1.1, 1.0, 0.9, 1.0] } ]
+
+[[case]]
+name = "contrast-keeps-the-pivot"
+input = "constant:4x4:0.18,0.36,0.09,1.0"
+params = { contrast = [2.0, 2.0, 2.0, 2.0] }
+samples = [ { at = [0, 0], value = [0.18, 0.72, 0.045, 1.0] } ]
+
+[[case]]
+name = "contrast-below-zero-is-a-line"
+input = "constant:4x4:-0.2,-0.02,0.36,1.0"
+params = { contrast = [2.0, 0.5, 2.0, 1.0], black_clamp = false }
+samples = [ { at = [0, 0], value = [-1.1111111, -0.0084852814, 0.72, 1.0] } ]
+tolerance = 1e-5
+
+[[case]]
+name = "mix-half"
+input = "constant:4x4:0.2,0.2,0.2,1.0"
+params = { gain = [3.0, 3.0, 3.0, 3.0], mix = 0.5 }
+samples = [ { at = [2, 2], value = [0.4, 0.4, 0.4, 1.0] } ]

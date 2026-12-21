@@ -1,0 +1,202 @@
+# The CG over plate recipe (recipe-format.md): shot 2, and half of M13's test.
+
+[recipe]
+id = "protostar.cg-over-plate"
+version = 1
+label = "CG over a plate"
+summary = "Put a rendered object into live footage: balance its lights, match its blacks, focus and grain, and lay its shadow on the ground."
+tags = ["cg", "plate", "aov", "shadow", "integration"]
+authors = ["r52.ai"]
+licence = "MIT OR Apache-2.0"
+requires = ["protostar.time-offset@1", "protostar.multiply@1", "protostar.shuffle@1",
+            "protostar.merge@1", "protostar.cryptomatte@1", "protostar.defocus@1",
+            "protostar.premult@1", "protostar.grade@1", "protostar.grain@1"]
+max_fix_rounds = 5
+
+[match]
+shot_types = ["cg-over-plate"]
+needs_slots = ["cg", "plate"]
+hint = "One input is a multi-layer EXR render with alpha, light groups, depth, a shadow pass and a Cryptomatte; the other is live footage."
+
+[slots.cg]
+type = "image"
+label = "CG render"
+tip = "The render, premultiplied, with its light groups, depth, shadow and Cryptomatte as layers of the same file."
+
+[slots.plate]
+type = "image"
+label = "Plate"
+tip = "The footage the render goes into."
+
+[outputs.out]
+type = "image"
+from = "grain:out"
+
+[outputs.matte]
+type = "matte"
+from = "cg_matte:matte"
+
+[knobs.slip]
+label = "CG time offset"
+term = "starts later by"
+type = "int"
+range = [-10000, 10000]
+unit = "frames"
+targets = [ { node = "slip", param = "frames" } ]
+first_pass = "frame_range(plate, \"first\") - frame_range(cg, \"first\")"
+
+[knobs.key_light]
+label = "Key light"
+term = "light group gain"
+type = "colour"
+range = [0.0, 4.0]
+targets = [ { node = "key_light", param = "value" } ]
+
+[knobs.fill_light]
+label = "Fill light"
+term = "light group gain"
+type = "colour"
+range = [0.0, 4.0]
+targets = [ { node = "fill_light", param = "value" } ]
+
+[knobs.rim_light]
+label = "Rim light"
+term = "light group gain"
+type = "colour"
+range = [0.0, 4.0]
+targets = [ { node = "rim_light", param = "value" } ]
+
+[knobs.object_names]
+label = "Object to change"
+term = "matte list"
+type = "string"
+targets = [ { node = "pick", param = "names" } ]
+
+[knobs.object_colour]
+label = "Object colour"
+term = "gain"
+type = "colour"
+range = [0.0, 4.0]
+targets = [ { node = "object_colour", param = "value" } ]
+
+[knobs.defocus]
+label = "Defocus"
+term = "depth of field"
+type = "float"
+range = [0.0, 40.0]
+unit = "px"
+targets = [ { node = "focus", param = "size" } ]
+
+[knobs.focus_distance]
+label = "Focal plane"
+term = "focus distance"
+type = "float"
+range = [0.1, 100.0]
+targets = [ { node = "focus", param = "focus" } ]
+
+[knobs.black_level]
+label = "Black level"
+term = "lift"
+type = "float"
+range = [0.0, 0.1]
+targets = [ { node = "blacks", param = "lift" } ]
+first_pass = "clamp(black_point(plate), 0, 0.1)"
+
+[knobs.shadow]
+label = "Shadow density"
+term = "shadow density"
+type = "float"
+range = [0.0, 1.0]
+targets = [ { node = "shadow_on_plate", param = "mix" } ]
+
+[knobs.grain_match]
+label = "Grain match"
+term = "grain"
+type = "float"
+range = [0.0, 2.0]
+targets = [ { node = "grain", param = "amount" } ]
+first_pass = "clamp(mean(noise_level(plate)) / 0.01, 0, 2)"
+
+# What the render calls its layers. The first pass looks for them by name.
+[knobs.key_layer]
+label = "Key light's layer"
+term = "AOV"
+type = "string"
+targets = [ { node = "key_light", param = "layer" }, { node = "lights", param = "from" } ]
+first_pass = "layers(cg, \"key\")"
+
+[knobs.fill_layer]
+label = "Fill light's layer"
+term = "AOV"
+type = "string"
+targets = [ { node = "fill_light", param = "layer" }, { node = "add_fill", param = "a_layer" } ]
+first_pass = "layers(cg, \"fill\")"
+
+[knobs.rim_layer]
+label = "Rim light's layer"
+term = "AOV"
+type = "string"
+targets = [ { node = "rim_light", param = "layer" }, { node = "add_rim", param = "a_layer" } ]
+first_pass = "layers(cg, \"rim\")"
+
+[knobs.depth_layer]
+label = "Depth layer"
+term = "depth channel"
+type = "string"
+targets = [ { node = "focus", param = "depth_layer" } ]
+first_pass = "layers(cg, \"depth\")"
+
+[knobs.shadow_layer]
+label = "Shadow layer"
+term = "shadow pass"
+type = "string"
+targets = [ { node = "shadow", param = "from" } ]
+first_pass = "layers(cg, \"shadow\")"
+
+[looks.warm-sun]
+label = "Warm sun"
+set = { key_light = [1.25, 1.05, 0.8, 1.0], fill_light = [0.85, 0.95, 1.1, 1.0] }
+
+[looks.overcast]
+label = "Overcast"
+set = { key_light = [0.35, 0.35, 0.36, 1.0], fill_light = [1.6, 1.6, 1.6, 1.0], rim_light = [0.4, 0.4, 0.4, 1.0], shadow = 0.35 }
+
+[[stages]]
+id = "timing"
+label = "1 · Line up the frames"
+nodes = ["slip"]
+
+[[stages]]
+id = "relight"
+label = "2 · Balance the lights"
+nodes = ["key_light", "fill_light", "rim_light", "lights", "add_fill", "add_rim"]
+
+[[stages]]
+id = "object"
+label = "3 · Change one object"
+nodes = ["pick", "object_colour"]
+
+[[stages]]
+id = "focus"
+label = "4 · Match the focus"
+nodes = ["focus"]
+
+[[stages]]
+id = "blacks"
+label = "5 · Match the blacks"
+nodes = ["straight", "blacks", "joined"]
+
+[[stages]]
+id = "shadow"
+label = "6 · Lay the shadow down"
+nodes = ["shadow", "shadow_on_plate"]
+
+[[stages]]
+id = "comp"
+label = "7 · Put it over the plate"
+nodes = ["over", "cg_matte"]
+
+[[stages]]
+id = "grain"
+label = "8 · Match the grain"
+nodes = ["grain"]

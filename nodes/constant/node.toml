@@ -1,0 +1,24 @@
+[node]
+id = "protostar.constant"
+version = 1
+category = "generate"
+label = "Constant"
+summary = "{colour}"
+quick = ["colour"]
+aka = ["Constant", "Solid", "Background", "Colour matte"]
+lesson = "lesson.md"
+
+[ports.outputs]
+out = "image"
+
+[params.colour]
+type = "colour"
+default = [0.18, 0.18, 0.18, 1.0]
+range = [0.0, 1.0]
+label = "Colour"
+term = "colour"
+tip = "The colour of every pixel, in the comp's working space. It can be brighter than 1."
+
+[kernel]
+roi = "same"
+precision = "half"

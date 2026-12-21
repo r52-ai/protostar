@@ -1,0 +1,20 @@
+[[case]]
+name = "halfway-keeps-coverage"
+input = "constant:8x8:0.25,0,0,0.25"
+inputs = {b="constant:8x8:0,0.25,0,0.25"}
+params = {mix=0.5}
+samples = [{at=[1,1],value=[0.125,0.125,0.0,0.25]}]
+
+[[case]]
+name = "through-matte"
+input = "constant:8x8:1,0,0,1"
+inputs = {b="constant:8x8:0,0,1,1", matte="constant:8x8:0,0,0,0.25"}
+params = {mix=1.0}
+samples = [{at=[1,1],value=[0.75,0.0,0.25,1.0]}]
+
+[[case]]
+name = "exact-end"
+input = "constant:8x8:1,0,0,1"
+inputs = {b="constant:8x8:0,0,1,1"}
+params = {mix=1.0}
+samples = [{at=[1,1],value=[0.0,0.0,1.0,1.0]}]

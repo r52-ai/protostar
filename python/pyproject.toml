@@ -1,0 +1,17 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "protostar-client"
+description = "Drive ProtoStar, the open-source node compositor, from Python."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT OR Apache-2.0"
+dynamic = ["version"]
+classifiers = ["Programming Language :: Python :: 3", "Programming Language :: Rust"]
+
+[tool.maturin]
+module-name = "protostar._native"
+python-source = "."
+python-packages = ["protostar"]

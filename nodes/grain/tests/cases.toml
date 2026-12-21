@@ -1,0 +1,37 @@
+# Grain's cases (node style guide, Tests). Inputs are the built-in test
+# images. The grain itself is random-looking, so these pin what must leave
+# the image alone; tests/grain.rs checks the grain against Nuke's.
+
+[[case]]
+name = "amount-0-changes-nothing"
+input = "ramp:300x40"
+params = { amount = 0.0 }
+expect = "input"
+
+[[case]]
+name = "size-0-changes-nothing"
+input = "ramp:300x40"
+params = { size = [0.0, 0.0, 0.0] }
+expect = "input"
+
+[[case]]
+name = "no-intensity-and-no-black-changes-nothing"
+input = "ramp:300x40"
+params = { intensity = [0.0, 0.0, 0.0] }
+expect = "input"
+
+[[case]]
+name = "alpha-0-takes-no-grain"
+input = "constant:16x16:0.5,0.4,0.3,0.0"
+expect = "input"
+
+[[case]]
+name = "black-takes-no-grain-but-the-black-setting"
+input = "constant:16x16:0.0,0.0,0.0,1.0"
+expect = "input"
+
+[[case]]
+name = "minimum-floors-the-result"
+input = "constant:16x16:0.0,0.0,0.0,1.0"
+params = { minimum = [0.01, 0.005, 0.002] }
+samples = [ { at = [3, 3], value = [0.01, 0.005, 0.002, 1.0] }, { at = [12, 9], value = [0.01, 0.005, 0.002, 1.0] } ]

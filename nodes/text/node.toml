@@ -1,0 +1,172 @@
+[node]
+id = "protostar.text"
+version = 1
+category = "generate"
+label = "Text"
+summary = "{text}"
+quick = ["text", "size", "colour"]
+aka = ["Text", "Text+", "Title", "Type"]
+lesson = "lesson.md"
+
+[ports.outputs]
+out = "image"
+
+[params.text]
+type = "string"
+default = "Title"
+animatable = false
+label = "Text"
+term = "message"
+tip = "What it says. A new line in it starts a new line."
+
+[params.typeface]
+type = "enum"
+options = ["regular", "semibold", "mono"]
+option_labels = ["Inter", "Inter SemiBold", "JetBrains Mono"]
+default = "semibold"
+animatable = false
+label = "Font"
+term = "font"
+tip = "One of the fonts that come with ProtoStar, the same on every machine. A font file takes its place."
+
+[params.font_file]
+type = "path"
+default = ""
+animatable = false
+label = "Font file"
+term = "font file"
+tip = "A .ttf or .otf file to use instead. The comp needs that file on each machine that opens it."
+section = "More"
+
+[params.size]
+type = "float"
+default = 100.0
+range = [1.0, 500.0]
+min = 0.0
+max = 4000.0
+unit = "px"
+label = "Size"
+term = "size"
+tip = "The size of the type, in pixels. Capitals are about 0.7 of it tall."
+
+[params.position]
+type = "vec2"
+default = [0.0, 0.0]
+range = [-960.0, 960.0]
+unit = "px"
+label = "Position"
+term = "translate"
+tip = "Where the text's middle is, in pixels from the middle of the frame: right, and down."
+
+[params.align]
+type = "enum"
+options = ["left", "centre", "right"]
+option_labels = ["Left", "Centre", "Right"]
+default = "centre"
+animatable = false
+label = "Align"
+term = "justify"
+tip = "Which side of Position the lines sit on: Left starts there, Right ends there, Centre is even about it."
+
+[params.tracking]
+type = "float"
+default = 0.0
+range = [-0.1, 0.5]
+label = "Tracking"
+term = "tracking"
+tip = "Extra space between letters, as a part of Size. 0.1 opens up capitals; below 0 tightens."
+
+[params.leading]
+type = "float"
+default = 1.0
+range = [0.5, 2.0]
+min = 0.0
+label = "Line spacing"
+term = "leading"
+tip = "The distance from line to line. 1 is the font's own."
+
+[params.colour]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 1.0]
+label = "Colour"
+term = "colour"
+tip = "The colour of the type, in scene-linear light. Its alpha makes it see-through."
+
+[params.layout]
+type = "enum"
+default = "free"
+options = ["free", "lower", "bug", "card"]
+option_labels = ["Free position", "Lower third", "Corner bug", "End card"]
+label = "Layout"
+term = "title template"
+tip = "Fit the full message into safe margins. Position nudges the result. Free position keeps manual size and placement."
+animatable = false
+
+[params.backplate]
+type = "colour"
+default = [0.01, 0.015, 0.025, 0.82]
+range = [0.0, 1.0]
+label = "Background"
+term = "backplate"
+tip = "The fitted title panel. Set alpha to zero for bare lettering. Free position has no panel."
+section = "Title"
+
+[params.motion]
+type = "enum"
+default = "none"
+options = ["none","fade","slide","reveal"]
+option_labels = ["Static","Fade","Slide and fade","Masked reveal"]
+label = "Motion"
+term = "entrance"
+tip = "An eased entrance and exit. Reveal uncovers the title from left to right."
+animatable = false
+section = "Title"
+
+[params.start]
+type = "int"
+default = 0
+range = [0,240]
+unit = "frames"
+animatable = false
+label = "Start offset"
+term = "start"
+tip = "Start this motion this many frames after the first comp frame."
+section = "Title"
+
+[params.duration]
+type = "int"
+default = 0
+min = 0
+range = [0,480]
+unit = "frames"
+animatable = false
+label = "Duration"
+term = "duration"
+tip = "Motion length including entrance and exit. Zero keeps the title on screen after its entrance."
+section = "Title"
+
+[params.ease]
+type = "int"
+default = 12
+min = 0
+range = [0,60]
+unit = "frames"
+animatable = false
+label = "Ease frames"
+term = "transition"
+tip = "Length of each entrance or exit. Short titles shorten the ease to fit."
+section = "Title"
+
+[params.guides]
+type = "bool"
+default = false
+label = "Title guides"
+term = "safe area"
+tip = "Show a 10% margin in the viewer while this Text is selected. Guides never render."
+animatable = false
+section = "Title"
+
+[kernel]
+roi = "code"
+precision = "half"

@@ -1,0 +1,39 @@
+{
+  "minutes": 10,
+  "after": ["what-compositing-is"],
+  "comp": {
+    "label": "Pixels are light",
+    "summary": "Why the numbers in a comp are amounts of light, and how light adds up.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "LampLeft", "type": "ramp", "params": {"shape": "radial", "start": [360, 270], "end": [660, 270], "start_colour": [0.5, 0.28, 0.1, 1], "end_colour": [0, 0, 0, 1], "ease": "smooth"}},
+      {"name": "LampRight", "type": "ramp", "params": {"shape": "radial", "start": [600, 270], "end": [900, 270], "start_colour": [0.08, 0.22, 0.5, 1], "end_colour": [0, 0, 0, 1], "ease": "smooth"}},
+      {"name": "AddLamps", "type": "merge", "params": {"operation": "max"}, "inputs": {"b": "LampLeft", "a": "LampRight"}},
+      {"name": "Exposure", "type": "grade", "inputs": {"in": "AddLamps"}}
+    ],
+    "notes": [
+      {"label": "Two pools of light on a dark wall", "nodes": ["LampLeft", "LampRight"], "colour": "#3d4f6b"},
+      {"label": "Joined, then exposed", "nodes": ["AddLamps", "Exposure"], "colour": "#4a6b4f"}
+    ],
+    "view": ["Exposure", "LampLeft", "LampRight"],
+    "frame": 1
+  },
+  "task": "Where two lamps overlap, their light should add up. Set the Operation of `AddLamps` to Plus. Then make the picture one stop brighter with the Multiply of `Exposure`.",
+  "hints": [
+    "Look at the middle, where the pools meet. Max keeps the brighter lamp and throws the other away.",
+    "One stop brighter is twice the light: set Multiply to 2."
+  ],
+  "checks": [
+    {"label": "The light of the two lamps adds up", "node": "AddLamps", "box": [420, 180, 540, 360], "within": 0.008, "hint": "Set the Operation of AddLamps to Plus."},
+    {"label": "The picture is one stop brighter", "node": "Exposure", "box": [420, 180, 540, 360], "within": 0.02, "hint": "One stop is twice the light: Multiply 2 in Exposure."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "AddLamps", "param": "operation", "value": "plus"},
+    {"cmd": "param.set", "node": "Exposure", "param": "multiply", "value": [2, 2, 2, 1]}
+  ],
+  "pictures": [
+    {"file": "stops.jpg", "node": "P5", "do": [{"cmd": "graph.build", "nodes": [{"name": "P0", "type": "constant", "params": {"colour": [0.02, 0.02, 0.02, 1]}}, {"name": "S0", "type": "shape", "params": {"position": [-320, 0], "size": [140, 240], "colour": [0.045, 0.045, 0.045, 1]}}, {"name": "P1", "type": "merge", "inputs": {"b": "P0", "a": "S0"}}, {"name": "S1", "type": "shape", "params": {"position": [-160, 0], "size": [140, 240], "colour": [0.09, 0.09, 0.09, 1]}}, {"name": "P2", "type": "merge", "inputs": {"b": "P1", "a": "S1"}}, {"name": "S2", "type": "shape", "params": {"position": [0, 0], "size": [140, 240], "colour": [0.18, 0.18, 0.18, 1]}}, {"name": "P3", "type": "merge", "inputs": {"b": "P2", "a": "S2"}}, {"name": "S3", "type": "shape", "params": {"position": [160, 0], "size": [140, 240], "colour": [0.36, 0.36, 0.36, 1]}}, {"name": "P4", "type": "merge", "inputs": {"b": "P3", "a": "S3"}}, {"name": "S4", "type": "shape", "params": {"position": [320, 0], "size": [140, 240], "colour": [0.72, 0.72, 0.72, 1]}}, {"name": "P5", "type": "merge", "inputs": {"b": "P4", "a": "S4"}}]}]},
+    {"file": "max.jpg", "node": "AddLamps"},
+    {"file": "plus.jpg", "node": "AddLamps", "solved": true}
+  ]
+}

@@ -1,0 +1,164 @@
+[node]
+id = "protostar.glow"
+version = 1
+category = "filter"
+label = "Glow"
+summary = "{size} px, gain {gain}"
+quick = ["threshold", "size", "gain"]
+aka = ["Glow", "Bloom", "Optical Glow", "Soft Glow", "Exponential Glow", "Halation"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+emitter = "image?"
+
+[ports.outputs]
+out = "image"
+
+[params.size]
+type = "float"
+default = 10.0
+range = [0.0, 200.0]
+min = 0.0
+max = 1000.0
+unit = "px"
+label = "Size"
+term = "size"
+tip = "How far the light spreads, in pixels. Use several Glows for a glow with a tight middle and a wide halo."
+
+[params.gain]
+type = "float"
+default = 1.0
+range = [0.0, 4.0]
+label = "Gain"
+term = "gain"
+tip = "How strong the glow is."
+
+[params.threshold]
+type = "float"
+default = 0.0
+range = [0.0, 4.0]
+min = 0.0
+label = "Threshold"
+term = "threshold"
+tip = "Only what is brighter than this glows. 0 lets everything glow."
+
+[params.knee]
+type = "float"
+default = 0.25
+range = [0.0, 1.0]
+min = 0.0
+label = "Knee"
+term = "soft knee"
+tip = "How gradually the glow starts around the threshold. 0 switches it on at once, which can flicker."
+
+[params.falloff]
+type = "float"
+default = 0.42
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Falloff"
+term = "falloff"
+tip = "The glow's shape: 0 stays close to the light, 1 spreads into a long, faint tail."
+
+[params.combine]
+type = "enum"
+options = ["add", "screen"]
+option_labels = ["Add", "Screen"]
+default = "add"
+animatable = false
+label = "Operation"
+term = "combine"
+tip = "How the light goes onto the image: Add, as light does, or Screen, which is gentler on bright areas."
+
+[params.tint_amount]
+type = "float"
+default = 0.0
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Tint mix"
+term = "tint amount"
+tip = "0 keeps the colours of what glows; 1 makes the whole glow the tint colour."
+section = "Colour"
+
+[params.tint]
+type = "colour"
+default = [0.32, 0.055, 1.0, 1.0]
+range = [0.0, 1.0]
+label = "Tint"
+term = "tint"
+tip = "The colour Tint mix mixes in."
+section = "Colour"
+
+[params.widths]
+type = "vec3"
+default = [1.0, 1.0, 1.0]
+range = [0.5, 2.0]
+min = 0.001
+max = 4.0
+label = "RGB widths"
+term = "widths"
+tip = "How wide red, green and blue spread, as a share of Size. Unequal widths give the glow a coloured fringe."
+section = "Colour"
+
+[params.exposure]
+type = "float"
+default = 0.0
+range = [-4.0, 4.0]
+label = "Exposure"
+term = "exposure"
+tip = "More gain, in stops: each 1 doubles the light."
+section = "More"
+
+[params.stretch]
+type = "float"
+default = 1.0
+range = [0.25, 4.0]
+min = 0.001
+max = 8.0
+label = "Aspect"
+term = "stretch"
+tip = "Makes the glow wider than it is high, as an anamorphic lens does. 1 is round."
+section = "More"
+
+[params.key]
+type = "enum"
+options = ["max_rgb", "working", "rec709"]
+option_labels = ["Strongest channel", "Brightness (working space)", "Brightness (Rec. 709)"]
+default = "max_rgb"
+animatable = false
+label = "Key"
+term = "threshold looks at"
+tip = "What is compared with the threshold. The strongest channel lets a pure blue light glow as readily as a white one."
+section = "More"
+
+[params.view]
+type = "enum"
+options = ["result", "glow", "key"]
+option_labels = ["Result", "Glow only", "What glows"]
+default = "result"
+animatable = false
+label = "View"
+term = "view"
+tip = "What to show: the result, the added light alone, or what passes the threshold before it spreads."
+section = "More"
+
+[params.emitter_layer]
+type = "string"
+default = "rgba"
+animatable = false
+label = "Source layer"
+term = "emitter layer"
+tip = "The layer that glows, such as an emission pass. Taken from the emitter input, or the main input when that isn't connected."
+layers_of = ["emitter", "in"]
+section = "More"
+
+[shared]
+scope = true
+
+[kernel]
+roi = "code"
+precision = "half"
+passes = 3

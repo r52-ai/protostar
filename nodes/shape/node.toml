@@ -1,0 +1,91 @@
+[node]
+id = "protostar.shape"
+version = 1
+category = "generate"
+label = "Shape"
+summary = "{shape}"
+quick = ["shape", "size", "softness"]
+aka = ["Rectangle", "Radial", "Ellipse", "Shape Layer", "Vignette"]
+lesson = "lesson.md"
+
+[ports.outputs]
+out = "image"
+
+[params.shape]
+type = "enum"
+options = ["rectangle", "ellipse"]
+option_labels = ["Rectangle", "Ellipse"]
+default = "rectangle"
+animatable = false
+label = "Type"
+term = "shape"
+tip = "A rectangle, with round corners if you like, or an ellipse."
+
+[params.position]
+type = "vec2"
+default = [0.0, 0.0]
+range = [-960.0, 960.0]
+unit = "px"
+label = "Position"
+term = "translate"
+tip = "Where the shape's middle is, in pixels from the middle of the frame: right, and down."
+
+[params.size]
+type = "vec2"
+default = [600.0, 300.0]
+range = [0.0, 1920.0]
+min = 0.0
+unit = "px"
+label = "Size"
+term = "area"
+tip = "The shape's width and height, in pixels."
+
+[params.rotate]
+type = "float"
+default = 0.0
+range = [-180.0, 180.0]
+label = "Rotate"
+term = "rotate"
+tip = "Turns the shape about its middle, in degrees. Above 0 turns it counter-clockwise."
+
+[params.corner]
+type = "float"
+default = 0.0
+range = [0.0, 200.0]
+min = 0.0
+unit = "px"
+label = "Corner radius"
+term = "corner radius"
+tip = "How round a rectangle's corners are, in pixels. An ellipse takes no notice."
+
+[params.softness]
+type = "float"
+default = 0.0
+range = [0.0, 500.0]
+min = 0.0
+unit = "px"
+label = "Softness"
+term = "softness, feather"
+tip = "How wide the edge's fade is, in pixels, half inside the edge and half outside."
+
+[params.border]
+type = "float"
+default = 0.0
+range = [0.0, 100.0]
+min = 0.0
+unit = "px"
+label = "Border"
+term = "stroke"
+tip = "Draws only a line this wide, just inside the edge. 0 fills the shape."
+
+[params.colour]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 1.0]
+label = "Colour"
+term = "colour"
+tip = "The shape's colour, in scene-linear light. Its alpha makes it see-through."
+
+[kernel]
+roi = "same"
+precision = "half"

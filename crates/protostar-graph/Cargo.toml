@@ -1,0 +1,18 @@
+[package]
+name = "protostar-graph"
+description = "ProtoStar's comp model: ids, graphs, groups, backdrops, node manifests, typed ports, parameters and keys, and the comp file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+craft-atomic.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

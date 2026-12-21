@@ -1,0 +1,8 @@
+# TimeOffset's cases. What it does to moving footage is in
+# crates/protostar-nodes/tests/time.rs.
+
+[[case]]
+name = "a-still-is-the-same-at-any-frame"
+input = "ramp:300x40"
+params = { frames = 12 }
+expect = "input"

@@ -1,0 +1,68 @@
+# Roto's cases (node style guide, Tests). The input gives only the format;
+# the shapes are in format pixels, y down. tests/roto.rs checks the shapes
+# against Nuke's Roto.
+
+[[case]]
+name = "a-square-fills-its-pixels"
+input = "constant:64x64:0.2,0.3,0.4,1.0"
+output = "matte"
+params = { shapes = [ { points = [[16, 16], [48, 16], [48, 48], [16, 48]] } ] }
+samples = [ { at = [32, 32], value = [1.0, 1.0, 1.0, 1.0] },
+            { at = [16, 20], value = [1.0, 1.0, 1.0, 1.0] },
+            { at = [15, 20], value = [0.0, 0.0, 0.0, 0.0] },
+            { at = [8, 8], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "an-edge-off-the-grid-covers-its-share"
+input = "constant:64x64:0.0,0.0,0.0,0.0"
+output = "matte"
+params = { shapes = [ { points = [[16.3, 16], [48, 16], [48, 48], [16.3, 48]] } ] }
+samples = [ { at = [16, 30], value = [0.7, 0.7, 0.7, 0.7] } ]
+
+[[case]]
+name = "a-feather-ramps-out-from-the-edge"
+input = "constant:64x64:0.0,0.0,0.0,0.0"
+output = "matte"
+params = { shapes = [ { points = [[16, 16], [48, 16], [48, 48], [16, 48]], feather = 8.0 } ] }
+samples = [ { at = [11, 32], value = [0.4375, 0.4375, 0.4375, 0.4375] },
+            { at = [8, 32], value = [0.0625, 0.0625, 0.0625, 0.0625] },
+            { at = [7, 32], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "a-negative-feather-ramps-in"
+input = "constant:64x64:0.0,0.0,0.0,0.0"
+output = "matte"
+params = { shapes = [ { points = [[16, 16], [48, 16], [48, 48], [16, 48]], feather = -4.0 } ] }
+samples = [ { at = [16, 32], value = [0.125, 0.125, 0.125, 0.125] },
+            { at = [20, 32], value = [1.0, 1.0, 1.0, 1.0] } ]
+
+[[case]]
+name = "inverted-at-half-opacity"
+input = "constant:64x64:0.0,0.0,0.0,0.0"
+output = "matte"
+params = { shapes = [ { points = [[16, 16], [48, 16], [48, 48], [16, 48]], invert = true, opacity = 0.5 } ] }
+samples = [ { at = [32, 32], value = [0.0, 0.0, 0.0, 0.0] },
+            { at = [4, 4], value = [0.5, 0.5, 0.5, 0.5] } ]
+
+[[case]]
+name = "two-shapes-combine-as-nukes"
+input = "constant:64x64:0.0,0.0,0.0,0.0"
+output = "matte"
+params = { shapes = [ { points = [[8, 8], [40, 8], [40, 40], [8, 40]], opacity = 0.5 },
+                      { points = [[24, 24], [56, 24], [56, 56], [24, 56]], opacity = 0.25 } ] }
+samples = [ { at = [16, 16], value = [0.5, 0.5, 0.5, 0.5] },
+            { at = [32, 32], value = [0.625, 0.625, 0.625, 0.625] },
+            { at = [48, 48], value = [0.25, 0.25, 0.25, 0.25] } ]
+
+[[case]]
+name = "a-disabled-shape-draws-nothing"
+input = "constant:64x64:0.0,0.0,0.0,0.0"
+output = "matte"
+params = { shapes = [ { points = [[16, 16], [48, 16], [48, 48], [16, 48]], enabled = false } ] }
+samples = [ { at = [32, 32], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "no-shapes-no-matte"
+input = "constant:64x64:0.5,0.5,0.5,1.0"
+output = "matte"
+samples = [ { at = [32, 32], value = [0.0, 0.0, 0.0, 0.0] } ]

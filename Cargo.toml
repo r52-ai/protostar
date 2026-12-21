@@ -1,0 +1,65 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "vendor/craft-libs/atomic"]
+# The M0 spike is a record with its own lock file, not part of the build.
+# Crates vendored from crates.io are built as dependencies, not linted or
+# tested as members.
+exclude = ["spikes", "vendor/crates.io"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+craft-atomic = { path = "vendor/craft-libs/atomic" }
+ocio = { path = "vendor/crates.io/ocio" }
+rusty_exr = { path = "vendor/crates.io/rusty_exr" }
+eframe = { path = "vendor/crates.io/eframe", default-features = false, features = ["wgpu", "accesskit", "default_fonts"] }
+egui = { path = "vendor/crates.io/egui" }
+egui_kittest = { path = "vendor/crates.io/egui_kittest" }
+egui_tiles = { path = "vendor/crates.io/egui_tiles", default-features = false }
+jpeg-encoder = "0.7"
+json-patch = "5.0"
+png = "0.18"
+zune-core = "0.5"
+zune-jpeg = "0.5"
+base64 = "0.22"
+pollster = "0.4"
+schemars = "1.2"
+serde = { version = "1.0", features = ["derive"] }
+# float_roundtrip: a number read back is the number that was written.
+serde_json = { version = "1.0", features = ["preserve_order", "float_roundtrip"] }
+# Font outlines, for the Text node; the version epaint draws with.
+skrifa = "0.49"
+toml = { version = "0.9", features = ["preserve_order"] }
+wgpu = "30"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+
+# The image decoders are slow unoptimised; tests read real renders.
+[profile.dev.package.rusty_exr]
+opt-level = 3
+
+[profile.dev.package.ocio]
+opt-level = 3
+
+# The egui crates name each other by version; these send every one of them
+# to the vendored copy (ADR 0040).
+[patch.crates-io]
+ecolor = { path = "vendor/crates.io/ecolor" }
+eframe = { path = "vendor/crates.io/eframe" }
+egui = { path = "vendor/crates.io/egui" }
+egui-wgpu = { path = "vendor/crates.io/egui-wgpu" }
+egui-winit = { path = "vendor/crates.io/egui-winit" }
+egui_kittest = { path = "vendor/crates.io/egui_kittest" }
+emath = { path = "vendor/crates.io/emath" }
+epaint = { path = "vendor/crates.io/epaint" }
+epaint_default_fonts = { path = "vendor/crates.io/epaint_default_fonts" }

@@ -1,0 +1,85 @@
+# The green-screen recipe's checks (recipe-format.md, checks.toml). The
+# limits were set on the example plate (examples/) and the recipe's CI
+# (crates/protostar-cli/tests/recipe.rs) runs them on it.
+
+[[check]]
+id = "core-holes"
+label = "Holes in the core matte"
+measure = "matte_holes"
+on = "edge_blur:out"
+inside = "core"
+max = 0.002
+severity = "error"
+hint = "Lower Clip white until the subject is solid, or check the Screen colour."
+fix = { knob = "clip_white", direction = "down", step = 0.05 }
+
+[[check]]
+id = "screen-left"
+label = "Screen left in the matte"
+measure = "screen_left"
+on = "edge_blur:out"
+inside = "screen:plate"
+max = 0.001
+severity = "error"
+hint = "Raise Clip black until the screen is clean, or check the Screen colour."
+fix = { knob = "clip_black", direction = "up", step = 0.02 }
+
+[[check]]
+id = "specks"
+label = "Specks in the matte"
+measure = "matte_speckle"
+on = "edge_blur:out"
+max = 0.0005
+severity = "warning"
+hint = "Small bits of matte on their own: raise Clip black, or add a garbage matte for markers and rigs."
+fix = { knob = "clip_black", direction = "up", step = 0.02 }
+
+[[check]]
+id = "edge-chatter"
+label = "Edge chatter"
+measure = "temporal_edge_variance"
+on = "edge_blur:out"
+max = 0.15
+severity = "warning"
+hint = "Edges that flicker between frames: raise Edge softness, or denoise the plate."
+fix = { knob = "edge_softness", direction = "up", step = 0.5 }
+
+[[check]]
+id = "spill"
+label = "Green left on the subject"
+measure = "spill_residual"
+on = "despill:out"
+inside = "matte:edge_blur:out"
+max = 0.01
+severity = "warning"
+hint = "Check that the Screen colour knob matches the screen, especially on blue screens."
+
+[[check]]
+id = "negative-pixels"
+label = "Negative pixels"
+measure = "negative_fraction"
+on = "out"
+max = 0.0
+severity = "error"
+hint = "A node is pushing values below zero; check Despill and Grain."
+
+[[check]]
+id = "not-a-number"
+label = "Pixels that aren't numbers"
+measure = "nan_fraction"
+on = "out"
+max = 0.0
+severity = "error"
+hint = "A node made NaN or infinite values; look for a division by a matte of 0."
+
+[[check]]
+id = "grain-match"
+label = "Grain matches the background"
+measure = "noise_ratio"
+on = "out"
+compare = ["core", "outside"]
+min = 0.8
+max = 1.25
+severity = "info"
+hint = "The subject and the background should be as grainy as each other."
+fix = { knob = "grain_match", direction = "toward", target = 1.0 }

@@ -1,0 +1,42 @@
+{
+  "minutes": 10,
+  "after": ["what-compositing-is"],
+  "comp": {
+    "label": "Working with an agent",
+    "summary": "Ask for a shot, judge what comes back, and change the one thing that is wrong.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Sky", "type": "ramp", "params": {"start": [0, 0], "end": [0, 540], "start_colour": [0.75, 0.85, 1.0, 1], "end_colour": [1.3, 1.05, 0.8, 1]}},
+      {"name": "Sea", "type": "shape", "params": {"position": [0, 210], "size": [970, 130], "colour": [0.12, 0.24, 0.3, 1]}},
+      {"name": "Plate", "type": "merge", "inputs": {"b": "Sky", "a": "Sea"}},
+      {"name": "Shade", "type": "shape", "params": {"shape": "ellipse", "position": [0, -60], "size": [640, 160], "softness": 170, "colour": [0, 0, 0, 0]}},
+      {"name": "AddShade", "type": "merge", "inputs": {"b": "Plate", "a": "Shade"}},
+      {"name": "Title", "type": "text", "params": {"text": "THE LONG TIDE", "size": 80, "tracking": 0.08, "position": [0, -60], "colour": [1, 0.97, 0.9, 1]}},
+      {"name": "Comp", "type": "merge", "inputs": {"b": "AddShade", "a": "Title"}}
+    ],
+    "notes": [
+      {"label": "The plate", "nodes": ["Sky", "Sea", "Plate"], "colour": "#3d4f6b"},
+      {"label": "Added so the words can be read", "nodes": ["Shade", "AddShade"], "colour": "#5b4a6b"},
+      {"label": "The words", "nodes": ["Title"], "colour": "#6b5a3d"}
+    ],
+    "view": ["Comp", "Plate"],
+    "frame": 1
+  },
+  "task": "An agent built this title, and you can hardly read it. It left a soft `Shade` behind the words with its strength at 0. Raise the A of its Colour until the words are easy to read, without dimming the whole sky. Do it yourself, or ask an agent to.",
+  "hints": [
+    "The last number of a colour is its alpha: how solid the shade is.",
+    "An A of about 0.55."
+  ],
+  "checks": [
+    {"label": "The sky behind the words is dark enough", "node": "AddShade", "box": [300, 190, 660, 230], "min": [0, 0, 0], "max": [0.6, 0.6, 0.6], "hint": "Raise the A of the Colour of Shade."},
+    {"label": "The shade isn't a black hole", "node": "AddShade", "box": [300, 190, 660, 230], "min": [0.2, 0.2, 0.2], "max": [9, 9, 9], "hint": "Too dark: lower the A of the Colour of Shade."},
+    {"label": "The rest of the sky is as it was", "node": "AddShade", "box": [0, 0, 960, 40], "within": 0.02, "hint": "Darken behind the words only."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "Shade", "param": "colour", "value": [0, 0, 0, 0.55]}
+  ],
+  "pictures": [
+    {"file": "before.jpg", "node": "Comp"},
+    {"file": "after.jpg", "node": "Comp", "solved": true}
+  ]
+}

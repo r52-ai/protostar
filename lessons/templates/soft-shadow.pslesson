@@ -1,0 +1,219 @@
+{
+  "format": "protostar.lesson",
+  "format_version": 1,
+  "id": "lesson.c5a8e2d4-19f6-4b73-8e0d-5f2b7a6c9310",
+  "version": "1.0.0",
+  "author": "ProtoStar contributors",
+  "license": "CC0-1.0",
+  "credits": "Written for ProtoStar as a template to begin from.",
+  "about": {
+    "category": "compositing",
+    "difficulty": "beginner",
+    "language": "en",
+    "tags": [
+      "shadow",
+      "blur",
+      "merge"
+    ],
+    "preview": "after.jpg"
+  },
+  "guide": "# A shadow that sits on the ground\n\nSoften and lighten a shadow so that a disc seems to float above the ground.\n\n## The ideas {#ideas}\n\n### Near is sharp, far is soft {#idea-1}\n\nA shadow is sharp where the thing that casts it touches the ground. The further away that thing is, the softer the edge.\n\n`SoftenShadow` blurs the shadow: the larger its **Size**, the higher the disc seems to float.\n\n![Start](before.jpg)\n![Finished](after.jpg)\n\n### A shadow is never quite black {#idea-2}\n\nSome light always reaches into a shadow from around it. `LayShadow` puts the shadow on the ground, and its **Mix** says how much of it there is.\n\n## Try it {#try}\n\nRaise **Size** on `SoftenShadow` and lower **Mix** on `LayShadow` until the shadow is soft, and the ground still shows through it.\n\n## In other apps {#aka}\n\nNuke: Blur and Merge. After Effects: Drop Shadow. Fusion: Shadow.\n\n## Check yourself {#check}\n\nWhere have you seen a shadow with one sharp end and one soft end?\n",
+  "plan": {
+    "minutes": 10,
+    "after": [
+      "one-image-over-another"
+    ],
+    "comp": {
+      "label": "A shadow that sits on the ground",
+      "summary": "Soften and lighten a shadow so that a disc seems to float above the ground.",
+      "settings": {
+        "format": {
+          "width": 960,
+          "height": 540,
+          "aspect": 1
+        },
+        "frames": {
+          "first": 1,
+          "last": 24
+        }
+      },
+      "nodes": [
+        {
+          "name": "Ground",
+          "type": "constant",
+          "params": {
+            "colour": [
+              0.3,
+              0.28,
+              0.25,
+              1
+            ]
+          }
+        },
+        {
+          "name": "Shadow",
+          "type": "shape",
+          "params": {
+            "shape": "ellipse",
+            "size": [
+              260,
+              90
+            ],
+            "position": [
+              30,
+              110
+            ],
+            "colour": [
+              0,
+              0,
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "name": "SoftenShadow",
+          "type": "blur",
+          "params": {
+            "size": [
+              0,
+              0
+            ]
+          },
+          "inputs": {
+            "in": "Shadow"
+          }
+        },
+        {
+          "name": "LayShadow",
+          "type": "merge",
+          "inputs": {
+            "b": "Ground",
+            "a": "SoftenShadow"
+          }
+        },
+        {
+          "name": "Disc",
+          "type": "shape",
+          "params": {
+            "shape": "ellipse",
+            "size": [
+              220,
+              220
+            ],
+            "position": [
+              0,
+              -60
+            ],
+            "colour": [
+              0.7,
+              0.2,
+              0.08,
+              1
+            ]
+          }
+        },
+        {
+          "name": "AddDisc",
+          "type": "merge",
+          "inputs": {
+            "b": "LayShadow",
+            "a": "Disc"
+          }
+        }
+      ],
+      "notes": [
+        {
+          "label": "The shadow",
+          "nodes": [
+            "Shadow",
+            "SoftenShadow"
+          ],
+          "colour": "#3d4f6b"
+        }
+      ],
+      "view": [
+        "AddDisc",
+        "LayShadow"
+      ],
+      "frame": 1
+    },
+    "task": "Raise **Size** on `SoftenShadow` and lower **Mix** on `LayShadow` until the shadow is soft, and the ground still shows through it.",
+    "hints": [
+      "Begin with the edge: is it as sharp as the disc’s own edge?",
+      "Try a Size of about 24 both ways, and a Mix of about 0.6."
+    ],
+    "checks": [
+      {
+        "label": "The middle of the shadow still shows the ground",
+        "node": "LayShadow",
+        "box": [
+          490,
+          375,
+          530,
+          385
+        ],
+        "min": [
+          0.08,
+          0.07,
+          0.06
+        ],
+        "max": [
+          0.2,
+          0.19,
+          0.17
+        ],
+        "hint": "Lower the Mix of `LayShadow` if it is too dark, and raise it if it is too light."
+      },
+      {
+        "label": "The edge of the shadow fades out",
+        "node": "LayShadow",
+        "box": [
+          362,
+          375,
+          376,
+          385
+        ],
+        "min": [
+          0.15,
+          0.14,
+          0.12
+        ],
+        "max": [
+          0.29,
+          0.271,
+          0.242
+        ],
+        "hint": "Raise the Size of `SoftenShadow`."
+      }
+    ],
+    "solution": [
+      {
+        "cmd": "param.set",
+        "node": "SoftenShadow",
+        "param": "size",
+        "value": [
+          24,
+          24
+        ]
+      },
+      {
+        "cmd": "param.set",
+        "node": "LayShadow",
+        "param": "mix",
+        "value": 0.6
+      }
+    ],
+    "pictures": [
+      {
+        "file": "before.jpg",
+        "node": "AddDisc"
+      },
+      {
+        "file": "after.jpg",
+        "node": "AddDisc",
+        "solved": true
+      }
+    ]
+  }
+}

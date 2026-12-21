@@ -1,0 +1,28 @@
+[node]
+id = "test.grade"
+version = 1
+category = "colour"
+label = "Grade"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.gain]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 4.0]
+
+[params.gamma]
+type = "float"
+default = 1.0
+min = 0.0
+
+[params.position]
+type = "vec2"
+default = [0.0, 0.0]
+
+[shared]
+scope = true

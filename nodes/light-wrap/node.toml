@@ -1,0 +1,107 @@
+[node]
+id = "protostar.light-wrap"
+version = 1
+category = "composite"
+label = "LightWrap"
+summary = "amount {amount}, spread {spread}"
+quick = ["amount", "spread"]
+aka = ["LightWrap", "Light wrap", "Edge light", "Background spill"]
+lesson = "lesson.md"
+
+# The comp first: the main line, and what a disabled LightWrap passes through.
+[ports.inputs]
+in = "image"
+matte = "matte"
+background = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.amount]
+type = "float"
+default = 1.0
+range = [0.0, 10.0]
+min = 0.0
+label = "Intensity"
+term = "amount"
+tip = "How bright the wrapped light is. 0 adds nothing."
+
+[params.spread]
+type = "float"
+default = 15.0
+range = [0.0, 100.0]
+min = 0.0
+unit = "px"
+label = "Diffuse"
+term = "spread"
+tip = "How far the background's light reaches into the subject, in pixels: the blur that spreads it."
+
+[params.edge_width]
+type = "float"
+default = 1.0
+range = [0.0, 20.0]
+min = 0.0
+unit = "px"
+label = "FG blur"
+term = "edge width"
+tip = "How wide a band inside the matte's edge takes the light, in pixels, before it spreads."
+
+[params.background_blur]
+type = "float"
+default = 0.0
+range = [0.0, 50.0]
+min = 0.0
+unit = "px"
+label = "BG blur"
+term = "background blur"
+tip = "Softens the background before its light wraps, in pixels, so its detail doesn't show on the subject."
+
+[params.bright_only]
+type = "bool"
+default = true
+animatable = false
+label = "Luminance wrap"
+term = "bright parts only"
+tip = "Wrap only the background's bright parts, more of the brighter. Off, all of the background wraps alike."
+
+[params.threshold]
+type = "float"
+default = 0.0
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Luma tolerance"
+term = "threshold"
+tip = "With Luminance wrap, how bright the background must be to wrap at all. Above it, the light ramps up to full at brightness 1."
+
+[params.saturation]
+type = "float"
+default = 1.0
+range = [0.0, 2.0]
+min = 0.0
+label = "Saturation"
+term = "saturation"
+tip = "The wrapped light's colour: 0 grey, 1 the background's own, above 1 stronger."
+
+[params.glow]
+type = "bool"
+default = false
+animatable = false
+label = "Enable glow"
+term = "glow outside"
+tip = "Let the light spread outside the matte too, so the subject's edge seems to glow. Off, it stays inside."
+section = "More"
+
+[params.wrap_only]
+type = "bool"
+default = false
+animatable = false
+label = "Wrap only"
+term = "generate wrap only"
+tip = "Output the wrapped light alone, alpha 0, to grade it before adding it with a Merge plus."
+section = "More"
+
+[kernel]
+roi = "code"
+precision = "half"
+passes = 4

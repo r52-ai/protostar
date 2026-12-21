@@ -1,0 +1,8 @@
+# FrameHold's cases. What it does to moving footage is in
+# crates/protostar-nodes/tests/time.rs.
+
+[[case]]
+name = "a-still-is-the-same-held"
+input = "ramp:300x40"
+params = { frame = 1005, step = 3 }
+expect = "input"

@@ -1,0 +1,70 @@
+# EdgeBlur's cases (node style guide, Tests). Inputs are the built-in test
+# images, fed in as a matte; values are worked from the formulas in
+# reference.rs, which tests/nuke.json checks against Nuke's EdgeBlur. A
+# gaussian of size 1 has weights 8/9 at the centre and 1/18 one pixel
+# out; a box of size 3, 1/3 at the centre and one pixel out. A test
+# image's data window is its format, so the window doesn't grow, and past
+# it the edge pixels repeat.
+
+[[case]]
+name = "size-zero-changes-nothing"
+input = "ramp:16x16"
+params = { size = [0.0, 0.0] }
+expect = "input"
+
+[[case]]
+name = "a-flat-matte-stays-flat"
+input = "constant:16x16:0.6,0.6,0.6,0.6"
+params = { size = [1.0, 1.0] }
+samples = [ { at = [8, 8], value = [0.6, 0.6, 0.6, 0.6] } ]
+
+[[case]]
+name = "a-dot-softens"
+input = "point:16x16:8,8"
+params = { size = [1.0, 1.0], edge_width = 1.0 }
+samples = [
+  { at = [8, 8], value = [0.86078605, 0.86078605, 0.86078605, 0.86078605] },
+  { at = [9, 8], value = [0.0092729014, 0.0092729014, 0.0092729014, 0.0092729014] },
+  { at = [9, 9], value = [3.7986343e-05, 3.7986343e-05, 3.7986343e-05, 3.7986343e-05] },
+  { at = [10, 8], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "width-alone-blurs-only-across"
+input = "point:16x16:8,8"
+params = { size = [1.0, 0.0], edge_width = 1.0 }
+samples = [
+  { at = [8, 8], value = [0.95610425, 0.95610425, 0.95610425, 0.95610425] },
+  { at = [9, 8], value = [0.011659808, 0.011659808, 0.011659808, 0.011659808] },
+  { at = [8, 9], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "the-box-filter"
+input = "point:16x16:8,8"
+params = { size = [3.0, 3.0], filter = "box" }
+samples = [
+  { at = [8, 8], value = [0.44129835, 0.44129835, 0.44129835, 0.44129835] },
+  { at = [9, 9], value = [0.069837707, 0.069837707, 0.069837707, 0.069837707] },
+  { at = [10, 8], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "a-full-matte-stays-solid-to-its-edge"
+input = "constant:16x16:1,1,1,1"
+params = { size = [2.0, 2.0] }
+samples = [
+  { at = [0, 0], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [15, 5], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [16, 5], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "a-dot-on-the-edge-softens-as-if-the-edge-went-on"
+input = "point:16x16:0,8"
+params = { size = [1.0, 1.0], edge_width = 1.0 }
+samples = [
+  { at = [0, 8], value = [0.9135031, 0.9135031, 0.9135031, 0.9135031] },
+  { at = [1, 8], value = [0.0092729014, 0.0092729014, 0.0092729014, 0.0092729014] },
+  { at = [0, 7], value = [0.010434249, 0.010434249, 0.010434249, 0.010434249] },
+]

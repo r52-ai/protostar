@@ -1,0 +1,28 @@
+[node]
+id = "protostar.copy-matte"
+version = 1
+category = "channels"
+label = "CopyMatte"
+summary = "{premultiply}"
+quick = ["premultiply"]
+aka = ["Copy", "Copy alpha", "Shuffle (alpha)", "Set matte", "Track matte", "Premult"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+matte = "matte"
+
+[ports.outputs]
+out = "image"
+
+[params.premultiply]
+type = "bool"
+default = true
+animatable = false
+label = "Premultiply"
+term = "premultiply"
+tip = "Multiply the colour by the new matte, so the image is cut out and ready to merge over a background. Leave it off when something after CopyMatte premultiplies."
+
+[kernel]
+roi = "same"
+precision = "half"

@@ -1,0 +1,35 @@
+[node]
+id = "protostar.dissolve"
+version = 1
+category = "composite"
+label = "Dissolve"
+summary = "Mix {mix}"
+quick = ["mix"]
+aka = ["Dissolve","Crossfade","Transition","Wipe"]
+lesson = "lesson.md"
+
+[ports.inputs]
+a = "image"
+b = "image?"
+matte = "matte?"
+
+[ports.roles]
+a = "From"
+b = "To"
+matte = "Transition area"
+
+[ports.outputs]
+out = "image"
+
+[params.mix]
+type = "float"
+default = 0.0
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Mix"
+term = "mix"
+tip = "0 shows A. 1 shows B where the optional matte is white. With no B, fade to transparent."
+
+[kernel]
+roi = "same"

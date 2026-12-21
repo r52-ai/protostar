@@ -1,0 +1,19 @@
+# Reformat's cases (node style guide, Tests). Inputs are the built-in test images.
+
+[[case]]
+name = "same-size-changes-nothing"
+input = "ramp:64x32"
+params = { width = 64, height = 32 }
+expect = "input"
+
+[[case]]
+name = "none-pads-with-black"
+input = "constant:20x10:0.5,0.25,0.125,1.0"
+params = { width = 40, height = 30, resize = "none" }
+samples = [ { at = [10, 10], value = [0.5, 0.25, 0.125, 1.0] }, { at = [5, 5], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "fit-letterboxes"
+input = "constant:64x32:1.0,1.0,1.0,1.0"
+params = { width = 64, height = 64 }
+samples = [ { at = [32, 32], value = [1.0, 1.0, 1.0, 1.0] }, { at = [32, 4], value = [0.0, 0.0, 0.0, 0.0] } ]

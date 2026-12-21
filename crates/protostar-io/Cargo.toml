@@ -1,0 +1,21 @@
+[package]
+name = "protostar-io"
+description = "ProtoStar's image files: EXR, PNG and JPEG, single frames and sequences, and movies through ffmpeg."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+jpeg-encoder.workspace = true
+png.workspace = true
+rusty_exr.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+zune-core.workspace = true
+zune-jpeg.workspace = true
+
+[lints]
+workspace = true
+

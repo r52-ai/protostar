@@ -1,0 +1,184 @@
+# The finishing look recipe (recipe-format.md): shot 3, and half of M13's test.
+
+[recipe]
+id = "protostar.finishing-look"
+version = 1
+label = "Finishing look with a three-part glow"
+summary = "Balance and grade a finished shot, then give its lights a glow in three sizes, with four ready-made looks."
+tags = ["look", "grade", "glow", "bloom", "finishing"]
+authors = ["r52.ai"]
+licence = "MIT OR Apache-2.0"
+requires = ["protostar.multiply@1", "protostar.colour-space@1", "protostar.grade@1",
+            "protostar.saturation@1", "protostar.glow@1"]
+max_fix_rounds = 3
+
+[match]
+shot_types = ["finishing"]
+needs_slots = ["plate"]
+hint = "A finished or nearly finished shot that needs a look: a grade, or glow around bright lights."
+
+[slots.plate]
+type = "image"
+label = "Shot"
+tip = "The finished shot, scene-linear, with its highlights above 1 still in it."
+
+[outputs.out]
+type = "image"
+from = "halo:out"
+
+[knobs.balance]
+label = "Balance"
+term = "white balance, gain"
+type = "colour"
+range = [0.0, 4.0]
+targets = [ { node = "balance", param = "value" } ]
+
+[knobs.contrast]
+label = "Contrast"
+term = "contrast"
+type = "float"
+range = [0.5, 2.0]
+targets = [ { node = "contrast", param = "contrast" } ]
+
+[knobs.saturation]
+label = "Saturation"
+term = "saturation"
+type = "float"
+range = [0.0, 2.0]
+targets = [ { node = "saturation", param = "saturation" } ]
+
+[knobs.core_amount]
+label = "Core gain"
+term = "amount"
+type = "float"
+range = [0.0, 2.0]
+targets = [ { node = "core", param = "gain" } ]
+
+[knobs.core_size]
+label = "Core size"
+term = "size"
+type = "float"
+range = [0.0, 20.0]
+unit = "px"
+targets = [ { node = "core", param = "size" } ]
+
+[knobs.core_start]
+label = "Core threshold"
+term = "starts at"
+type = "float"
+range = [0.0, 4.0]
+targets = [ { node = "core", param = "threshold" } ]
+
+[knobs.bloom_amount]
+label = "Bloom gain"
+term = "amount"
+type = "float"
+range = [0.0, 2.0]
+targets = [ { node = "bloom", param = "gain" } ]
+
+[knobs.bloom_size]
+label = "Bloom size"
+term = "size"
+type = "float"
+range = [0.0, 80.0]
+unit = "px"
+targets = [ { node = "bloom", param = "size" } ]
+
+[knobs.bloom_start]
+label = "Bloom threshold"
+term = "starts at"
+type = "float"
+range = [0.0, 4.0]
+targets = [ { node = "bloom", param = "threshold" } ]
+
+[knobs.halo_amount]
+label = "Halo gain"
+term = "amount"
+type = "float"
+range = [0.0, 2.0]
+targets = [ { node = "halo", param = "gain" } ]
+
+[knobs.halo_size]
+label = "Halo size"
+term = "size"
+type = "float"
+range = [0.0, 200.0]
+unit = "px"
+targets = [ { node = "halo", param = "size" } ]
+
+[knobs.halo_start]
+label = "Halo threshold"
+term = "starts at"
+type = "float"
+range = [0.0, 4.0]
+targets = [ { node = "halo", param = "threshold" } ]
+
+[knobs.halo_widths]
+label = "Halo RGB widths"
+term = "RGB widths"
+type = "vec3"
+range = [0.5, 2.0]
+targets = [ { node = "halo", param = "widths" } ]
+
+[knobs.stretch]
+label = "Aspect"
+term = "anamorphic stretch"
+type = "float"
+range = [0.25, 4.0]
+targets = [ { node = "core", param = "stretch" }, { node = "bloom", param = "stretch" },
+            { node = "halo", param = "stretch" } ]
+
+[knobs.tint]
+label = "Tint"
+term = "tint"
+type = "colour"
+range = [0.0, 1.0]
+targets = [ { node = "bloom", param = "tint" }, { node = "halo", param = "tint" } ]
+
+[knobs.bloom_tint]
+label = "Bloom tint mix"
+term = "tint mix"
+type = "float"
+range = [0.0, 1.0]
+targets = [ { node = "bloom", param = "tint_amount" } ]
+
+[knobs.halo_tint]
+label = "Halo tint mix"
+term = "tint mix"
+type = "float"
+range = [0.0, 1.0]
+targets = [ { node = "halo", param = "tint_amount" } ]
+
+# Every look sets the same knobs, so going from one to another leaves
+# nothing of the first behind. Balance, contrast and saturation are the
+# shot's own, and no look touches them.
+[looks.aura]
+label = "Aura"
+set = { core_start = 0.15, core_size = 3.0, core_amount = 0.455, bloom_start = 0.35, bloom_size = 22.0, bloom_amount = 0.4675, halo_start = 0.5, halo_size = 100.0, halo_amount = 0.325, halo_widths = [1.0, 1.2, 1.4], stretch = 1.0, bloom_tint = 0.0, halo_tint = 0.0 }
+
+[looks.soft]
+label = "Soft"
+set = { core_start = 0.3, core_size = 5.0, core_amount = 0.24, bloom_start = 0.5, bloom_size = 30.0, bloom_amount = 0.3, halo_start = 0.8, halo_size = 130.0, halo_amount = 0.225, halo_widths = [1.0, 1.0, 1.0], stretch = 1.0, bloom_tint = 0.0, halo_tint = 0.0 }
+
+[looks.hot]
+label = "Hot"
+set = { core_start = 0.1, core_size = 3.0, core_amount = 0.8, bloom_start = 0.2, bloom_size = 26.0, bloom_amount = 0.84, halo_start = 0.3, halo_size = 120.0, halo_amount = 0.64, halo_widths = [1.0, 1.15, 1.3], stretch = 1.0, bloom_tint = 0.0, halo_tint = 0.0 }
+
+[looks.anamorphic]
+label = "Anamorphic"
+set = { core_start = 0.2, core_size = 3.0, core_amount = 0.42, bloom_start = 0.35, bloom_size = 20.0, bloom_amount = 0.44, halo_start = 0.5, halo_size = 90.0, halo_amount = 0.39, halo_widths = [1.0, 1.1, 1.25], stretch = 3.0, tint = [0.2, 0.45, 1.0, 1.0], bloom_tint = 0.3, halo_tint = 0.7 }
+
+[[stages]]
+id = "balance"
+label = "1 · Balance the shot"
+nodes = ["balance"]
+
+[[stages]]
+id = "grade"
+label = "2 · Set the contrast"
+nodes = ["to_log", "contrast", "to_linear", "saturation", "floor"]
+
+[[stages]]
+id = "glow"
+label = "3 · Make the lights glow"
+nodes = ["core", "bloom", "halo"]

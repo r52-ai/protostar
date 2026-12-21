@@ -1,0 +1,62 @@
+# Erode's cases (node style guide, Tests). Inputs are the built-in test
+# images, fed in as a matte; values are worked from the window rule in
+# reference.rs, which tests/nuke.json checks against Nuke's Erode (filter).
+
+[[case]]
+name = "size-zero-changes-nothing"
+input = "ramp:16x16"
+params = { size = 0.0 }
+expect = "input"
+
+[[case]]
+name = "a-dot-dilates-to-a-square"
+input = "point:16x16:8,8"
+params = { size = -1.0 }
+samples = [
+  { at = [9, 9], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [7, 8], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [10, 8], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "a-half-pixel-dilate-is-half-as-strong-one-further"
+input = "point:16x16:8,8"
+params = { size = -1.5 }
+samples = [
+  { at = [9, 9], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [10, 8], value = [0.5, 0.5, 0.5, 0.5] },
+  { at = [10, 10], value = [0.25, 0.25, 0.25, 0.25] },
+  { at = [11, 8], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "eroding-a-dot-takes-it-away"
+input = "point:16x16:8,8"
+params = { size = 1.0 }
+samples = [ { at = [8, 8], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "a-half-pixel-erode-halves-a-dot"
+input = "point:16x16:8,8"
+params = { size = 0.5 }
+samples = [ { at = [8, 8], value = [0.5, 0.5, 0.5, 0.5] } ]
+
+[[case]]
+name = "the-data-window-edge-repeats-so-a-full-matte-stays-full"
+input = "constant:16x16:0.6,0.6,0.6,0.6"
+params = { size = 1.5 }
+samples = [
+  { at = [8, 8], value = [0.6, 0.6, 0.6, 0.6] },
+  { at = [0, 5], value = [0.6, 0.6, 0.6, 0.6] },
+  { at = [0, 0], value = [0.6, 0.6, 0.6, 0.6] },
+]
+
+[[case]]
+name = "a-dot-on-the-edge-dilates-as-if-the-edge-went-on"
+input = "point:16x16:0,8"
+params = { size = -1.0 }
+samples = [
+  { at = [0, 7], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [1, 9], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [2, 8], value = [0.0, 0.0, 0.0, 0.0] },
+]

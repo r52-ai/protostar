@@ -1,0 +1,46 @@
+# Defocus's cases (node style guide, Tests). A disc of radius 1 counts 1 at
+# its centre, 0.5 one pixel away and 0.0857864 at the corners, so a point's
+# centre keeps 1 / (1 + 4 x 0.5 + 4 x 0.0857864) = 0.2991195 of its light.
+
+[[case]]
+name = "size-0-changes-nothing"
+input = "ramp:300x40"
+params = { size = 0.0 }
+expect = "input"
+
+[[case]]
+name = "a-flat-image-stays-flat"
+input = "constant:40x40:0.2,0.4,0.6,0.8"
+params = { size = 5.0 }
+samples = [ { at = [0, 0], value = [0.2, 0.4, 0.6, 0.8] }, { at = [20, 20], value = [0.2, 0.4, 0.6, 0.8] } ]
+
+[[case]]
+name = "a-point-becomes-a-disc"
+input = "point:16x16:8,8"
+params = { size = 1.0 }
+samples = [
+  { at = [8, 8], value = [0.2991195, 0.2991195, 0.2991195, 0.2991195] },
+  { at = [9, 8], value = [0.1495597, 0.1495597, 0.1495597, 0.1495597] },
+  { at = [9, 9], value = [0.0256604, 0.0256604, 0.0256604, 0.0256604] },
+  { at = [10, 8], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "by-depth-sharp-at-the-focus"
+input = "ramp:300x40"
+inputs = { depth = "constant:300x40:4.0,0.0,0.0,1.0" }
+params = { mode = "depth", depth_layer = "rgba", focus = 4.0 }
+expect = "input"
+
+[[case]]
+name = "by-depth-half-the-distance-is-the-size"
+input = "point:16x16:8,8"
+inputs = { depth = "constant:16x16:2.0,0.0,0.0,1.0" }
+params = { mode = "depth", depth_layer = "rgba", focus = 4.0, size = 1.0, maximum = 6.0 }
+samples = [ { at = [8, 8], value = [0.2991195, 0.2991195, 0.2991195, 0.2991195] } ]
+
+[[case]]
+name = "by-depth-near-and-far-squares"
+input = "ramp:64x64"
+inputs = { depth = "checker:64x64" }
+params = { mode = "depth", depth_layer = "rgba", focus = 0.4, size = 6.0, maximum = 9.0 }

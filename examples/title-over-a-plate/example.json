@@ -1,0 +1,28 @@
+{
+  "label": "A title over a plate",
+  "summary": "Keep a title easy to read over a bright picture, and fade it in.",
+  "settings": { "format": { "width": 1920, "height": 1080, "aspect": 1.0 }, "frames": { "first": 1, "last": 72 } },
+  "nodes": [
+    { "name": "Sky", "type": "ramp", "params": { "start": [0, 0], "end": [0, 800], "start_colour": [0.03, 0.08, 0.26, 1], "end_colour": [1.1, 0.42, 0.16, 1], "ease": "smooth" } },
+    { "name": "Sun", "type": "shape", "params": { "shape": "ellipse", "position": [430, 120], "size": [150, 150], "softness": 6, "colour": [6, 3.6, 1.6, 1] } },
+    { "name": "SunGlow", "type": "glow", "params": { "size": 60, "gain": 0.6 }, "inputs": { "in": "Sun" } },
+    { "name": "AddSun", "type": "merge", "params": { "operation": "plus" }, "inputs": { "b": "Sky", "a": "SunGlow" } },
+    { "name": "FarHill", "type": "shape", "params": { "shape": "ellipse", "position": [520, 660], "size": [2300, 900], "softness": 5, "colour": [0.16, 0.085, 0.12, 1] } },
+    { "name": "AddFarHill", "type": "merge", "inputs": { "b": "AddSun", "a": "FarHill" } },
+    { "name": "NearHill", "type": "shape", "params": { "shape": "ellipse", "position": [-560, 760], "size": [2500, 900], "softness": 2, "colour": [0.02, 0.016, 0.03, 1] } },
+    { "name": "Plate", "type": "merge", "inputs": { "b": "AddFarHill", "a": "NearHill" } },
+    { "name": "Shade", "type": "shape", "params": { "shape": "ellipse", "position": [0, -130], "size": [1500, 420], "softness": 420, "colour": [0, 0, 0, 0.45] } },
+    { "name": "AddShade", "type": "merge", "inputs": { "b": "Plate", "a": "Shade" } },
+    { "name": "Title", "type": "text", "params": { "text": "GOLDEN HOUR", "size": 170, "tracking": 0.12, "position": [0, -150], "colour": { "keys": [ { "frame": 8, "value": [0.95, 0.86, 0.72, 0] }, { "frame": 32, "value": [0.95, 0.86, 0.72, 1] } ] } } },
+    { "name": "Subtitle", "type": "text", "params": { "text": "a first comp in ProtoStar", "typeface": "regular", "size": 50, "position": [0, -30], "colour": { "keys": [ { "frame": 24, "value": [0.95, 0.86, 0.72, 0] }, { "frame": 48, "value": [0.95, 0.86, 0.72, 0.9] } ] } } },
+    { "name": "Words", "type": "merge", "inputs": { "b": "Title", "a": "Subtitle" } },
+    { "name": "Comp", "type": "merge", "inputs": { "b": "AddShade", "a": "Words" } }
+  ],
+  "notes": [
+    { "label": "1. The plate: swap in a Read of your own shot", "nodes": ["Sky", "Sun", "SunGlow", "AddSun", "FarHill", "AddFarHill", "NearHill"], "colour": "#3d4f6b" },
+    { "label": "2. A soft shade, so the words read", "nodes": ["Shade", "AddShade"], "colour": "#5b4a6b" },
+    { "label": "3. The words, fading in on their alpha", "nodes": ["Title", "Subtitle", "Words"], "colour": "#6b5a3d" }
+  ],
+  "view": ["Comp", "Plate"],
+  "frame": 60
+}

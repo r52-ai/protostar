@@ -1,0 +1,233 @@
+{
+ "nuke": "17.1v3",
+ "defaults": {
+  "translate": [
+   0,
+   0
+  ],
+  "rotate": 0,
+  "scale": [
+   1,
+   1
+  ],
+  "skewX": 0,
+  "skewY": 0,
+  "center": [
+   16,
+   12
+  ],
+  "filter": "Cubic"
+ },
+ "cases": {
+  "translate_whole": {
+   "translate": [
+    3,
+    2
+   ]
+  },
+  "rotate_30": {
+   "rotate": 30
+  },
+  "scale_up_2": {
+   "scale": [
+    2,
+    2
+   ]
+  },
+  "scale_down_half": {
+   "scale": [
+    0.5,
+    0.5
+   ]
+  },
+  "scale_down_03_rotate_20": {
+   "scale": [
+    0.3,
+    0.3
+   ],
+   "rotate": 20
+  },
+  "scale_xy": {
+   "scale": [
+    1.5,
+    0.75
+   ]
+  },
+  "skew_x": {
+   "skewX": 0.3
+  },
+  "skew_y": {
+   "skewY": -0.2
+  },
+  "combined": {
+   "translate": [
+    4,
+    -3
+   ],
+   "rotate": 15,
+   "scale": [
+    1.2,
+    0.9
+   ],
+   "skewX": 0.1,
+   "center": [
+    10,
+    8
+   ]
+  },
+  "half_pixel_impulse": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Impulse"
+  },
+  "down_impulse": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Impulse"
+  },
+  "half_pixel_cubic": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Cubic"
+  },
+  "down_cubic": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Cubic"
+  },
+  "half_pixel_keys": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Keys"
+  },
+  "down_keys": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Keys"
+  },
+  "half_pixel_simon": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Simon"
+  },
+  "down_simon": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Simon"
+  },
+  "half_pixel_rifman": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Rifman"
+  },
+  "down_rifman": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Rifman"
+  },
+  "half_pixel_mitchell": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Mitchell"
+  },
+  "down_mitchell": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Mitchell"
+  },
+  "half_pixel_parzen": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Parzen"
+  },
+  "down_parzen": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Parzen"
+  },
+  "half_pixel_notch": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Notch"
+  },
+  "down_notch": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Notch"
+  },
+  "half_pixel_lanczos4": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Lanczos4"
+  },
+  "down_lanczos4": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Lanczos4"
+  },
+  "half_pixel_lanczos6": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Lanczos6"
+  },
+  "down_lanczos6": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Lanczos6"
+  },
+  "half_pixel_sinc4": {
+   "translate": [
+    0.5,
+    0.25
+   ],
+   "filter": "Sinc4"
+  },
+  "down_sinc4": {
+   "scale": [
+    0.4,
+    0.4
+   ],
+   "filter": "Sinc4"
+  }
+ }
+}

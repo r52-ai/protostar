@@ -1,0 +1,57 @@
+[package]
+authors = [
+  "Emil Ernerfeldt <emil.ernerfeldt@gmail.com>",
+  "rerun.io <opensource@rerun.io>",
+]
+categories = ["gui"]
+description = "A tiling layout engine for egui with drag-and-drop and resizing"
+edition.workspace = true
+homepage = "https://github.com/rerun-io/egui_crates"
+include = ["**/*.rs", "Cargo.toml", "README.md"]
+keywords = ["egui", "gui", "tile", "dock", "layout"]
+license.workspace = true
+name = "egui_tiles"
+readme = "README.md"
+repository = "https://github.com/rerun-io/egui_crates"
+rust-version.workspace = true
+version = "0.19.0"
+
+[package.metadata.docs.rs]
+all-features = true
+
+
+[features]
+default = ["serde"]
+
+## Implement [`serde::Serialize`] and [`serde::Deserialize`] for the [`Tree`] and its parts.
+serde = ["dep:serde", "egui/serde"]
+
+
+[dependencies]
+ahash = { workspace = true, features = [
+  "no-rng", # we don't need DOS-protection for what we use ahash for
+  "std",
+] }
+document-features = { workspace = true, optional = true }
+egui.workspace = true
+itertools.workspace = true
+log.workspace = true
+serde = { workspace = true, optional = true }
+
+
+[dev-dependencies]
+# For the example:
+# The workspace turns eframe's default features off, so turn them back on here.
+eframe = { workspace = true, default-features = true, features = [
+  "persistence", # Enable restoring app state when restarting the app.
+] }
+env_logger.workspace = true
+
+# For tests:
+egui_kittest.workspace = true
+ron.workspace = true
+serde_json.workspace = true
+
+
+[lints]
+workspace = true

@@ -1,0 +1,138 @@
+# Merge's cases (node style guide, Tests). B is the main input; A comes in as inputs.a.
+
+[[case]]
+name = "no-a-passes-b-through"
+input = "ramp:300x40"
+expect = "input"
+
+[[case]]
+name = "half-red-over-green"
+input = "constant:8x8:0.0,1.0,0.0,1.0"
+inputs = { a = "constant:8x8:0.5,0.0,0.0,0.5" }
+samples = [ { at = [3, 3], value = [0.5, 0.5, 0.0, 1.0] } ]
+
+[[case]]
+name = "over"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "over" }
+samples = [ { at = [4, 4], value = [0.55, 0.45, 0.65, 0.9] } ]
+
+[[case]]
+name = "under"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "under" }
+samples = [ { at = [4, 4], value = [0.38, 0.54, 0.22, 0.9] } ]
+
+[[case]]
+name = "plus"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "plus" }
+samples = [ { at = [4, 4], value = [0.7, 0.7, 0.7, 1.3] } ]
+
+[[case]]
+name = "minus"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "minus" }
+samples = [ { at = [4, 4], value = [0.1, -0.3, 0.5, -0.3] } ]
+
+[[case]]
+name = "from"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "from" }
+samples = [ { at = [4, 4], value = [-0.1, 0.3, -0.5, 0.3] } ]
+
+[[case]]
+name = "multiply"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "multiply" }
+samples = [ { at = [4, 4], value = [0.12, 0.1, 0.06, 0.4] } ]
+
+[[case]]
+name = "screen"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "screen" }
+samples = [ { at = [4, 4], value = [0.58, 0.6, 0.64, 0.9] } ]
+
+[[case]]
+name = "max"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "max" }
+samples = [ { at = [4, 4], value = [0.4, 0.5, 0.6, 0.8] } ]
+
+[[case]]
+name = "min"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "min" }
+samples = [ { at = [4, 4], value = [0.3, 0.2, 0.1, 0.5] } ]
+
+[[case]]
+name = "difference"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "difference" }
+samples = [ { at = [4, 4], value = [0.1, 0.3, 0.5, 0.3] } ]
+
+[[case]]
+name = "atop"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "atop" }
+samples = [ { at = [4, 4], value = [0.47, 0.41, 0.53, 0.8] } ]
+
+[[case]]
+name = "xor"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "xor" }
+samples = [ { at = [4, 4], value = [0.23, 0.29, 0.17, 0.5] } ]
+
+[[case]]
+name = "in"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "in" }
+samples = [ { at = [4, 4], value = [0.32, 0.16, 0.48, 0.4] } ]
+
+[[case]]
+name = "out"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "out" }
+samples = [ { at = [4, 4], value = [0.08, 0.04, 0.12, 0.1] } ]
+
+[[case]]
+name = "mask"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "mask" }
+samples = [ { at = [4, 4], value = [0.15, 0.25, 0.05, 0.4] } ]
+
+[[case]]
+name = "stencil"
+input = "constant:8x8:0.3,0.5,0.1,0.8"
+inputs = { a = "constant:8x8:0.4,0.2,0.6,0.5" }
+params = { operation = "stencil" }
+samples = [ { at = [4, 4], value = [0.15, 0.25, 0.05, 0.4] } ]
+
+[[case]]
+name = "screen-keeps-highlights"
+input = "constant:4x4:2.0,0.5,2.0,1.0"
+inputs = { a = "constant:4x4:4.0,0.5,0.5,1.0" }
+params = { operation = "screen" }
+samples = [ { at = [1, 1], value = [4.0, 0.75, 1.5, 1.0] } ]
+
+[[case]]
+name = "mix-half-blends-towards-b"
+input = "constant:4x4:0.4,0.4,0.4,1.0"
+inputs = { a = "constant:4x4:0.2,0.2,0.2,0.5" }
+params = { operation = "plus", mix = 0.5 }
+samples = [ { at = [1, 1], value = [0.5, 0.5, 0.5, 1.25] } ]

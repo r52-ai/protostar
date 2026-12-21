@@ -1,0 +1,41 @@
+{
+  "minutes": 12,
+  "after": ["pixels-are-light"],
+  "comp": {
+    "label": "Seeing colour",
+    "summary": "Colour spaces: what a file means, what the comp works in, and what your screen shows.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Sky", "type": "ramp", "params": {"start": [0, 0], "end": [0, 400], "start_colour": [0.03, 0.08, 0.26, 1], "end_colour": [1.1, 0.42, 0.16, 1], "ease": "smooth"}},
+      {"name": "FarHill", "type": "shape", "params": {"shape": "ellipse", "position": [260, 330], "size": [1150, 450], "softness": 3, "colour": [0.16, 0.085, 0.12, 1]}},
+      {"name": "AddFarHill", "type": "merge", "inputs": {"b": "Sky", "a": "FarHill"}},
+      {"name": "NearHill", "type": "shape", "params": {"shape": "ellipse", "position": [-280, 380], "size": [1250, 450], "colour": [0.02, 0.016, 0.03, 1]}},
+      {"name": "Plate", "type": "merge", "inputs": {"b": "AddFarHill", "a": "NearHill"}},
+      {"name": "Sun", "type": "shape", "params": {"shape": "ellipse", "position": [215, 60], "size": [76, 76], "softness": 4, "colour": [6, 3.6, 1.6, 1]}},
+      {"name": "Scene", "type": "merge", "inputs": {"b": "Plate", "a": "Sun"}},
+      {"name": "AsAFile", "type": "colour-space", "params": {"from": "ACEScg", "to": "sRGB Encoded Rec.709 (sRGB)"}, "inputs": {"in": "Scene"}},
+      {"name": "ReadAs", "type": "colour-space", "params": {"from": "ACEScg", "to": "ACEScg"}, "inputs": {"in": "AsAFile"}}
+    ],
+    "notes": [
+      {"label": "The scene, as it was", "nodes": ["Sky", "FarHill", "AddFarHill", "NearHill", "Plate", "Sun", "Scene"], "colour": "#3d4f6b"},
+      {"label": "Saved for a screen, then read back wrongly", "nodes": ["AsAFile", "ReadAs"], "colour": "#6b5a3d"}
+    ],
+    "view": ["ReadAs", "Scene"],
+    "frame": 1
+  },
+  "task": "`AsAFile` holds the scene as a PNG would: encoded for a screen. `ReadAs` takes it for the comp's own linear light, so it looks pale. Set the In of `ReadAs` to what the file really is: sRGB Encoded Rec.709 (sRGB).",
+  "hints": [
+    "Compare slots 1 and 2. A pale, flat picture usually means encoded numbers taken for light.",
+    "In `ReadAs`, change In from ACEScg to sRGB Encoded Rec.709 (sRGB). Out stays ACEScg."
+  ],
+  "checks": [
+    {"label": "The picture is the scene again", "node": "ReadAs", "box": [0, 0, 960, 540], "within": 0.01, "hint": "In is what the file holds, Out is what the comp works in."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "ReadAs", "param": "from", "value": "sRGB Encoded Rec.709 (sRGB)"}
+  ],
+  "pictures": [
+    {"file": "wrong.jpg", "node": "ReadAs"},
+    {"file": "right.jpg", "node": "ReadAs", "solved": true}
+  ]
+}

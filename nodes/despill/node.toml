@@ -1,0 +1,66 @@
+[node]
+id = "protostar.despill"
+version = 1
+category = "colour"
+label = "Despill"
+summary = "{limit}"
+quick = ["screen", "amount"]
+aka = ["Despill", "Spill Suppressor", "HueCorrect", "Advanced Spill Suppressor"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.screen_colour]
+type = "colour"
+default = [0.1, 0.6, 0.15, 1.0]
+range = [0.0, 1.0]
+label = "Screen colour"
+term = "screen colour"
+tip = "The colour of the green or blue screen; the same as the Keyer's. It decides which colour is spill."
+
+[params.screen]
+type = "enum"
+options = ["auto", "green", "blue"]
+option_labels = ["From the screen colour", "Green", "Blue"]
+default = "auto"
+animatable = false
+label = "Screen type"
+term = "screen"
+tip = "Green or blue. Left on From the screen colour, Despill looks at which is stronger in it."
+
+[params.limit]
+type = "enum"
+options = ["average", "stronger", "weaker"]
+option_labels = ["Average of the other two", "The stronger of the other two", "The weaker of the other two"]
+default = "average"
+animatable = false
+label = "Spill limit"
+term = "limit"
+tip = "How high the screen's colour may go before it counts as spill: the average of the other two colours, the stronger of them (removes least), or the weaker (removes most)."
+
+[params.amount]
+type = "float"
+default = 1.0
+range = [0.0, 1.0]
+label = "Suppression"
+term = "amount"
+tip = "How much of the spill to take out: 1 takes it all down to the limit."
+
+[params.keep_brightness]
+type = "bool"
+default = true
+animatable = false
+label = "Luminance restore"
+term = "keep brightness"
+tip = "Add back as grey the brightness the spill took with it, so despilled areas don't go dark."
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

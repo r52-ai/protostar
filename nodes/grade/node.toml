@@ -1,0 +1,115 @@
+[node]
+id = "protostar.grade"
+version = 1
+category = "colour"
+label = "Grade"
+summary = "gain {gain}"
+quick = ["lift", "gamma", "gain"]
+aka = ["Grade", "ColorCorrect", "Levels", "Lift Gamma Gain"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.blackpoint]
+type = "colour"
+default = [0.0, 0.0, 0.0, 0.0]
+range = [-1.0, 1.0]
+label = "Blackpoint"
+tip = "The input value that should become black."
+
+[params.whitepoint]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 4.0]
+label = "Whitepoint"
+tip = "The input value that should become white."
+
+[params.lift]
+type = "colour"
+default = [0.0, 0.0, 0.0, 0.0]
+range = [-1.0, 1.0]
+label = "Lift"
+term = "shadows"
+tip = "Where the black point ends up: raises or lowers the darks."
+
+[params.gain]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 4.0]
+label = "Gain"
+term = "highlights"
+tip = "Where the white point ends up: brightens or darkens the lights."
+
+[params.multiply]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 4.0]
+label = "Multiply"
+term = "multiply"
+tip = "Scales the result."
+
+[params.offset]
+type = "colour"
+default = [0.0, 0.0, 0.0, 0.0]
+range = [-1.0, 1.0]
+label = "Offset"
+term = "offset"
+tip = "Adds to the result."
+
+[params.gamma]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.2, 5.0]
+min = 0.0
+label = "Gamma"
+term = "midtones"
+tip = "Bends the middle: above 1 brightens, below 1 darkens; 0 and 1 stay put."
+
+[params.contrast]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 4.0]
+min = 0.0
+label = "Contrast"
+term = "contrast"
+tip = "Spreads values away from the pivot (above 1) or draws them towards it (below 1)."
+section = "More"
+
+[params.pivot]
+type = "float"
+default = 0.18
+range = [0.01, 1.0]
+min = 0.000001
+label = "Pivot"
+term = "contrast pivot"
+tip = "The value contrast leaves where it is: mid grey by default."
+section = "More"
+
+[params.black_clamp]
+type = "bool"
+default = true
+animatable = false
+label = "Black clamp"
+term = "below 0"
+tip = "Clamps results below 0 to 0."
+section = "More"
+
+[params.white_clamp]
+type = "bool"
+default = false
+animatable = false
+label = "White clamp"
+term = "above 1"
+tip = "Clamps results above 1 to 1; off, because scene-linear light goes above 1."
+section = "More"
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

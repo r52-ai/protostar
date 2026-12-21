@@ -1,0 +1,42 @@
+{
+  "minutes": 10,
+  "after": ["alpha-and-premultiplication"],
+  "comp": {
+    "label": "Moving pixels",
+    "summary": "Move, scale and turn a picture, and what that does to its detail.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Wall", "type": "ramp", "params": {"start": [0, 0], "end": [0, 540], "start_colour": [0.2, 0.17, 0.15, 1], "end_colour": [0.1, 0.085, 0.08, 1]}},
+      {"name": "Frame", "type": "shape", "params": {"position": [180, -60], "size": [404, 236], "border": 10, "colour": [0.02, 0.018, 0.016, 1]}},
+      {"name": "Place", "type": "merge", "inputs": {"b": "Wall", "a": "Frame"}},
+      {"name": "Paper", "type": "ramp", "params": {"shape": "radial", "start": [480, 600], "end": [480, -100], "start_colour": [0.95, 0.5, 0.12, 1], "end_colour": [0.05, 0.07, 0.25, 1]}},
+      {"name": "Words", "type": "text", "params": {"text": "COSMOS", "size": 190, "colour": [1, 0.93, 0.8, 1]}},
+      {"name": "Poster", "type": "merge", "inputs": {"b": "Paper", "a": "Words"}},
+      {"name": "Move", "type": "transform", "inputs": {"in": "Poster"}},
+      {"name": "Comp", "type": "merge", "inputs": {"b": "Place", "a": "Move"}}
+    ],
+    "notes": [
+      {"label": "A wall with an empty frame", "nodes": ["Wall", "Frame", "Place"], "colour": "#3d4f6b"},
+      {"label": "A poster the size of the whole picture", "nodes": ["Paper", "Words", "Poster"], "colour": "#6b5a3d"}
+    ],
+    "view": ["Comp", "Poster"],
+    "frame": 1
+  },
+  "task": "Hang the poster in the frame with `Move`. The frame is 40% of the picture's size. Its middle is 180 pixels right of centre and 60 up.",
+  "hints": [
+    "Scale first, then move. Positions count down the screen, so up is negative.",
+    "Scale 0.4, then Translate 180, -60."
+  ],
+  "checks": [
+    {"label": "The poster fills the frame", "node": "Comp", "box": [470, 92, 850, 328], "within": 0.03, "hint": "Scale 0.4 and Translate 180, -60."},
+    {"label": "The wall beside it is clear", "node": "Comp", "box": [20, 20, 440, 520], "within": 0.005, "hint": "The poster still covers the wall: scale it down."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "Move", "param": "scale", "value": [0.4, 0.4]},
+    {"cmd": "param.set", "node": "Move", "param": "translate", "value": [180, -60]}
+  ],
+  "pictures": [
+    {"file": "before.jpg", "node": "Comp"},
+    {"file": "after.jpg", "node": "Comp", "solved": true}
+  ]
+}

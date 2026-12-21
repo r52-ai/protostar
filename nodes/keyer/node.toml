@@ -1,0 +1,79 @@
+[node]
+id = "protostar.keyer"
+version = 1
+category = "matte"
+label = "Keyer"
+summary = "{screen} screen"
+quick = ["screen_colour", "clip_black", "clip_white"]
+aka = ["IBKGizmo", "IBKColour", "Keylight", "Primatte", "Ultra Key", "Delta Keyer"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+clean_plate = "image?"
+
+[ports.outputs]
+out = "image"
+matte = "matte"
+
+[params.screen_colour]
+type = "colour"
+default = [0.1, 0.6, 0.15, 1.0]
+range = [0.0, 1.0]
+label = "Screen colour"
+term = "screen colour"
+tip = "The colour of the green or blue screen. Pick it from an even, well-lit part of the screen. A clean plate, when connected, takes its place."
+
+[params.screen]
+type = "enum"
+options = ["auto", "green", "blue"]
+option_labels = ["From the screen colour", "Green", "Blue"]
+default = "auto"
+animatable = false
+label = "Screen type"
+term = "screen"
+tip = "From the screen colour uses the stored swatch. With a clean plate, choose Green or Blue to match the plate."
+
+[params.red_weight]
+type = "float"
+default = 0.5
+range = [0.0, 1.0]
+label = "Red weight"
+term = "red weight"
+tip = "How much red counts against the screen. Lower it if red or orange edges look dark or see-through."
+
+[params.other_weight]
+type = "float"
+default = 0.5
+range = [0.0, 1.0]
+label = "Blue or green weight"
+term = "blue/green weight"
+tip = "How much the remaining colour counts against the screen: blue on a green screen, green on a blue one. Lower it if edges of that colour look dark or see-through."
+
+[params.subtract]
+type = "bool"
+default = true
+animatable = false
+label = "Screen subtraction"
+term = "subtract the screen"
+tip = "Take the screen's colour out of the edges, which also removes most spill. Off, the plate is simply multiplied by the matte."
+
+[params.clip_black]
+type = "float"
+default = 0.0
+range = [0.0, 1.0]
+label = "Clip black"
+term = "clip black"
+tip = "Matte values at or below this become 0. Raise it until the screen is clean, where uneven light or noise leaves it grey; too far and soft edges and hair go thin."
+
+[params.clip_white]
+type = "float"
+default = 1.0
+range = [0.0, 1.0]
+label = "Clip white"
+term = "clip white"
+tip = "Matte values at or above this become 1. Lower it until the subject's core is solid, where noise or its colour leaves holes; too far and edges go hard."
+
+[kernel]
+roi = "same"
+precision = "half"

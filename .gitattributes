@@ -1,0 +1,12 @@
+# Shell scripts keep LF line endings, even in Windows checkouts.
+*.sh text eol=lf
+
+# Comp files are compared byte for byte in tests: keep LF everywhere.
+*.comp text eol=lf
+# The build reads these into the program (lessons, manifests, kernels):
+# keep LF, so a Windows checkout reads the same as any other.
+*.md text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.wgsl text eol=lf
+*.pslesson text eol=lf

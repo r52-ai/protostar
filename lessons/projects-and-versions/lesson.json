@@ -1,0 +1,29 @@
+{
+  "minutes": 8,
+  "after": ["what-compositing-is"],
+  "comp": {
+    "label": "Projects and versions",
+    "summary": "Where files go, why you never save over yourself, and how to hand a shot on.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Sky", "type": "ramp", "params": {"start": [0, 0], "end": [0, 400], "start_colour": [0.03, 0.08, 0.26, 1], "end_colour": [1.1, 0.42, 0.16, 1], "ease": "smooth"}},
+      {"name": "FarHill", "type": "shape", "params": {"shape": "ellipse", "position": [260, 330], "size": [1150, 450], "softness": 3, "colour": [0.16, 0.085, 0.12, 1]}},
+      {"name": "AddFarHill", "type": "merge", "inputs": {"b": "Sky", "a": "FarHill"}},
+      {"name": "NearHill", "type": "shape", "params": {"shape": "ellipse", "position": [-280, 380], "size": [1250, 450], "colour": [0.02, 0.016, 0.03, 1]}},
+      {"name": "Plate", "type": "merge", "inputs": {"b": "AddFarHill", "a": "NearHill"}},
+      {"name": "Out", "type": "write", "params": {"path": "renders/first_shot.####.png"}, "inputs": {"in": "Plate"}}
+    ],
+    "notes": [
+      {"label": "The picture", "nodes": ["Sky", "FarHill", "AddFarHill", "NearHill", "Plate"], "colour": "#3d4f6b"}
+    ],
+    "view": ["Plate"],
+    "frame": 1
+  },
+  "task": "Save this comp as `first_shot_v001` in a folder of its own. Change something, then press Ctrl+Alt+S for version 2. Open version 1 again: it is as you left it.",
+  "hints": [
+    "Menu, File, Save as. The number at the end of the name is the version."
+  ],
+  "checks": [],
+  "solution": [],
+  "pictures": []
+}

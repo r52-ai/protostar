@@ -1,0 +1,20 @@
+# CornerPin's cases (node style guide, Tests), worked by hand.
+
+[[case]]
+name = "its-own-corners-change-nothing"
+input = "ramp:300x40"
+params = { top_left = [0.0, 0.0], top_right = [300.0, 0.0], bottom_right = [300.0, 40.0], bottom_left = [0.0, 40.0] }
+expect = "input"
+tolerance = 1e-3
+
+[[case]]
+name = "moved-over-by-ten"
+input = "constant:40x40:0.5,0.25,1.0,1.0"
+params = { top_left = [10.0, 0.0], top_right = [50.0, 0.0], bottom_right = [50.0, 40.0], bottom_left = [10.0, 40.0] }
+samples = [ { at = [20, 20], value = [0.5, 0.25, 1.0, 1.0] }, { at = [5, 20], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "solid-fills-the-alpha"
+input = "constant:40x40:0.5,0.25,1.0,0.0"
+params = { top_left = [10.0, 0.0], top_right = [50.0, 0.0], bottom_right = [50.0, 40.0], bottom_left = [10.0, 40.0], solid = true }
+samples = [ { at = [20, 20], value = [0.5, 0.25, 1.0, 1.0] }, { at = [5, 20], value = [0.0, 0.0, 0.0, 0.0] } ]

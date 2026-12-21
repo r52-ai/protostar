@@ -1,0 +1,63 @@
+[node]
+id = "protostar.corner-pin"
+version = 1
+category = "transform"
+label = "CornerPin"
+summary = "pinned"
+quick = ["top_left", "top_right", "bottom_right", "bottom_left"]
+aka = ["CornerPin2D", "Corner Pin", "Corner Positioner", "Perspective", "Distort", "Screen replacement"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.top_left]
+type = "vec2"
+default = [0.0, 0.0]
+range = [0.0, 1920.0]
+unit = "px"
+label = "Top left"
+term = "to1"
+tip = "Where the image's top left corner goes, in pixels from the frame's top left: right, and down."
+
+[params.top_right]
+type = "vec2"
+default = [1920.0, 0.0]
+range = [0.0, 1920.0]
+unit = "px"
+label = "Top right"
+term = "to2"
+tip = "Where the image's top right corner goes, in pixels from the frame's top left: right, and down."
+
+[params.bottom_right]
+type = "vec2"
+default = [1920.0, 1080.0]
+range = [0.0, 1920.0]
+unit = "px"
+label = "Bottom right"
+term = "to3"
+tip = "Where the image's bottom right corner goes, in pixels from the frame's top left: right, and down."
+
+[params.bottom_left]
+type = "vec2"
+default = [0.0, 1080.0]
+range = [0.0, 1920.0]
+unit = "px"
+label = "Bottom left"
+term = "to4"
+tip = "Where the image's bottom left corner goes, in pixels from the frame's top left: right, and down."
+
+[params.solid]
+type = "bool"
+default = false
+animatable = false
+label = "Solid"
+term = "fill alpha"
+tip = "Treat the whole image as solid. Turn it on for footage with no alpha, such as a JPEG or a screen recording, which would otherwise add to what is behind it."
+
+[kernel]
+roi = "code"
+precision = "half"

@@ -1,0 +1,56 @@
+# Despill's cases (node style guide, Tests). Inputs are the built-in test
+# images. There is no Nuke Despill to sample, so these are worked by hand
+# from reference.rs; most turn Keep brightness off so the numbers stay
+# simple, and tests/despill.rs checks that it keeps the brightness.
+
+[[case]]
+name = "green-comes-down-to-the-average"
+input = "constant:8x8:0.2,0.6,0.1,1.0"
+params = { keep_brightness = false }
+samples = [ { at = [3, 3], value = [0.2, 0.15, 0.1, 1.0] } ]
+
+[[case]]
+name = "the-stronger-limit-removes-less"
+input = "constant:8x8:0.2,0.6,0.1,1.0"
+params = { keep_brightness = false, limit = "stronger" }
+samples = [ { at = [3, 3], value = [0.2, 0.2, 0.1, 1.0] } ]
+
+[[case]]
+name = "the-weaker-limit-removes-more"
+input = "constant:8x8:0.2,0.6,0.1,1.0"
+params = { keep_brightness = false, limit = "weaker" }
+samples = [ { at = [3, 3], value = [0.2, 0.1, 0.1, 1.0] } ]
+
+[[case]]
+name = "half-the-amount-removes-half"
+input = "constant:8x8:0.2,0.6,0.1,1.0"
+params = { keep_brightness = false, amount = 0.5 }
+samples = [ { at = [3, 3], value = [0.2, 0.375, 0.1, 1.0] } ]
+
+[[case]]
+name = "no-spill-no-change"
+input = "constant:8x8:0.6,0.3,0.2,0.8"
+samples = [ { at = [3, 3], value = [0.6, 0.3, 0.2, 0.8] } ]
+
+[[case]]
+name = "a-blue-screen-from-its-colour"
+input = "constant:8x8:0.2,0.3,0.8,1.0"
+params = { keep_brightness = false, screen_colour = [0.1, 0.2, 0.7, 1.0] }
+samples = [ { at = [3, 3], value = [0.2, 0.3, 0.25, 1.0] } ]
+
+[[case]]
+name = "keep-brightness-adds-grey"
+input = "constant:8x8:0.2,0.6,0.1,1.0"
+samples = [ { at = [3, 3], value = [0.50333, 0.45333, 0.40333, 1.0] } ]
+tolerance = 2e-3
+
+[[case]]
+name = "alpha-is-kept"
+input = "constant:8x8:0.1,0.5,0.1,0.25"
+params = { keep_brightness = false }
+samples = [ { at = [3, 3], value = [0.1, 0.1, 0.1, 0.25] } ]
+
+[[case]]
+name = "a-ramp-across-tiles"
+input = "ramp:300x40"
+params = { screen = "blue" }

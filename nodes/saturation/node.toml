@@ -1,0 +1,40 @@
+[node]
+id = "protostar.saturation"
+version = 1
+category = "colour"
+label = "Saturation"
+summary = "{saturation}"
+quick = ["saturation"]
+aka = ["Saturation", "Vibrance", "HueSat", "Desaturate"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.saturation]
+type = "float"
+default = 1.0
+range = [0.0, 4.0]
+label = "Saturation"
+term = "saturation"
+tip = "How strong colours are: 0 is grey, 1 leaves them alone, 2 doubles their distance from grey."
+
+[params.luma]
+type = "enum"
+options = ["working", "rec709", "average"]
+option_labels = ["Working space", "Rec. 709", "Average"]
+default = "working"
+animatable = false
+label = "Luma weights"
+term = "brightness from"
+tip = "How much red, green and blue each count towards the grey: as bright as they look in the comp's working space, by Rec. 709's weights, or all alike."
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

@@ -1,0 +1,11 @@
+[[case]]
+name = "still-on-fractional-step"
+input = "ramp:300x40"
+params = {start=1000, speed=0.5,filter="linear"}
+expect = "input"
+
+[[case]]
+name = "outside-is-clear"
+input = "constant:8x8:1,1,1,1"
+params = {outside="transparent",first=5,last=10}
+samples = [{at=[3,3],value=[0.0,0.0,0.0,0.0]}]

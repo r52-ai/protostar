@@ -1,0 +1,183 @@
+{
+  "format": "protostar.comp",
+  "version": 1,
+  "settings": {
+    "fps": [24000, 1001],
+    "frames": {"first": 1001, "last": 1120},
+    "format": {"width": 3840, "height": 2160, "aspect": 1.0},
+    "colour": {"config": "builtin:aces-cg", "working": "ACEScg"},
+    "variables": {"PLATES": "@SHOT/plates"}
+  },
+  "graph": {
+    "nodes": {
+      "g_216dca": {
+        "name": "GreenScreenKey",
+        "type": "protostar.group@1",
+        "pos": [240.0, 0.0],
+        "inputs": {"mask": null, "plate": {"node": "n_079462", "port": "out"}},
+        "params": {
+          "channels": {"const": "colour"},
+          "layer": {"const": "rgba"},
+          "mask_channel": {"const": "alpha"},
+          "mask_invert": {"const": false},
+          "mix": {"const": 1.0}
+        },
+        "graph": {
+          "nodes": {
+            "n_1c3423": {
+              "name": "KeyEdge",
+              "type": "test.keyer@1",
+              "pos": [200.0, 120.0],
+              "inputs": {"clean_plate": null, "in": {"node": "n_48dc34", "port": "out"}},
+              "params": {
+                "screen_colour": {"const": [0.0, 1.0, 0.0, 1.0]},
+                "strength": {"expr": "KeyCore.strength * 0.5"}
+              },
+              "recipe_key": "key_edge"
+            },
+            "n_217ddb": {
+              "name": "Output1",
+              "type": "protostar.output@1",
+              "pos": [600.0, 0.0],
+              "inputs": {"in": {"node": "n_4b260b", "port": "out"}},
+              "params": {
+                "port": {"const": "out"},
+                "type": {"const": "image"}
+              }
+            },
+            "n_48dc34": {
+              "name": "plate",
+              "type": "protostar.input@1",
+              "pos": [0.0, 0.0],
+              "params": {
+                "optional": {"const": false},
+                "type": {"const": "image"}
+              },
+              "recipe_key": "plate"
+            },
+            "n_4b260b": {
+              "name": "CopyMatte1",
+              "type": "test.copy-matte@1",
+              "pos": [400.0, 0.0],
+              "inputs": {"in": {"node": "n_48dc34", "port": "out"}, "matte": {"node": "n_64d777", "port": "matte"}},
+              "params": {
+                "premultiply": {"const": true}
+              },
+              "recipe_key": "copy_matte"
+            },
+            "n_64d777": {
+              "name": "KeyCore",
+              "type": "test.keyer@1",
+              "pos": [200.0, 0.0],
+              "inputs": {"clean_plate": null, "in": {"node": "n_48dc34", "port": "out"}},
+              "params": {
+                "screen_colour": {"const": [0.0, 1.0, 0.0, 1.0]},
+                "strength": {"const": 0.6}
+              },
+              "recipe_key": "key_core"
+            }
+          },
+          "backdrops": {
+            "b_85822a": {"label": "Core and edge", "rect": [180.0, -40.0, 260.0, 240.0], "colour": "#2c5a48"}
+          }
+        },
+        "knobs": [
+          {"name": "screen_colour", "label": "Screen colour", "type": "colour", "targets": [{"node": "n_64d777", "param": "screen_colour"}, {"node": "n_1c3423", "param": "screen_colour"}]}
+        ],
+        "looks": [
+          {
+            "name": "Soft",
+            "set": [
+              {"node": "n_64d777", "param": "strength", "value": {"const": 0.4}}
+            ]
+          }
+        ],
+        "recipe": {"id": "protostar.green-screen-key", "version": 1}
+      },
+      "n_079462": {
+        "name": "Plate",
+        "type": "test.read@1",
+        "pos": [0.0, 0.0],
+        "params": {
+          "first": {"const": 1001},
+          "path": {"const": "@PLATES/sh010.####.exr"}
+        }
+      },
+      "n_0d64f8": {
+        "name": "Background",
+        "type": "test.read@1",
+        "pos": [0.0, 160.0],
+        "params": {
+          "first": {"const": 1001},
+          "path": {"const": "@PLATES/bg010.exr"}
+        }
+      },
+      "n_0fb9d2": {
+        "name": "Spare",
+        "type": "test.grade@1",
+        "pos": [480.0, 200.0],
+        "disabled": true,
+        "inputs": {"in": null, "mask": null},
+        "params": {
+          "channels": {"const": "colour"},
+          "gain": {"const": [1.0, 1.0, 1.0, 1.0]},
+          "gamma": {"const": 1.0},
+          "layer": {"const": "rgba"},
+          "mask_channel": {"const": "alpha"},
+          "mask_invert": {"const": false},
+          "mix": {"const": 1.0},
+          "position": {"const": [0.0, 0.0]}
+        }
+      },
+      "n_1325b7": {
+        "name": "Grade1",
+        "type": "test.grade@1",
+        "pos": [480.0, 0.0],
+        "time": {"in": 1030, "out": 1100, "offset": 4},
+        "inputs": {"in": {"node": "g_216dca", "port": "out"}, "mask": null},
+        "params": {
+          "channels": {"const": "colour"},
+          "gain": {
+            "keys": [
+              {"id": "k_402cf4", "frame": 1001.0, "value": [1.0, 1.0, 1.0, 1.0], "in": "linear", "out": "ease", "ease_out": {"influence": 0.333, "speed": 0.0}},
+              {"id": "k_1219f1", "frame": 1040.5, "value": [1.2, 1.1, 0.95, 1.0], "in": "ease", "out": "hold", "ease_in": {"influence": 0.5, "speed": 0.01}}
+            ]
+          },
+          "gamma": {"const": 1.1},
+          "layer": {"const": "rgba"},
+          "mask_channel": {"const": "alpha"},
+          "mask_invert": {"const": false},
+          "mix": {"const": 0.75},
+          "position": {
+            "split": [
+              {
+                "keys": [
+                  {"id": "k_c79bf7", "frame": 1001.0, "value": 0.0, "in": "smooth", "out": "smooth"}
+                ]
+              },
+              {"const": -12.25}
+            ]
+          }
+        }
+      },
+      "n_863f2b": {
+        "name": "Future1",
+        "type": "acme.future@3",
+        "pos": [480.0, 400.0],
+        "params": {
+          "glow": {"const": 3}
+        },
+        "lanes": {"count": 2, "names": ["a", "b"]}
+      }
+    },
+    "backdrops": {
+      "b_9003ea": {"label": "Plates", "rect": [-40.0, -40.0, 120.0, 300.0], "colour": "#3a4a6b"}
+    }
+  },
+  "viewer": {
+    "slots": {"1": "n_1325b7", "2": "n_079462"},
+    "wipe": {"a": "1", "b": "2", "on": true, "position": 0.25},
+    "update": "on_release"
+  },
+  "notes": "Keep the hair detail."
+}

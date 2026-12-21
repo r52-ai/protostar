@@ -1,0 +1,61 @@
+# LightWrap's cases (node style guide, Tests). The comp is the main input;
+# the matte and the background come in as inputs.matte and
+# inputs.background. Every input is constant, so every blur of it is the
+# same constant, and with edge width 0 the edge is e = a × (1 − a): 0.25
+# for a matte of 0.5. Values are worked by hand from reference.rs, which
+# tests/nuke.json checks against Nuke's LightWrap.
+
+[[case]]
+name = "amount-zero-adds-nothing"
+input = "ramp:16x16"
+inputs = { matte = "constant:16x16:0.5,0.5,0.5,0.5", background = "constant:16x16:1,1,1,1" }
+params = { amount = 0.0, edge_width = 0.0 }
+expect = "input"
+
+[[case]]
+name = "a-solid-matte-filling-the-frame-has-no-edge-to-wrap"
+input = "ramp:16x16"
+inputs = { matte = "constant:16x16:1,1,1,1", background = "constant:16x16:1,1,1,1" }
+expect = "input"
+
+[[case]]
+name = "white-light-wraps-into-the-edge"
+input = "constant:8x8:0.2,0.2,0.2,1"
+inputs = { matte = "constant:8x8:0.5,0.5,0.5,0.5", background = "constant:8x8:2,2,2,1" }
+params = { edge_width = 0.0 }
+samples = [ { at = [4, 4], value = [0.45, 0.45, 0.45, 1.0] } ]
+
+[[case]]
+name = "below-the-threshold-nothing-wraps"
+input = "constant:8x8:0.2,0.2,0.2,1"
+inputs = { matte = "constant:8x8:0.5,0.5,0.5,0.5", background = "constant:8x8:0.25,0.25,0.25,1" }
+params = { edge_width = 0.0, threshold = 0.5 }
+expect = "input"
+
+[[case]]
+name = "all-of-the-background-wraps-with-bright-parts-only-off"
+input = "constant:8x8:0.2,0.2,0.2,1"
+inputs = { matte = "constant:8x8:0.5,0.5,0.5,0.5", background = "constant:8x8:0.4,0.2,0.1,1" }
+params = { edge_width = 0.0, bright_only = false }
+samples = [ { at = [4, 4], value = [0.25, 0.225, 0.2125, 1.0] } ]
+
+[[case]]
+name = "amount-scales-the-light"
+input = "constant:8x8:0.2,0.2,0.2,1"
+inputs = { matte = "constant:8x8:0.5,0.5,0.5,0.5", background = "constant:8x8:0.4,0.2,0.1,1" }
+params = { edge_width = 0.0, bright_only = false, amount = 2.0 }
+samples = [ { at = [4, 4], value = [0.3, 0.25, 0.225, 1.0] } ]
+
+[[case]]
+name = "glow-outside-leaves-the-light-unmasked"
+input = "constant:8x8:0.2,0.2,0.2,1"
+inputs = { matte = "constant:8x8:0.5,0.5,0.5,0.5", background = "constant:8x8:0.4,0.2,0.1,1" }
+params = { edge_width = 0.0, bright_only = false, glow = true }
+samples = [ { at = [4, 4], value = [0.3, 0.25, 0.225, 1.0] } ]
+
+[[case]]
+name = "wrap-only-gives-the-light-alone"
+input = "constant:8x8:0.2,0.2,0.2,1"
+inputs = { matte = "constant:8x8:0.5,0.5,0.5,0.5", background = "constant:8x8:0.4,0.2,0.1,1" }
+params = { edge_width = 0.0, bright_only = false, wrap_only = true }
+samples = [ { at = [4, 4], value = [0.05, 0.025, 0.0125, 0.0] } ]

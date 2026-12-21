@@ -1,0 +1,18 @@
+[package]
+name = "protostar-gpu"
+description = "ProtoStar's GPU executor: a render plan's nodes as wgpu compute dispatches over tiles in texture arrays."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+pollster.workspace = true
+protostar-color = { path = "../protostar-color" }
+protostar-engine = { path = "../protostar-engine" }
+protostar-graph = { path = "../protostar-graph" }
+wgpu.workspace = true
+
+[lints]
+workspace = true

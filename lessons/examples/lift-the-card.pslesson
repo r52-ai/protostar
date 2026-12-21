@@ -1,0 +1,143 @@
+{
+  "format": "protostar.lesson",
+  "format_version": 1,
+  "id": "lesson.4e6c6c2f-e98a-41d8-ad06-dbc8d757b7d0",
+  "version": "1.0.1",
+  "author": "ProtoStar contributors",
+  "license": "CC-BY-4.0",
+  "credits": "Made in the Lesson Creator as an example.",
+  "about": {
+    "language": "en",
+    "preview": "after.jpg",
+    "app": "0.0.1"
+  },
+  "guide": "# Lift the card\n\nBrighten a card with one control.\n\n## The ideas {#ideas}\n\n### Gain multiplies {#idea-1}\n\nGain multiplies every pixel, so bright parts move most.\n\n![The start](before.jpg)\n![The answer](after.jpg)\n\n## Try it {#try}\n\nRaise the gain of `Lift` until the card is twice as bright.\n\n## Check yourself {#check}\n\nWhat happens to the wall?\n",
+  "plan": {
+    "minutes": 10,
+    "after": [],
+    "comp": {
+      "label": "Lift the card",
+      "summary": "Brighten a card with one control.",
+      "settings": {
+        "format": {
+          "width": 960,
+          "height": 540,
+          "aspect": 1.0
+        },
+        "frames": {
+          "first": 1,
+          "last": 24
+        },
+        "fps": [
+          24,
+          1
+        ]
+      },
+      "nodes": [
+        {
+          "name": "Wall",
+          "type": "constant",
+          "pos": [
+            0.0,
+            0.0
+          ],
+          "params": {
+            "colour": [
+              0.1,
+              0.1,
+              0.1,
+              1.0
+            ]
+          }
+        },
+        {
+          "name": "Over",
+          "type": "merge",
+          "pos": [
+            100.0,
+            150.0
+          ],
+          "inputs": {
+            "a": "Card",
+            "b": "Wall"
+          }
+        },
+        {
+          "name": "Lift",
+          "type": "grade",
+          "pos": [
+            100.0,
+            300.0
+          ],
+          "inputs": {
+            "in": "Over"
+          }
+        },
+        {
+          "name": "Card",
+          "type": "shape",
+          "pos": [
+            200.0,
+            0.0
+          ],
+          "params": {
+            "colour": [
+              0.2,
+              0.2,
+              0.2,
+              1.0
+            ]
+          }
+        }
+      ],
+      "notes": [],
+      "view": [
+        "Lift"
+      ],
+      "frame": 1
+    },
+    "task": "Raise the gain of `Lift` until the card is twice as bright.",
+    "hints": [
+      "Select `Lift`. Gain is in Properties."
+    ],
+    "checks": [
+      {
+        "label": "The card is bright",
+        "node": "Lift",
+        "box": [
+          399,
+          200,
+          560,
+          340
+        ],
+        "within": 0.05,
+        "hint": "Look at the gain."
+      }
+    ],
+    "solution": [
+      {
+        "cmd": "param.set",
+        "node": "Lift",
+        "param": "gain",
+        "value": [
+          2.0,
+          2.0,
+          2.0,
+          1.0
+        ]
+      }
+    ],
+    "pictures": [
+      {
+        "file": "before.jpg",
+        "node": "Lift",
+        "solved": false
+      },
+      {
+        "file": "after.jpg",
+        "node": "Lift",
+        "solved": true
+      }
+    ]
+  }
+}

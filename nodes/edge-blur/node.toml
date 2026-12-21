@@ -1,0 +1,47 @@
+[node]
+id = "protostar.edge-blur"
+version = 1
+category = "matte"
+label = "EdgeBlur"
+summary = "size {size}, {filter}"
+quick = ["size"]
+aka = ["EdgeBlur", "Edge blur", "Edge softness", "Feather"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "matte"
+
+[ports.outputs]
+out = "matte"
+
+[params.size]
+type = "vec2"
+default = [3.0, 3.0]
+range = [0.0, 20.0]
+unit = "px"
+label = "Size"
+term = "edge blur size"
+tip = "How far the edge softens, in pixels, across and down: the blur's width at half its height for the gaussian. 0 doesn't blur that way."
+
+[params.filter]
+type = "enum"
+options = ["box", "triangle", "quadratic", "gaussian"]
+option_labels = ["Box", "Triangle", "Quadratic", "Gaussian"]
+default = "gaussian"
+animatable = false
+label = "Filter"
+term = "filter"
+tip = "The blur's shape: Gaussian, the usual, a smooth bell; Quadratic, close to it; Triangle, a straight fall; Box, an even average with a hard edge."
+
+[params.edge_width]
+type = "float"
+default = 2.0
+range = [0.1, 10.0]
+label = "Edge mult"
+term = "edge width"
+tip = "How much of the edge's slope is softened. Higher blurs further into the solid core and the clear background; lower softens only the middle of the edge."
+
+[kernel]
+roi = "code"
+precision = "half"
+passes = 2

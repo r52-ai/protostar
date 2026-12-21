@@ -1,0 +1,99 @@
+# Keyer's cases (node style guide, Tests). Inputs are the built-in test
+# images; values are worked from the formulas in reference.rs, which
+# tests/nuke.json checks against Nuke's IBKGizmo.
+
+[[case]]
+name = "the-screen-keys-away"
+input = "constant:8x8:0.1,0.6,0.15,1.0"
+samples = [ { at = [3, 3], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "grey-is-kept"
+input = "constant:8x8:0.5,0.5,0.5,1.0"
+samples = [ { at = [3, 3], value = [0.5, 0.5, 0.5, 1.0] } ]
+
+[[case]]
+name = "an-edge-is-partly-keyed-and-the-screen-subtracted"
+input = "constant:8x8:0.2,0.4,0.1,1.0"
+samples = [ { at = [3, 3], value = [0.14736842, 0.084210526, 0.021052632, 0.47368421] } ]
+
+[[case]]
+name = "the-matte-output-holds-the-matte-in-every-channel"
+input = "constant:8x8:0.2,0.4,0.1,1.0"
+output = "matte"
+samples = [ { at = [3, 3], value = [0.47368421, 0.47368421, 0.47368421, 0.47368421] } ]
+
+[[case]]
+name = "bright-detail-on-the-screen-is-kept"
+input = "constant:8x8:0.5,0.9,0.1,1.0"
+samples = [ { at = [3, 3], value = [0.37368421, 0.14210526, 0.0, 0.18107] } ]
+tolerance = 1e-4
+
+[[case]]
+name = "without-subtraction-the-plate-is-multiplied"
+input = "constant:8x8:0.2,0.4,0.1,1.0"
+params = { subtract = false }
+samples = [ { at = [3, 3], value = [0.094736842, 0.18947368, 0.047368421, 0.47368421] } ]
+
+[[case]]
+name = "a-blue-screen-from-its-colour"
+input = "constant:8x8:0.3,0.3,0.5,1.0"
+params = { screen_colour = [0.1, 0.2, 0.7, 1.0] }
+samples = [ { at = [3, 3], value = [0.26363636, 0.22727273, 0.24545455, 0.63636364] } ]
+
+[[case]]
+name = "a-clean-plate-takes-the-screen-colours-place"
+input = "constant:8x8:0.5,0.9,0.1,1.0"
+inputs = { clean_plate = "constant:8x8:0.12,0.55,0.2,1.0" }
+samples = [ { at = [3, 3], value = [0.31538462, 0.053846154, 0.0, 0.10554] } ]
+tolerance = 1e-4
+
+[[case]]
+name = "a-screen-that-isnt-green-keys-nothing"
+input = "constant:8x8:0.3,0.6,0.2,1.0"
+params = { screen = "green", screen_colour = [0.5, 0.2, 0.2, 1.0] }
+samples = [ { at = [3, 3], value = [0.3, 0.6, 0.2, 1.0] } ]
+
+[[case]]
+name = "a-ramp-keys-across-tiles"
+input = "ramp:300x40"
+
+[[case]]
+name = "clip-black-and-white-stretch-the-matte"
+input = "constant:8x8:0.2,0.4,0.1,1.0"
+params = { clip_black = 0.2, clip_white = 0.6 }
+output = "matte"
+samples = [ { at = [3, 3], value = [0.68421053, 0.68421053, 0.68421053, 0.68421053] } ]
+tolerance = 1e-4
+
+[[case]]
+name = "black-clip-removes-green-residue"
+input = "constant:8x8:0.1,1.0,0.1,1.0"
+params = { screen_colour = [0.0,1.0,0.0,1.0], clip_black = 0.15 }
+samples = [ { at = [2, 2], value = [0.0,0.0,0.0,0.0] } ]
+
+[[case]]
+name = "black-clip-removes-blue-residue"
+input = "constant:8x8:0.1,0.1,1.0,1.0"
+params = { screen_colour = [0.0,0.0,1.0,1.0], clip_black = 0.15 }
+samples = [ { at = [2, 2], value = [0.0,0.0,0.0,0.0] } ]
+
+[[case]]
+name = "white-clip-keeps-edge-colour"
+input = "constant:8x8:0.25,0.75,0.25,1.0"
+params = { screen_colour = [0.0,1.0,0.0,1.0], clip_white = 0.5 }
+samples = [ { at = [2, 2], value = [0.5,0.5,0.5,1.0] } ]
+
+[[case]]
+name = "clean-blue-reference"
+input = "constant:8x8:0.0,0.0,1.0,1.0"
+inputs = { clean_plate = "constant:8x8:0.0,0.0,1.0,1.0" }
+params = { screen = "blue" }
+samples = [ { at = [2, 2], value = [0.0,0.0,0.0,0.0] } ]
+
+[[case]]
+name = "clip-white-at-black-is-a-hard-step"
+input = "constant:8x8:0.2,0.4,0.1,1.0"
+params = { clip_black = 0.4, clip_white = 0.4 }
+output = "matte"
+samples = [ { at = [3, 3], value = [1.0, 1.0, 1.0, 1.0] } ]

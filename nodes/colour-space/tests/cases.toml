@@ -1,0 +1,26 @@
+# ColourSpace's cases (node style guide, Tests).
+
+[[case]]
+name = "defaults-change-nothing"
+input = "ramp:300x40"
+expect = "input"
+
+[[case]]
+name = "same-space-changes-nothing"
+input = "ramp:64x64"
+params = { from = "ACEScct", to = "ACEScct" }
+expect = "input"
+
+[[case]]
+name = "grey-stays-grey-into-aces2065"
+input = "constant:4x4:0.18,0.18,0.18,0.5"
+params = { to = "ACES2065-1" }
+samples = [ { at = [1, 1], value = [0.18, 0.18, 0.18, 0.5] } ]
+tolerance = 1e-5
+
+[[case]]
+name = "acescct-mid-grey"
+input = "constant:4x4:0.18,0.18,0.18,1.0"
+params = { to = "ACEScct" }
+samples = [ { at = [0, 0], value = [0.4135884, 0.4135884, 0.4135884, 1.0] } ]
+tolerance = 1e-5

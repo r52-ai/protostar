@@ -1,0 +1,77 @@
+{
+ "nuke": "17.1v3",
+ "cases": {
+  "fit_up": {
+   "size": [
+    48,
+    48
+   ],
+   "resize": "fit"
+  },
+  "fill_up": {
+   "size": [
+    48,
+    48
+   ],
+   "resize": "fill"
+  },
+  "fit_down": {
+   "size": [
+    20,
+    20
+   ],
+   "resize": "fit"
+  },
+  "fill_down": {
+   "size": [
+    20,
+    20
+   ],
+   "resize": "fill"
+  },
+  "fit_wide": {
+   "size": [
+    64,
+    24
+   ],
+   "resize": "fit"
+  },
+  "none_bigger": {
+   "size": [
+    40,
+    30
+   ],
+   "resize": "none"
+  },
+  "none_odd": {
+   "size": [
+    35,
+    27
+   ],
+   "resize": "none"
+  },
+  "none_smaller": {
+   "size": [
+    20,
+    16
+   ],
+   "resize": "none"
+  },
+  "fit_down_impulse": {
+   "size": [
+    22,
+    22
+   ],
+   "resize": "fit",
+   "filter": "Impulse"
+  },
+  "fill_up_keys": {
+   "size": [
+    40,
+    40
+   ],
+   "resize": "fill",
+   "filter": "Keys"
+  }
+ }
+}

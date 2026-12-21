@@ -1,0 +1,25 @@
+[package]
+name = "protostar-cli"
+description = "The protostar command line: every command, query and session call of the command API, generated from its JSON Schema."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "protostar"
+path = "src/main.rs"
+
+[dependencies]
+protostar-commands = { path = "../protostar-commands" }
+protostar-graph = { path = "../protostar-graph" }
+protostar-mcp = { path = "../protostar-mcp" }
+protostar-nodes = { path = "../protostar-nodes" }
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+protostar-io = { path = "../protostar-io" }

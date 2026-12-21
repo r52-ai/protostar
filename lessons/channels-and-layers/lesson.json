@@ -1,0 +1,44 @@
+{
+  "minutes": 12,
+  "after": ["one-image-over-another"],
+  "comp": {
+    "label": "Channels and layers",
+    "summary": "One file can hold many pictures: how a render is taken apart and put back.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Shape", "type": "shape", "params": {"shape": "ellipse", "size": [330, 330]}},
+      {"name": "KeyLight", "type": "ramp", "params": {"shape": "radial", "start": [400, 180], "end": [640, 260], "start_colour": [0.8, 0.8, 0.8, 1], "end_colour": [0, 0, 0, 1], "ease": "smooth"}},
+      {"name": "FillLight", "type": "ramp", "params": {"shape": "radial", "start": [590, 390], "end": [360, 270], "start_colour": [0.1, 0.15, 0.28, 1], "end_colour": [0, 0, 0, 1], "ease": "smooth"}},
+      {"name": "KeyPass", "type": "merge", "params": {"operation": "in"}, "inputs": {"b": "Shape", "a": "KeyLight"}},
+      {"name": "FillPass", "type": "merge", "params": {"operation": "in"}, "inputs": {"b": "Shape", "a": "FillLight"}},
+      {"name": "Beauty", "type": "merge", "params": {"operation": "plus"}, "inputs": {"b": "KeyPass", "a": "FillPass"}},
+      {"name": "PackKey", "type": "shuffle", "params": {"to": "key", "red": "copy_r", "green": "copy_g", "blue": "copy_b", "alpha": "copy_a"}, "inputs": {"in": "Beauty", "copy_from": "KeyPass"}},
+      {"name": "Render", "type": "shuffle", "params": {"to": "fill", "red": "copy_r", "green": "copy_g", "blue": "copy_b", "alpha": "zero"}, "inputs": {"in": "PackKey", "copy_from": "FillPass"}},
+      {"name": "WarmKey", "type": "grade", "params": {"multiply": [1.5, 0.95, 0.45, 1]}, "inputs": {"in": "Render"}},
+      {"name": "Rebuild", "type": "merge", "params": {"operation": "plus", "a_layer": "key", "b_layer": "fill"}, "inputs": {"b": "WarmKey", "a": "WarmKey"}}
+    ],
+    "notes": [
+      {"label": "A render of a ball, its two lights kept apart", "nodes": ["Shape", "KeyLight", "FillLight", "KeyPass", "FillPass", "Beauty", "PackKey", "Render"], "colour": "#3d4f6b"},
+      {"label": "One light changed, then added up again", "nodes": ["WarmKey", "Rebuild"], "colour": "#4a6b4f"}
+    ],
+    "view": ["Rebuild", "Render"],
+    "frame": 1
+  },
+  "task": "`Render` holds the ball lit by both lamps (`rgba`) and by each alone (`key` and `fill`). `Rebuild` adds `key` and `fill` together. Make `WarmKey` warm the key light only: set its Layer to `key`.",
+  "hints": [
+    "`WarmKey` changes `rgba`, which `Rebuild` never reads.",
+    "Set the Layer of `WarmKey` to `key`."
+  ],
+  "checks": [
+    {"label": "The key light is warm", "node": "Rebuild", "box": [370, 150, 470, 250], "within": 0.01, "hint": "The Layer of WarmKey says which picture in the file it changes."},
+    {"label": "The fill light is as cool as it was", "node": "Rebuild", "box": [540, 330, 600, 390], "within": 0.01, "hint": "Only the key layer should change."}
+  ],
+  "solution": [
+    {"cmd": "param.set", "node": "WarmKey", "param": "layer", "value": "key"}
+  ],
+  "pictures": [
+    {"file": "key.jpg", "node": "KeyPass"},
+    {"file": "fill.jpg", "node": "FillPass"},
+    {"file": "rebuilt.jpg", "node": "Rebuild", "solved": true}
+  ]
+}

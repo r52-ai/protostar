@@ -1,0 +1,27 @@
+[node]
+id = "protostar.time-offset"
+version = 1
+category = "time"
+label = "TimeOffset"
+summary = "{frames} frames"
+quick = ["frames"]
+aka = ["TimeOffset", "Slip", "Delay", "Time Stretcher"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.frames]
+type = "int"
+default = 0
+range = [-100.0, 100.0]
+unit = "frames"
+label = "Time offset"
+term = "later by"
+tip = "To show frame 1 at 1001, enter 1000 or use Align to shot on an unplaced Read. A cyan line marks an available frame. A hold repeats an endpoint. Select TimeOffset and press 1 to view its output."
+
+[kernel]
+roi = "same"

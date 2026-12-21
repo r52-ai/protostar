@@ -1,0 +1,19 @@
+[node]
+id = "protostar.invert-alpha"
+version = 1
+category = "matte"
+label = "InvertAlpha"
+summary = "1 − alpha"
+quick = []
+aka = ["Invert Alpha", "Invert", "Invert matte", "Inverse mask", "Outside mask"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "matte"
+
+[ports.outputs]
+out = "matte"
+
+[kernel]
+roi = "same"
+precision = "half"

@@ -1,0 +1,38 @@
+# CopyMatte's cases (node style guide, Tests). The image is the main input;
+# the matte comes in as inputs.matte. Values are worked by hand from
+# reference.rs, which tests/nuke.json checks against Nuke's Copy and
+# Premult.
+
+[[case]]
+name = "the-matte-becomes-the-alpha-and-cuts-out-the-colour"
+input = "constant:8x8:0.4,0.8,1.6,0.25"
+inputs = { matte = "constant:8x8:0.5,0.5,0.5,0.5" }
+samples = [ { at = [4, 4], value = [0.2, 0.4, 0.8, 0.5] } ]
+
+[[case]]
+name = "without-premultiply-only-the-alpha-changes"
+input = "constant:8x8:0.4,0.8,1.6,0.25"
+inputs = { matte = "constant:8x8:0.5,0.5,0.5,0.5" }
+params = { premultiply = false }
+samples = [ { at = [4, 4], value = [0.4, 0.8, 1.6, 0.5] } ]
+
+[[case]]
+name = "a-matte-above-one-keeps-the-colour-as-in-nuke"
+input = "constant:8x8:0.4,0.8,1.6,0.25"
+inputs = { matte = "constant:8x8:1.5,1.5,1.5,1.5" }
+samples = [ { at = [4, 4], value = [0.4, 0.8, 1.6, 1.5] } ]
+
+[[case]]
+name = "a-matte-below-zero-makes-the-colour-black-as-in-nuke"
+input = "constant:8x8:0.4,0.8,1.6,0.25"
+inputs = { matte = "constant:8x8:-0.2,-0.2,-0.2,-0.2" }
+samples = [ { at = [4, 4], value = [0.0, 0.0, 0.0, -0.2] } ]
+
+[[case]]
+name = "a-dot-of-matte-cuts-out-a-dot"
+input = "ramp:16x16"
+inputs = { matte = "point:16x16:5,9" }
+samples = [
+  { at = [5, 9], value = [0.34375, 0.59375, 0.65625, 1.0] },
+  { at = [6, 9], value = [0.0, 0.0, 0.0, 0.0] },
+]

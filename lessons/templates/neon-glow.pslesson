@@ -1,0 +1,170 @@
+{
+  "format": "protostar.lesson",
+  "format_version": 1,
+  "id": "lesson.3f1c2f5e-8a47-4c0b-9d52-6b0e7f4a1c21",
+  "version": "1.0.0",
+  "author": "ProtoStar contributors",
+  "license": "CC0-1.0",
+  "credits": "Written for ProtoStar as a template to begin from.",
+  "about": {
+    "category": "light",
+    "difficulty": "beginner",
+    "language": "en",
+    "tags": [
+      "glow"
+    ],
+    "preview": "after.jpg"
+  },
+  "guide": "# Light spilling from a sign\n\nMake a lit sign throw its light on the wall behind it.\n\n## The ideas {#ideas}\n\n### A light lights what is near it {#idea-1}\n\nA bright sign does more than shine. Some of its light lands on the wall, most of it close to the letters.\n\n`SignGlow` spreads the brightest parts of the picture over their neighbours. Its **Gain** says how strongly, and its **Size** how far.\n\n![Start](before.jpg)\n![Finished](after.jpg)\n\n## Try it {#try}\n\nRaise **Gain** on `SignGlow` until the wall just above the letters catches the light. Keep the top of the wall dark.\n\n## In other apps {#aka}\n\nNuke: Glow. After Effects: Glow. Fusion: Soft Glow.\n\n## Check yourself {#check}\n\nWhat gives it away when a glow is too strong?\n",
+  "plan": {
+    "minutes": 8,
+    "after": [
+      "controls-every-node-shares"
+    ],
+    "comp": {
+      "label": "Light spilling from a sign",
+      "summary": "Make a lit sign throw its light on the wall behind it.",
+      "settings": {
+        "format": {
+          "width": 960,
+          "height": 540,
+          "aspect": 1
+        },
+        "frames": {
+          "first": 1,
+          "last": 24
+        }
+      },
+      "nodes": [
+        {
+          "name": "Wall",
+          "type": "noise",
+          "params": {
+            "size": 60,
+            "dark_colour": [
+              0.008,
+              0.007,
+              0.012,
+              1
+            ],
+            "bright_colour": [
+              0.04,
+              0.03,
+              0.04,
+              1
+            ]
+          }
+        },
+        {
+          "name": "Sign",
+          "type": "text",
+          "params": {
+            "text": "OPEN",
+            "size": 150,
+            "tracking": 0.1,
+            "colour": [
+              3,
+              0.35,
+              0.7,
+              1
+            ]
+          }
+        },
+        {
+          "name": "AddSign",
+          "type": "merge",
+          "inputs": {
+            "b": "Wall",
+            "a": "Sign"
+          }
+        },
+        {
+          "name": "SignGlow",
+          "type": "glow",
+          "params": {
+            "size": 45,
+            "gain": 0,
+            "threshold": 0.5
+          },
+          "inputs": {
+            "in": "AddSign"
+          }
+        }
+      ],
+      "notes": [
+        {
+          "label": "The sign on its wall",
+          "nodes": [
+            "Wall",
+            "Sign",
+            "AddSign"
+          ],
+          "colour": "#3d4f6b"
+        }
+      ],
+      "view": [
+        "SignGlow",
+        "AddSign"
+      ],
+      "frame": 1
+    },
+    "task": "Raise **Gain** on `SignGlow` until the wall just above the letters catches the light. Keep the top of the wall dark.",
+    "hints": [
+      "Look at the bricks just above the letters, not at the letters.",
+      "Try a Gain of about 1, and leave Size alone."
+    ],
+    "checks": [
+      {
+        "label": "The wall above the letters catches the light",
+        "node": "SignGlow",
+        "box": [
+          380,
+          165,
+          580,
+          195
+        ],
+        "min": [
+          0.05,
+          0,
+          0
+        ],
+        "hint": "Raise the Gain of `SignGlow`."
+      },
+      {
+        "label": "The top of the wall is still dark",
+        "node": "SignGlow",
+        "box": [
+          380,
+          20,
+          580,
+          60
+        ],
+        "max": [
+          0.12,
+          0.12,
+          0.12
+        ],
+        "hint": "Too much light: lower the Gain or the Size of `SignGlow`."
+      }
+    ],
+    "solution": [
+      {
+        "cmd": "param.set",
+        "node": "SignGlow",
+        "param": "gain",
+        "value": 1
+      }
+    ],
+    "pictures": [
+      {
+        "file": "before.jpg",
+        "node": "SignGlow"
+      },
+      {
+        "file": "after.jpg",
+        "node": "SignGlow",
+        "solved": true
+      }
+    ]
+  }
+}

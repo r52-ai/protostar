@@ -1,0 +1,17 @@
+[package]
+name = "protostar-color"
+description = "ProtoStar's colour management: OCIO configs, transforms and their WGSL."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ocio.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

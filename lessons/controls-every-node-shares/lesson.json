@@ -1,0 +1,41 @@
+{
+  "minutes": 10,
+  "after": ["one-image-over-another"],
+  "comp": {
+    "label": "The controls every node shares",
+    "summary": "Mask, mix, layer and channels: the same four on every colour node.",
+    "settings": {"format": {"width": 960, "height": 540, "aspect": 1.0}, "frames": {"first": 1, "last": 24}},
+    "nodes": [
+      {"name": "Wall", "type": "ramp", "params": {"start": [0, 0], "end": [960, 540], "start_colour": [0.07, 0.08, 0.1, 1], "end_colour": [0.03, 0.035, 0.05, 1]}},
+      {"name": "Glass", "type": "shape", "params": {"position": [130, -20], "size": [300, 260], "colour": [0.35, 0.38, 0.42, 1]}},
+      {"name": "Bar", "type": "shape", "params": {"position": [130, -20], "size": [12, 260], "colour": [0.03, 0.03, 0.035, 1]}},
+      {"name": "AddGlass", "type": "merge", "inputs": {"b": "Wall", "a": "Glass"}},
+      {"name": "Room", "type": "merge", "inputs": {"b": "AddGlass", "a": "Bar"}},
+      {"name": "WindowShape", "type": "shape", "params": {"position": [130, -20], "size": [300, 260]}},
+      {"name": "WarmUp", "type": "grade", "params": {"multiply": [2.4, 1.2, 0.4, 1]}, "inputs": {"in": "Room"}}
+    ],
+    "notes": [
+      {"label": "A room with a window", "nodes": ["Wall", "Glass", "Bar", "AddGlass", "Room"], "colour": "#3d4f6b"},
+      {"label": "Only the window should warm up", "nodes": ["WindowShape", "WarmUp"], "colour": "#4a6b4f"}
+    ],
+    "view": ["WarmUp", "Room"],
+    "frame": 1
+  },
+  "task": "`WarmUp` turns the whole room orange. Keep it to the window: connect `WindowShape` to its mask. Then halve it with its Mix.",
+  "hints": [
+    "One input of `WarmUp` is free, and one picture is white just where the window is.",
+    "`WindowShape` to the mask of `WarmUp`, then Mix 0.5."
+  ],
+  "checks": [
+    {"label": "The wall is as it was", "node": "WarmUp", "box": [20, 20, 420, 520], "within": 0.001, "hint": "The mask input limits a node to where the mask is."},
+    {"label": "The window is half as warm", "node": "WarmUp", "box": [470, 130, 590, 370], "within": 0.008, "hint": "Set Mix to 0.5."}
+  ],
+  "solution": [
+    {"cmd": "node.connect", "node": "WarmUp", "input": "mask", "source": "WindowShape"},
+    {"cmd": "param.set", "node": "WarmUp", "param": "mix", "value": 0.5}
+  ],
+  "pictures": [
+    {"file": "everywhere.jpg", "node": "WarmUp"},
+    {"file": "masked.jpg", "node": "WarmUp", "solved": true}
+  ]
+}

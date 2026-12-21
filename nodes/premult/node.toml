@@ -1,0 +1,32 @@
+[node]
+id = "protostar.premult"
+version = 1
+category = "channels"
+label = "Premult"
+summary = "{mode}"
+quick = ["mode"]
+aka = ["Premult", "Unpremult", "Premultiply", "Unpremultiply"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.mode]
+type = "enum"
+options = ["multiply", "divide"]
+option_labels = ["Multiply", "Divide"]
+default = "multiply"
+animatable = false
+label = "Mode"
+term = "premultiply / unpremultiply"
+tip = "Multiply colour by alpha, or divide it back out where alpha isn't 0."
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

@@ -1,0 +1,51 @@
+# Premult's cases (node style guide, Tests). Inputs are the built-in test images.
+
+[[case]]
+name = "multiply-scales-colour-by-alpha"
+input = "constant:8x8:1.0,0.5,0.0,0.3"
+samples = [ { at = [2, 2], value = [0.3, 0.15, 0.0, 0.3] } ]
+
+[[case]]
+name = "divide-recovers-the-edge-colour"
+input = "constant:8x8:0.3,0.15,0.0,0.3"
+params = { mode = "divide" }
+samples = [ { at = [2, 2], value = [1.0, 0.5, 0.0, 0.3] } ]
+
+[[case]]
+name = "divide-leaves-alpha-zero-alone"
+input = "constant:8x8:0.2,0.1,0.05,0.0"
+params = { mode = "divide" }
+samples = [ { at = [5, 5], value = [0.2, 0.1, 0.05, 0.0] } ]
+
+[[case]]
+name = "opaque-changes-nothing"
+input = "ramp:300x40"
+expect = "input"
+
+[[case]]
+name = "mix-half"
+input = "constant:4x4:1.0,1.0,1.0,0.5"
+params = { mix = 0.5 }
+samples = [ { at = [1, 1], value = [0.75, 0.75, 0.75, 0.5] } ]
+
+[[case]]
+name = "multiply-holds-alpha-above-one-to-one-as-nuke"
+input = "constant:8x8:0.4,0.8,1.6,1.5"
+samples = [ { at = [2, 2], value = [0.4, 0.8, 1.6, 1.5] } ]
+
+[[case]]
+name = "multiply-holds-alpha-below-zero-to-zero-as-nuke"
+input = "constant:8x8:0.4,0.8,1.6,-0.2"
+samples = [ { at = [2, 2], value = [0.0, 0.0, 0.0, -0.2] } ]
+
+[[case]]
+name = "divide-leaves-alpha-above-one-alone-as-nuke"
+input = "constant:8x8:0.4,0.8,1.6,1.5"
+params = { mode = "divide" }
+samples = [ { at = [2, 2], value = [0.4, 0.8, 1.6, 1.5] } ]
+
+[[case]]
+name = "divide-leaves-alpha-below-zero-alone-as-nuke"
+input = "constant:8x8:0.4,-0.8,1.6,-0.2"
+params = { mode = "divide" }
+samples = [ { at = [2, 2], value = [0.4, -0.8, 1.6, -0.2] } ]

@@ -1,0 +1,91 @@
+[node]
+id = "protostar.transform"
+version = 1
+category = "spatial"
+label = "Transform"
+summary = "{filter}"
+quick = ["translate", "rotate", "scale"]
+aka = ["Transform", "Position", "Move", "Scale", "Rotate"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+mask = "mask?"
+
+[ports.outputs]
+out = "image"
+
+[params.translate]
+type = "vec2"
+default = [0.0, 0.0]
+range = [-500.0, 500.0]
+unit = "px"
+label = "Translate"
+term = "move"
+tip = "Moves the image, in pixels: right, and down the screen."
+
+[params.rotate]
+type = "float"
+default = 0.0
+range = [-180.0, 180.0]
+unit = "°"
+label = "Rotate"
+term = "rotate"
+tip = "Turns the image counter-clockwise, in degrees."
+
+[params.scale]
+type = "vec2"
+default = [1.0, 1.0]
+range = [0.0, 4.0]
+label = "Scale"
+term = "scale"
+tip = "1 keeps the size, 2 doubles it; across and up separately when unlinked."
+
+[params.skew_x]
+type = "float"
+default = 0.0
+range = [-1.0, 1.0]
+label = "Skew X"
+term = "skew across"
+tip = "Slants the image: points move right by this much per pixel up."
+
+[params.skew_y]
+type = "float"
+default = 0.0
+range = [-1.0, 1.0]
+label = "Skew Y"
+term = "skew up"
+tip = "Slants the image: points move up by this much per pixel right."
+
+[params.center]
+type = "vec2"
+default = [0.0, 0.0]
+range = [-500.0, 500.0]
+unit = "px"
+label = "Pivot"
+term = "centre"
+tip = "What it turns and scales about, in pixels from the frame's centre: right, and down the screen."
+
+[params.filter]
+type = "enum"
+options = ["impulse", "cubic", "keys", "simon", "rifman", "mitchell", "parzen", "notch", "lanczos4", "lanczos6"]
+option_labels = ["Impulse", "Cubic", "Keys", "Simon", "Rifman", "Mitchell", "Parzen", "Notch", "Lanczos4", "Lanczos6"]
+default = "cubic"
+animatable = false
+label = "Filter"
+term = "filter"
+tip = "How new pixels are made from old ones: Impulse is blocky, Cubic smooth, the others sharper or softer."
+
+[params.mix]
+type = "float"
+default = 1.0
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Mix"
+term = "mix"
+tip = "How much of the move to show: 0 leaves the image where it was."
+
+[kernel]
+roi = "code"
+precision = "half"

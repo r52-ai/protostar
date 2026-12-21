@@ -1,0 +1,19 @@
+[package]
+name = "protostar-mcp"
+description = "ProtoStar's MCP server: the command API as MCP tools and resources over stdio, generated from its JSON Schema."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+protostar-commands = { path = "../protostar-commands" }
+serde_json.workspace = true
+getrandom = "0.4"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+protostar-nodes = { path = "../protostar-nodes" }

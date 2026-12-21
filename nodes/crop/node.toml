@@ -1,0 +1,50 @@
+[node]
+id = "protostar.crop"
+version = 1
+category = "spatial"
+label = "Crop"
+summary = "{mode} · {size}"
+quick = ["position","size"]
+aka = ["Crop","Trim canvas","Window"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.position]
+type = "vec2"
+default = [0.0, 0.0]
+range = [-1920, 1920]
+min = -1000000
+max = 1000000
+unit = "px"
+label = "Position"
+term = "position"
+tip = "Move the centre right and down from the input centre. Drag inside the viewer rectangle."
+
+[params.size]
+type = "vec2"
+default = [600.0, 300.0]
+range = [1, 3840]
+min = 1
+max = 16384
+unit = "px"
+label = "Size"
+term = "size"
+tip = "Width and height in pixels. Drag an edge or corner in the viewer."
+
+[params.mode]
+type = "enum"
+default = "black"
+options = ["black", "window", "resize"]
+option_labels = ["Black outside", "Restrict data window", "Resize canvas"]
+animatable = false
+label = "Outside"
+term = "outside"
+tip = "Clear pixels, tighten the data window or translate into a new canvas. Set the box before resizing."
+
+[kernel]
+roi = "code"

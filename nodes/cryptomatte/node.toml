@@ -1,0 +1,36 @@
+[node]
+id = "protostar.cryptomatte"
+version = 1
+category = "channels"
+label = "Cryptomatte"
+summary = "{names}"
+quick = ["names"]
+aka = ["Cryptomatte", "ID matte", "Object ID", "Puzzle matte"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+matte = "matte"
+
+[params.names]
+type = "string"
+default = ""
+animatable = false
+label = "Matte list"
+term = "names"
+tip = "The objects to cut out, by name, with commas between them. * stands for anything, as in wheel_*. With nothing here the matte is empty."
+
+[params.cryptomatte]
+type = "string"
+default = ""
+animatable = false
+label = "Cryptomatte"
+term = "layer"
+tip = "Which Cryptomatte to use when the render has several, such as CryptoObject or CryptoMaterial. Empty takes the first."
+
+[kernel]
+roi = "same"
+precision = "half"

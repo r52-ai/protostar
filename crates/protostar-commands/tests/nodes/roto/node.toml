@@ -1,0 +1,15 @@
+[node]
+id = "test.roto"
+version = 1
+category = "matte"
+label = "Roto"
+
+[ports.inputs]
+in = "image?"
+
+[ports.outputs]
+matte = "matte"
+
+[params.shapes]
+type = "shapes"
+default = []

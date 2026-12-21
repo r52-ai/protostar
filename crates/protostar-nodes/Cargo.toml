@@ -1,0 +1,25 @@
+[package]
+name = "protostar-nodes"
+description = "ProtoStar's built-in nodes: the node folders in ProtoStar/nodes, compiled and registered."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+protostar-color = { path = "../protostar-color" }
+protostar-engine = { path = "../protostar-engine" }
+protostar-gpu = { path = "../protostar-gpu" }
+protostar-graph = { path = "../protostar-graph" }
+protostar-io = { path = "../protostar-io" }
+serde_json.workspace = true
+skrifa.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+png.workspace = true
+rusty_exr.workspace = true
+
+[lints]
+workspace = true

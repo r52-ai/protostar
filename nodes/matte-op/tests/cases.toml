@@ -1,0 +1,86 @@
+# MatteOp's cases (node style guide, Tests). A is the main input; B and the
+# garbage matte come in as inputs.b and inputs.garbage, all fed in as
+# mattes. Values are worked by hand from reference.rs, which
+# tests/nuke.json checks against Nuke's ChannelMerge and Invert.
+
+[[case]]
+name = "max-keeps-the-more-solid"
+input = "constant:8x8:0.3,0.3,0.3,0.3"
+inputs = { b = "constant:8x8:0.6,0.6,0.6,0.6" }
+params = { op = "max" }
+samples = [ { at = [4, 4], value = [0.6, 0.6, 0.6, 0.6] } ]
+
+[[case]]
+name = "min-keeps-the-less-solid"
+input = "constant:8x8:0.3,0.3,0.3,0.3"
+inputs = { b = "constant:8x8:0.6,0.6,0.6,0.6" }
+params = { op = "min" }
+samples = [ { at = [4, 4], value = [0.3, 0.3, 0.3, 0.3] } ]
+
+[[case]]
+name = "multiply-keeps-what-both-hold"
+input = "constant:8x8:0.3,0.3,0.3,0.3"
+inputs = { b = "constant:8x8:0.6,0.6,0.6,0.6" }
+params = { op = "multiply" }
+samples = [ { at = [4, 4], value = [0.18, 0.18, 0.18, 0.18] } ]
+
+[[case]]
+name = "subtract-goes-below-zero-as-in-nuke"
+input = "constant:8x8:0.3,0.3,0.3,0.3"
+inputs = { b = "constant:8x8:0.6,0.6,0.6,0.6" }
+params = { op = "subtract" }
+samples = [ { at = [4, 4], value = [-0.3, -0.3, -0.3, -0.3] } ]
+
+[[case]]
+name = "subtract-takes-a-dot-out"
+input = "constant:8x8:1,1,1,1"
+inputs = { b = "point:8x8:2,5" }
+params = { op = "subtract" }
+samples = [
+  { at = [2, 5], value = [0.0, 0.0, 0.0, 0.0] },
+  { at = [3, 5], value = [1.0, 1.0, 1.0, 1.0] },
+]
+
+[[case]]
+name = "invert-ignores-b"
+input = "constant:8x8:0.3,0.3,0.3,0.3"
+inputs = { b = "constant:8x8:0.6,0.6,0.6,0.6" }
+params = { op = "invert" }
+samples = [ { at = [4, 4], value = [0.7, 0.7, 0.7, 0.7] } ]
+
+[[case]]
+name = "no-b-is-an-empty-matte"
+input = "ramp:16x16"
+params = { op = "subtract" }
+expect = "input"
+
+[[case]]
+name = "garbage-takes-its-share-away"
+input = "constant:8x8:0.3,0.3,0.3,0.3"
+inputs = { b = "constant:8x8:0.6,0.6,0.6,0.6", garbage = "constant:8x8:0.25,0.25,0.25,0.25" }
+params = { op = "max" }
+samples = [ { at = [4, 4], value = [0.45, 0.45, 0.45, 0.45] } ]
+
+[[case]]
+name = "garbage-above-one-takes-all-and-no-more"
+input = "constant:8x8:0.3,0.3,0.3,0.3"
+inputs = { garbage = "constant:8x8:1.5,1.5,1.5,1.5" }
+params = { op = "max" }
+samples = [ { at = [4, 4], value = [0.0, 0.0, 0.0, 0.0] } ]
+
+[[case]]
+name = "garbage-below-zero-takes-nothing"
+input = "constant:8x8:0.3,0.3,0.3,0.3"
+inputs = { garbage = "constant:8x8:-0.5,-0.5,-0.5,-0.5" }
+params = { op = "max" }
+samples = [ { at = [4, 4], value = [0.3, 0.3, 0.3, 0.3] } ]
+
+[[case]]
+name = "garbage-after-an-invert"
+input = "constant:8x8:0.2,0.2,0.2,0.2"
+inputs = { garbage = "point:8x8:3,3" }
+params = { op = "invert" }
+samples = [
+  { at = [3, 3], value = [0.0, 0.0, 0.0, 0.0] },
+  { at = [4, 3], value = [0.8, 0.8, 0.8, 0.8] },
+]

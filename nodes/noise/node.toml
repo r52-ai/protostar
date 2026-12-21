@@ -1,0 +1,121 @@
+[node]
+id = "protostar.noise"
+version = 1
+category = "generate"
+label = "Noise"
+summary = "{kind}, {size} px"
+quick = ["kind", "size"]
+aka = ["Noise", "Fractal Noise", "Turbulence", "Fast Noise", "Perlin noise", "Clouds"]
+lesson = "lesson.md"
+
+[ports.outputs]
+out = "image"
+
+[params.kind]
+type = "enum"
+options = ["fbm", "turbulence"]
+option_labels = ["Soft", "Billowy"]
+default = "fbm"
+animatable = false
+label = "Type"
+term = "kind"
+tip = "Soft is even clouds around a middle grey. Billowy folds it, giving round lumps with dark creases, as smoke has."
+
+[params.size]
+type = "float"
+default = 200.0
+range = [2.0, 1000.0]
+min = 1.0
+unit = "px"
+label = "Size"
+term = "size"
+tip = "How big the largest lumps are, in pixels."
+
+[params.octaves]
+type = "int"
+default = 5
+range = [1.0, 8.0]
+min = 1
+max = 8
+label = "Octaves"
+term = "octaves"
+tip = "How many layers of noise are added, each finer than the last. More gives more fine detail."
+
+[params.roughness]
+type = "float"
+default = 0.5
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Roughness"
+term = "gain"
+tip = "How strong each finer layer is next to the one before. Low is smooth, high is gritty."
+
+[params.contrast]
+type = "float"
+default = 1.0
+range = [0.0, 4.0]
+min = 0.0
+label = "Contrast"
+term = "contrast"
+tip = "How far the noise swings from the middle. High gives patches of each colour with soft edges between."
+
+[params.speed]
+type = "float"
+default = 0.0
+range = [0.0, 0.2]
+label = "Evolution"
+term = "speed"
+tip = "How fast the pattern changes shape. 0 is still; 0.04 changes completely about once a second."
+
+[params.dark_colour]
+type = "colour"
+default = [0.0, 0.0, 0.0, 1.0]
+range = [0.0, 1.0]
+label = "Dark colour"
+term = "colour 0"
+tip = "The colour of the noise's lowest places."
+section = "Colour"
+
+[params.bright_colour]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 1.0]
+label = "Bright colour"
+term = "colour 1"
+tip = "The colour of the noise's highest places."
+section = "Colour"
+
+[params.offset]
+type = "vec2"
+default = [0.0, 0.0]
+range = [-1000.0, 1000.0]
+unit = "px"
+label = "Translate"
+term = "offset"
+tip = "Moves the whole pattern, in pixels right and down. Key it to make the noise drift."
+section = "More"
+
+[params.lacunarity]
+type = "float"
+default = 2.0
+range = [1.0, 4.0]
+min = 1.0
+max = 4.0
+label = "Lacunarity"
+term = "lacunarity"
+tip = "How much finer each layer is than the one before: 2 halves its size."
+section = "More"
+
+[params.seed]
+type = "int"
+default = 0
+range = [0.0, 1000.0]
+label = "Seed"
+term = "seed"
+tip = "Another number gives another pattern of the same kind."
+section = "More"
+
+[kernel]
+roi = "same"
+precision = "half"

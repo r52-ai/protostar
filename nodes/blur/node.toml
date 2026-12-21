@@ -1,0 +1,45 @@
+[node]
+id = "protostar.blur"
+version = 1
+category = "filter"
+label = "Blur"
+summary = "{size} px, {filter}"
+quick = ["size"]
+aka = ["Blur", "Gaussian Blur", "Soften", "Smooth"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.size]
+type = "vec2"
+default = [10.0, 10.0]
+range = [0.0, 100.0]
+min = 0.0
+max = 1000.0
+unit = "px"
+label = "Size"
+term = "size"
+tip = "How far the blur spreads, in pixels, across and down: its width at half its height for the gaussian. 0 doesn't blur that way."
+
+[params.filter]
+type = "enum"
+options = ["box", "triangle", "quadratic", "gaussian"]
+option_labels = ["Box", "Triangle", "Quadratic", "Gaussian"]
+default = "gaussian"
+animatable = false
+label = "Filter"
+term = "filter"
+tip = "The blur's shape: Gaussian, the usual, a smooth bell; Quadratic, close to it; Triangle, a straight fall; Box, an even average with a hard edge."
+
+[shared]
+scope = true
+channels = "colour_alpha"
+
+[kernel]
+roi = "code"
+precision = "half"
+passes = 2

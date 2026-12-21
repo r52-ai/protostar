@@ -1,0 +1,7 @@
+# Write's cases (node style guide, Tests). In the graph Write passes its
+# input through; crates/protostar-nodes/tests/write.rs checks the files.
+
+[[case]]
+name = "passes-the-image-through"
+input = "ramp:300x40"
+expect = "input"

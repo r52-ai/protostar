@@ -1,0 +1,16 @@
+[[case]]
+name = "clear-outside"
+input = "constant:8x8:1,1,1,1"
+params = {size = [4.0,4.0]}
+samples = [{at=[1,1],value=[0.0,0.0,0.0,0.0]},{at=[2,2],value=[1.0,1.0,1.0,1.0]}]
+
+[[case]]
+name = "move-origin"
+input = "point:8x8:3,2"
+params = {size = [4.0,4.0],position = [1.0,0.0],mode = "resize"}
+samples = [{at=[0,0],value=[1.0,1.0,1.0,1.0]}]
+
+[[case]]
+name = "window"
+input = "ramp:600x300"
+params = {size = [520.0,280.0],mode = "window"}

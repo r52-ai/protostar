@@ -1,0 +1,70 @@
+[node]
+id = "protostar.ramp"
+version = 1
+category = "generate"
+label = "Ramp"
+summary = "{shape}"
+quick = ["shape", "start_colour", "end_colour"]
+aka = ["Ramp", "Radial", "Gradient", "Gradient Ramp", "Background"]
+lesson = "lesson.md"
+
+[ports.outputs]
+out = "image"
+
+[params.shape]
+type = "enum"
+options = ["linear", "radial"]
+option_labels = ["Linear", "Radial"]
+default = "linear"
+animatable = false
+label = "Type"
+term = "shape"
+tip = "Linear changes along the line from Start to End. Radial changes outwards, Start being the centre and End a point on the rim."
+
+[params.start]
+type = "vec2"
+default = [0.0, 0.0]
+range = [0.0, 1920.0]
+unit = "px"
+label = "Start"
+term = "point 0"
+tip = "Where the start colour is, in pixels from the top left."
+
+[params.end]
+type = "vec2"
+default = [0.0, 1080.0]
+range = [0.0, 1920.0]
+unit = "px"
+label = "End"
+term = "point 1"
+tip = "Where the end colour is, in pixels from the top left."
+
+[params.start_colour]
+type = "colour"
+default = [0.0, 0.0, 0.0, 1.0]
+range = [0.0, 1.0]
+label = "Start colour"
+term = "colour 0"
+tip = "The colour at Start, and before it."
+
+[params.end_colour]
+type = "colour"
+default = [1.0, 1.0, 1.0, 1.0]
+range = [0.0, 1.0]
+label = "End colour"
+term = "colour 1"
+tip = "The colour at End, and past it."
+
+[params.ease]
+type = "enum"
+options = ["linear", "smooth"]
+option_labels = ["Even", "Smooth"]
+default = "linear"
+animatable = false
+label = "Ease"
+term = "ramp type"
+tip = "Even changes at one rate. Smooth starts and stops gently, so the ends of the ramp don't show as lines."
+
+[kernel]
+roi = "same"
+precision = "half"

@@ -1,0 +1,111 @@
+[node]
+id = "protostar.time-warp"
+version = 1
+category = "time"
+label = "TimeWarp"
+summary = "Speed {speed}×"
+quick = ["speed","source_start","start"]
+aka = ["TimeWarp","Retime","Speed","Conform","Reverse"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.start]
+type = "int"
+default = 1
+range = [1, 2400]
+unit = "frames"
+animatable = false
+label = "Start at"
+term = "start at"
+tip = "Frame on the comp timeline where Source start appears."
+
+[params.source_start]
+type = "int"
+default = 1
+range = [1, 2400]
+unit = "frames"
+animatable = false
+label = "Source start"
+term = "source start"
+tip = "Input frame at the start. For reverse playback choose the last source frame."
+
+[params.speed]
+type = "float"
+default = 1.0
+range = [-4.0, 4.0]
+min = -1000.0
+max = 1000.0
+animatable = false
+label = "Speed"
+term = "speed"
+tip = "1 plays in real time. 0 holds the source frame. Negative speeds play backwards. Audio stays at normal speed."
+
+[params.numerator]
+type = "int"
+default = 0
+range = [0, 120]
+min = 0
+max = 1000000
+animatable = false
+label = "Source fps"
+term = "source fps"
+tip = "Source rate numerator. 0 uses the comp rate. For 59.94 enter 60000 and a denominator of 1001."
+
+[params.denominator]
+type = "int"
+default = 1
+range = [1, 1001]
+min = 1
+max = 1000000
+animatable = false
+label = "Denominator"
+term = "denominator"
+tip = "Source rate denominator, such as 1001 or 1."
+
+[params.filter]
+type = "enum"
+default = "nearest"
+options = ["nearest","linear"]
+option_labels = ["Nearest","Linear blend"]
+animatable = false
+label = "Sampling"
+term = "sampling"
+tip = "Round to one frame or blend adjacent frames in linear light."
+
+[params.outside]
+type = "enum"
+default = "input"
+options = ["input","transparent","hold"]
+option_labels = ["Use input","Transparent","Hold ends"]
+animatable = false
+label = "Outside"
+term = "outside"
+tip = "Use the upstream behaviour or limit the source to First through Last below."
+
+[params.first]
+type = "int"
+default = 1
+range = [1, 2400]
+unit = "frames"
+animatable = false
+label = "First"
+term = "first"
+tip = "Inclusive input limit for Transparent or Hold ends."
+
+[params.last]
+type = "int"
+default = 100
+range = [1, 2400]
+unit = "frames"
+animatable = false
+label = "Last"
+term = "last"
+tip = "Inclusive input limit for Transparent or Hold ends."
+
+[kernel]
+roi = "code"

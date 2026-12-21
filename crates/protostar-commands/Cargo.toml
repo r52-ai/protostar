@@ -1,0 +1,28 @@
+[package]
+name = "protostar-commands"
+description = "ProtoStar's command layer: every command, query and session call, the undo log, transactions, change sets, the journal and the JSON Schema they are described by."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+base64.workspace = true
+json-patch.workspace = true
+protostar-color = { path = "../protostar-color" }
+protostar-engine = { path = "../protostar-engine" }
+protostar-graph = { path = "../protostar-graph" }
+protostar-io = { path = "../protostar-io" }
+protostar-gpu = { path = "../protostar-gpu" }
+protostar-nodes = { path = "../protostar-nodes" }
+same-file = "1"
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+png.workspace = true

@@ -1,0 +1,41 @@
+# Cryptomatte's cases. crypto:WxH is empty in its top quarter; below that
+# "left" fills the left half and "right" the right, and they share the
+# middle column, 0.25 and 0.75. Its colour is (0.5, 0.4, 0.3, 1).
+
+[[case]]
+name = "one-object-cut-out"
+input = "crypto:16x16"
+params = { names = "left" }
+samples = [
+  { at = [3, 8], value = [0.5, 0.4, 0.3, 1.0] },
+  { at = [8, 8], value = [0.125, 0.1, 0.075, 0.25] },
+  { at = [12, 8], value = [0.0, 0.0, 0.0, 0.0] },
+  { at = [3, 1], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "the-matte-of-one"
+input = "crypto:16x16"
+output = "matte"
+params = { names = "right", cryptomatte = "CryptoObject" }
+samples = [
+  { at = [8, 8], value = [0.75, 0.75, 0.75, 0.75] },
+  { at = [12, 8], value = [1.0, 1.0, 1.0, 1.0] },
+]
+
+[[case]]
+name = "every-name-by-star"
+input = "crypto:16x16"
+output = "matte"
+params = { names = "l*t, nothing, *gh*" }
+samples = [
+  { at = [3, 8], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [8, 8], value = [1.0, 1.0, 1.0, 1.0] },
+  { at = [3, 1], value = [0.0, 0.0, 0.0, 0.0] },
+]
+
+[[case]]
+name = "no-names-no-matte"
+input = "crypto:16x16"
+output = "matte"
+samples = [ { at = [8, 8], value = [0.0, 0.0, 0.0, 0.0] } ]

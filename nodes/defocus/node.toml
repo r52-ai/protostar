@@ -1,0 +1,75 @@
+[node]
+id = "protostar.defocus"
+version = 1
+category = "filter"
+label = "Defocus"
+summary = "{mode}, {size} px"
+quick = ["mode", "size", "focus"]
+aka = ["Defocus", "ZDefocus", "Camera Lens Blur", "Lens Blur", "Depth of field", "Bokeh"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+depth = "image?"
+
+[ports.outputs]
+out = "image"
+
+[params.mode]
+type = "enum"
+options = ["even", "depth"]
+option_labels = ["The same everywhere", "By depth"]
+default = "even"
+animatable = false
+label = "Defocus"
+term = "mode"
+tip = "Defocus the whole image alike, or each thing by how far it is from the distance in focus, which needs a depth layer."
+
+[params.size]
+type = "float"
+default = 10.0
+range = [0.0, 40.0]
+min = 0.0
+max = 64.0
+unit = "px"
+label = "Size"
+term = "defocus, size"
+tip = "The radius of the disc a point of light becomes, in pixels. By depth, that of something very far away."
+
+[params.focus]
+type = "float"
+default = 10.0
+range = [0.1, 100.0]
+min = 0.001
+label = "Focal plane"
+term = "focus distance"
+tip = "How far away things are sharp, in the units of the depth layer. Sample the depth on what should be sharp."
+
+[params.maximum]
+type = "float"
+default = 30.0
+range = [0.0, 60.0]
+min = 0.0
+max = 64.0
+unit = "px"
+label = "Maximum"
+term = "maximum"
+tip = "The largest disc By depth makes, in pixels. Things very near the camera would otherwise grow without end. Lower is faster."
+
+[params.depth_layer]
+type = "string"
+default = "depth"
+animatable = false
+label = "Depth layer"
+term = "depth channel"
+tip = "The layer that says how far away each pixel is. Taken from the depth input, or the main input when that isn't connected."
+layers_of = ["depth", "in"]
+section = "More"
+
+[shared]
+scope = true
+channels = "colour_alpha"
+
+[kernel]
+roi = "code"
+precision = "half"

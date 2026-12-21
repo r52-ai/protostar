@@ -1,0 +1,17 @@
+[node]
+id = "test.copy-matte"
+version = 1
+category = "matte"
+label = "Copy Matte"
+
+[ports.inputs]
+in = "image"
+matte = "matte"
+
+[ports.outputs]
+out = "image"
+
+[params.premultiply]
+type = "bool"
+default = true
+animatable = false

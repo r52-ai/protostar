@@ -1,0 +1,36 @@
+# Multiply's cases (node style guide, Tests), worked by hand.
+
+[[case]]
+name = "defaults-change-nothing"
+input = "ramp:300x40"
+expect = "input"
+
+[[case]]
+name = "half-the-light"
+input = "constant:8x8:0.5,1.0,4.0,1.0"
+params = { value = [0.5, 0.5, 0.5, 0.5] }
+samples = [ { at = [3, 3], value = [0.25, 0.5, 2.0, 1.0] } ]
+
+[[case]]
+name = "add-lifts"
+input = "constant:8x8:0.5,1.0,-0.25,1.0"
+params = { operation = "add", value = [0.1, 0.2, 0.3, 0.4] }
+samples = [ { at = [3, 3], value = [0.6, 1.2, 0.05, 1.0] } ]
+
+[[case]]
+name = "gamma-two-is-a-square-root"
+input = "constant:8x8:0.25,4.0,-0.5,1.0"
+params = { operation = "gamma", value = [2.0, 2.0, 2.0, 2.0] }
+samples = [ { at = [3, 3], value = [0.5, 2.0, -0.5, 1.0] } ]
+
+[[case]]
+name = "clamp-holds-to-a-range"
+input = "constant:8x8:-0.5,0.4,3.0,1.0"
+params = { operation = "clamp", maximum = [1.0, 1.0, 2.0, 1.0] }
+samples = [ { at = [3, 3], value = [0.0, 0.4, 2.0, 1.0] } ]
+
+[[case]]
+name = "invert-everything"
+input = "constant:8x8:0.25,0.5,1.5,0.75"
+params = { operation = "invert", channels = "colour_alpha" }
+samples = [ { at = [3, 3], value = [0.75, 0.5, -0.5, 0.25] } ]

@@ -1,0 +1,171 @@
+{
+  "format": "protostar.lesson",
+  "format_version": 1,
+  "id": "lesson.8aac74c1-117d-4895-b73b-94a719e62307",
+  "version": "1.0.0",
+  "author": "Example Studio",
+  "license": "CC-BY-4.0",
+  "credits": "Adapted from Spreading pixels, ProtoStar contributors, lessons/spreading-pixels, CC BY 4.0. The guide, task and hints have been rewritten.",
+  "guide": "# Shape a neon glow\n\nMake the sign light the wall while keeping the shadows deep.\n\n## The ideas {#ideas}\n\n### Light on the wall {#spill}\n\nA neon tube is a light source. Look at the bricks next to the letters to judge the spill.\n\n![Before](before.jpg)\n![After](after.jpg)\n\n## Try it {#try}\n\nRaise Gain on `SignGlow` until light reaches the bricks above the sign. Keep the top of the wall dark.\n\n## Check yourself {#check}\n\nWhat happens to the dark bricks if you push Gain too far?\n",
+  "plan": {
+    "minutes": 6,
+    "after": [
+      "controls-every-node-shares"
+    ],
+    "comp": {
+      "label": "Shape a neon glow",
+      "summary": "Make the sign light the wall while keeping the shadows deep.",
+      "settings": {
+        "format": {
+          "width": 960,
+          "height": 540,
+          "aspect": 1
+        },
+        "frames": {
+          "first": 1,
+          "last": 24
+        }
+      },
+      "nodes": [
+        {
+          "name": "Bricks",
+          "type": "noise",
+          "params": {
+            "size": 60,
+            "dark_colour": [
+              0.008,
+              0.007,
+              0.012,
+              1
+            ],
+            "bright_colour": [
+              0.04,
+              0.03,
+              0.04,
+              1
+            ]
+          }
+        },
+        {
+          "name": "Sign",
+          "type": "text",
+          "params": {
+            "text": "OPEN",
+            "size": 150,
+            "tracking": 0.1,
+            "colour": [
+              3,
+              0.35,
+              0.7,
+              1
+            ]
+          }
+        },
+        {
+          "name": "AddSign",
+          "type": "merge",
+          "inputs": {
+            "b": "Bricks",
+            "a": "Sign"
+          }
+        },
+        {
+          "name": "SignGlow",
+          "type": "glow",
+          "params": {
+            "size": 45,
+            "gain": 0,
+            "threshold": 0.5
+          },
+          "inputs": {
+            "in": "AddSign"
+          }
+        }
+      ],
+      "notes": [
+        {
+          "label": "A neon sign on a dark wall",
+          "nodes": [
+            "Bricks",
+            "Sign",
+            "AddSign"
+          ],
+          "colour": "#3d4f6b"
+        }
+      ],
+      "view": [
+        "SignGlow",
+        "AddSign"
+      ],
+      "frame": 1
+    },
+    "task": "Raise Gain on `SignGlow` until light reaches the bricks above the sign. Keep the top of the wall dark.",
+    "hints": [
+      "Look just above the letters. Is there any pink on the bricks?",
+      "Start with Gain at 1. Keep Size at 45."
+    ],
+    "checks": [
+      {
+        "label": "The wall near the sign catches its light",
+        "node": "SignGlow",
+        "box": [
+          380,
+          165,
+          580,
+          195
+        ],
+        "min": [
+          0.05,
+          0,
+          0
+        ],
+        "max": [
+          9,
+          9,
+          9
+        ],
+        "hint": "Raise the Gain of SignGlow."
+      },
+      {
+        "label": "The wall further off is still dark",
+        "node": "SignGlow",
+        "box": [
+          380,
+          20,
+          580,
+          60
+        ],
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          0.12,
+          0.12,
+          0.12
+        ],
+        "hint": "Too much: lower the Gain or the Size."
+      }
+    ],
+    "solution": [
+      {
+        "cmd": "param.set",
+        "node": "SignGlow",
+        "param": "gain",
+        "value": 1
+      }
+    ],
+    "pictures": [
+      {
+        "file": "before.jpg",
+        "node": "SignGlow"
+      },
+      {
+        "file": "after.jpg",
+        "node": "SignGlow",
+        "solved": true
+      }
+    ]
+  }
+}

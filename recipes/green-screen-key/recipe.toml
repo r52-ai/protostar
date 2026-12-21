@@ -1,0 +1,134 @@
+# The green-screen recipe (recipe-format.md): shot 1, and gate 2's test.
+
+[recipe]
+id = "protostar.green-screen-key"
+version = 2
+label = "Green or blue screen key"
+summary = "Key a person or object shot on a green or blue screen, and put it over a background."
+tags = ["key", "green-screen", "blue-screen"]
+authors = ["r52.ai"]
+licence = "MIT OR Apache-2.0"
+requires = ["protostar.keyer@1", "protostar.despill@1", "protostar.erode@1",
+            "protostar.edge-blur@1", "protostar.light-wrap@1", "protostar.grain@1",
+            "protostar.merge@1", "protostar.matte-op@1", "protostar.copy-matte@1"]
+max_fix_rounds = 5
+
+[match]
+shot_types = ["green-screen", "blue-screen"]
+needs_slots = ["plate"]
+hint = "The plate has a large, even area of saturated green or blue behind the subject."
+
+[slots.plate]
+type = "image"
+label = "Screen plate"
+tip = "The footage shot on the green or blue screen."
+
+[slots.background]
+type = "image"
+label = "Background"
+tip = "What goes behind the subject."
+
+[slots.garbage]
+type = "matte?"
+label = "Garbage matte"
+tip = "A rough shape that removes rigs and screen edges the key can't, such as a Roto drawn around the subject and inverted."
+
+[slots.holdout]
+type = "matte?"
+label = "Holdout matte"
+tip = "A shape inside the subject that restores coverage, for example over a green shirt. Garbage takes priority where the masks overlap."
+
+[outputs.out]
+type = "image"
+from = "grain:out"
+
+[outputs.matte]
+type = "matte"
+from = "edge_blur:out"
+
+[knobs.screen_colour]
+label = "Screen colour"
+term = "screen colour"
+type = "colour"
+targets = [ { node = "key", param = "screen_colour" },
+            { node = "despill", param = "screen_colour" } ]
+first_pass = "screen_colour(plate)"
+
+[knobs.spill_limit]
+label = "Spill limit"
+term = "despill limit"
+type = "enum"
+targets = [ { node = "despill", param = "limit" } ]
+
+[knobs.clip_black]
+label = "Clip black"
+term = "clip black"
+type = "float"
+range = [0.0, 0.5]
+targets = [ { node = "key", param = "clip_black" } ]
+first_pass = "clamp(0.03 + 0.8 * (1 - screen_evenness(plate)), 0.02, 0.5)"
+
+[knobs.clip_white]
+label = "Clip white"
+term = "clip white"
+type = "float"
+range = [0.3, 1.0]
+targets = [ { node = "key", param = "clip_white" } ]
+
+[knobs.edge_softness]
+label = "Edge softness"
+term = "edge blur"
+type = "float"
+range = [0.0, 20.0]
+unit = "px"
+targets = [ { node = "edge_blur", param = "size" } ]
+
+[knobs.choke]
+label = "Choke"
+term = "erode"
+type = "float"
+range = [-5.0, 5.0]
+unit = "px"
+targets = [ { node = "matte_final", param = "size" } ]
+
+[knobs.light_wrap]
+label = "Light wrap"
+type = "float"
+range = [0.0, 1.0]
+targets = [ { node = "wrap", param = "amount" } ]
+
+[knobs.grain_match]
+label = "Grain match"
+term = "grain"
+type = "float"
+range = [0.0, 2.0]
+targets = [ { node = "grain", param = "amount" } ]
+first_pass = "clamp((mean(noise_level(plate)) - mean(noise_level(background))) / 0.01, 0, 2)"
+
+[looks.soft-hair]
+label = "Soft hair"
+set = { edge_softness = 4.0, choke = -0.5 }
+
+[looks.hard-edge]
+label = "Hard edge"
+set = { edge_softness = 1.0, choke = 0.5 }
+
+[[stages]]
+id = "despill"
+label = "1 · Remove the spill"
+nodes = ["despill"]
+
+[[stages]]
+id = "matte"
+label = "2 · Pull the matte"
+nodes = ["key", "matte_combine", "matte_final", "edge_blur"]
+
+[[stages]]
+id = "comp"
+label = "3 · Put it over the background"
+nodes = ["premult", "comp", "wrap"]
+
+[[stages]]
+id = "grain"
+label = "4 · Match the grain"
+nodes = ["grain"]

@@ -1,0 +1,18 @@
+[node]
+id = "test.read"
+version = 1
+category = "input"
+label = "Read"
+
+[ports.outputs]
+out = "image"
+
+[params.path]
+type = "path"
+default = ""
+animatable = false
+
+[params.first]
+type = "int"
+default = 1001
+animatable = false

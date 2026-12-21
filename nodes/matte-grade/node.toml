@@ -1,0 +1,62 @@
+[node]
+id = "protostar.matte-grade"
+version = 1
+category = "matte"
+label = "MatteGrade"
+summary = "Black {black} · White {white}"
+quick = ["black","white","gamma"]
+aka = ["MatteGrade","Matte levels","Alpha levels","Matte cleanup"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "matte"
+
+[ports.outputs]
+out = "matte"
+
+[params.black]
+type = "float"
+default = 0.0
+range = [0.0, 0.99]
+label = "Black point"
+term = "black point"
+tip = "Coverage that becomes clear. Keep it below White point."
+
+[params.white]
+type = "float"
+default = 1.0
+range = [0.01, 1.0]
+label = "White point"
+term = "white point"
+tip = "Coverage that becomes solid. Keep it above Black point."
+
+[params.gamma]
+type = "float"
+default = 1.0
+range = [0.1, 4.0]
+min = 0.01
+max = 100.0
+label = "Gamma"
+term = "gamma"
+tip = "Lift fractional coverage above 1 or lower it below 1."
+
+[params.softness]
+type = "float"
+default = 0.0
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Softness"
+term = "softness"
+tip = "Blend towards a smooth S curve between the endpoints."
+
+[params.clamp]
+type = "bool"
+default = true
+
+label = "Clamp"
+term = "clamp"
+tip = "Limit coverage to 0–1. Disable to retain extended values."
+
+[kernel]
+roi = "same"

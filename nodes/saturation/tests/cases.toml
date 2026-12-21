@@ -1,0 +1,25 @@
+# Saturation's cases (node style guide, Tests), worked by hand.
+
+[[case]]
+name = "defaults-change-nothing"
+input = "ramp:300x40"
+expect = "input"
+tolerance = 1e-6
+
+[[case]]
+name = "zero-is-the-luma"
+input = "constant:8x8:1.0,0.5,0.25,0.5"
+params = { saturation = 0.0, luma = "rec709" }
+samples = [ { at = [3, 3], value = [0.58825, 0.58825, 0.58825, 0.5] } ]
+
+[[case]]
+name = "two-doubles-the-distance"
+input = "constant:8x8:0.6,0.3,0.0,1.0"
+params = { saturation = 2.0, luma = "average" }
+samples = [ { at = [3, 3], value = [0.9, 0.3, -0.3, 1.0] } ]
+
+[[case]]
+name = "grey-stays-in-the-working-space"
+input = "constant:8x8:0.4,0.4,0.4,1.0"
+params = { saturation = 3.0 }
+samples = [ { at = [3, 3], value = [0.4, 0.4, 0.4, 1.0] } ]

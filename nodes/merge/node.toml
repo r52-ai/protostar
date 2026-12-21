@@ -1,0 +1,95 @@
+[node]
+id = "protostar.merge"
+version = 1
+category = "composite"
+label = "Merge"
+summary = "{operation}"
+quick = ["operation", "mix"]
+aka = ["Merge", "Blend mode", "Composite", "Over"]
+lesson = "lesson.md"
+
+# B first: the main line, and what a disabled Merge passes through.
+[ports.inputs]
+b = "image?"
+a = "image?"
+mask = "mask?"
+
+[ports.roles]
+b = "Background"
+a = "Foreground"
+
+[ports.outputs]
+out = "image"
+
+[params.operation]
+type = "enum"
+options = ["over", "under", "plus", "minus", "from", "multiply", "screen", "max", "min", "difference", "atop", "xor", "in", "out", "mask", "stencil"]
+default = "over"
+animatable = false
+label = "Operation"
+term = "operation"
+tip = "How A and B combine, channel by channel, on premultiplied colour."
+option_labels = ["Over", "Under", "Plus", "Minus", "From", "Multiply", "Screen", "Max", "Min", "Difference", "Atop", "Xor", "In", "Out", "Mask", "Stencil"]
+option_tips = [
+  "Place A over B, using the alpha of A.",
+  "Put A behind B, where B is clear.",
+  "Add the two inputs. Useful for light and glow.",
+  "Subtract B from A.",
+  "Subtract A from B.",
+  "Multiply the two. Useful for shadows and occlusion.",
+  "Combine light, with softer highlights than Plus.",
+  "Keep the brighter value of each channel.",
+  "Keep the darker value of each channel.",
+  "Compare the images: pixels that match go black.",
+  "Put A over B, only inside the shape of B.",
+  "Keep each image only where the other is clear.",
+  "Keep A inside the shape of B.",
+  "Keep A outside the shape of B.",
+  "Keep B inside the shape of A.",
+  "Cut the shape of A out of B.",
+]
+
+[params.a_layer]
+type = "string"
+default = "rgba"
+animatable = false
+label = "A layer"
+term = "A channels"
+tip = "The image layer read from A, the foreground. Keep rgba for the main picture; pick another to merge one light or pass of a multilayer EXR."
+group = "Image layers"
+layers_of = ["a"]
+
+[params.b_layer]
+type = "string"
+default = "rgba"
+animatable = false
+label = "B layer"
+term = "B channels"
+tip = "The image layer read from B, the background. Keep rgba for the main picture."
+group = "Image layers"
+layers_of = ["b"]
+
+[params.output]
+type = "string"
+default = "rgba"
+animatable = false
+label = "Write to"
+term = "output layer"
+tip = "The image layer the result goes in. An existing one is replaced, but for channels Merge doesn't compute; a new name adds a layer beside the others."
+group = "Image layers"
+layers_of = ["b", "a"]
+new_layer = true
+
+[params.mix]
+type = "float"
+default = 1.0
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Mix"
+term = "mix"
+tip = "How much of the result to show: 0 leaves B as it was, 1 the full merge."
+
+[kernel]
+roi = "same"
+precision = "half"
