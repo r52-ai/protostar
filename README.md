@@ -6,6 +6,8 @@ ProtoStar is a node-based 2D compositor for artists, students and educators. Fol
 
 **M1 Creator source preview · Windows first.** Build the desktop app and command-line tools from this repository. The preview is pre-beta. Use a copy of your shot and a separate render folder.
 
+[Read the changelog](CHANGELOG.md) for frame timing examples, movie export presets and verification results.
+
 ## What you can explore
 
 - **Build a shot.** Combine footage, graphics and rendered layers in an editable graph. Use Flow to build, Focus to compare and Motion to animate.
