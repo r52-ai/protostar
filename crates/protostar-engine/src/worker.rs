@@ -152,6 +152,17 @@ impl<T: Send + 'static> Worker<T> {
         n
     }
 
+    /// Retire the running job, the waiting job and any unread result together.
+    /// A late finish cannot put a pre-invalidation answer back into the UI.
+    pub fn discard(&self) {
+        let mut s = lock(&self.shared);
+        if let Some(running) = &s.running {
+            running.stop();
+        }
+        s.next = None;
+        s.done = None;
+    }
+
     /// The newest result not yet taken, and its job's number.
     pub fn take(&self) -> Option<(u64, T)> {
         lock(&self.shared).done.take()

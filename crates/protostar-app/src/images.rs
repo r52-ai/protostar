@@ -167,6 +167,13 @@ impl ImageLayers {
         self.asked.is_none() && self.wanted.borrow().iter().all(|p| self.known.contains_key(p))
     }
 
+    /// Forget image dimensions and layer names after an external source change.
+    pub(crate) fn invalidate(&mut self) {
+        self.worker.discard();
+        self.known.clear();
+        self.asked = None;
+    }
+
     /// Takes what was read, and has what the lists asked for since the last
     /// call read, where the comp has changed or it isn't known. Until then
     /// the last answer stands.

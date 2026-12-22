@@ -75,6 +75,7 @@ impl Thumbs {
 
     /// Lets every picture go.
     pub fn clear(&mut self, state: &RenderState) {
+        self.worker.discard();
         let mut renderer = state.renderer.write();
         for (_, t) in self.shown.drain() {
             if let Some((_, texture)) = t.picture {

@@ -8,7 +8,7 @@ ProtoStar is a node-based 2D compositor for artists, students and educators. Fol
 
 [Read the changelog](CHANGELOG.md) for frame timing examples, movie export presets and verification results.
 
-Try the [M2 colour workflow](docs/m2-colour.md) to grade a shot with Curves and HueCorrect, compare [display LUTs](docs/display-lut.md) and read the Viewer scopes. Follow the [roadmap](docs/roadmap.md) for upcoming work.
+Try the [M2 colour workflow](docs/m2-colour.md) to grade a shot with Curves and HueCorrect, compare [display LUTs](docs/display-lut.md) and read the Viewer scopes. Use [Media & relink](docs/m2-media.md) to find missing frames, preview a folder move and undo it in one step. Follow the [roadmap](docs/roadmap.md) for upcoming work.
 
 ## What you can explore
 

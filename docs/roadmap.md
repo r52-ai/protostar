@@ -16,4 +16,6 @@ The order below guides development. M6 and M7 remain proposals.
 
 **M2 colour tools passed user testing on 21 December 2026.** The source preview includes [native display LUTs](display-lut.md), [Curves, HueCorrect and Viewer scopes](m2-colour.md).
 
-Next for small shots, detect changed media, make relinking undoable, refresh stale proxies and previews, and compare cached output against a fresh full-resolution render.
+**M2 media tools passed user testing on 22 December 2026.** [Media & relink](m2-media.md) detects changed Read sources and missing frames, previews replacements and refreshes cached images. A 48-frame 1080p test matched a fresh render after relinking five inputs at half resolution.
+
+Next steps include testing larger shots at UHD, checking shared storage and evaluating persistent disk proxies.

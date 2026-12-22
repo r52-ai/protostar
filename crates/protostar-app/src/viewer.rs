@@ -397,6 +397,7 @@ impl ViewerPanel {
 
     /// The session was replaced: start again from its comp.
     pub fn reset(&mut self) {
+        self.worker.discard();
         self.scopes.clear();
         self.refresh = true;
         self.current = None;
@@ -466,6 +467,9 @@ impl ViewerPanel {
 
     /// Lets go of every frame held, and what was made on the way to them.
     pub fn clear_cache(&mut self) {
+        self.worker.discard();
+        self.error = None;
+        self.scopes.clear();
         self.player.stop();
         self.player.stop_priming();
         if let Some((_, _, deadline)) = &mut self.idle {
@@ -478,7 +482,10 @@ impl ViewerPanel {
         self.fill = None;
         self.preparing = None;
         self.player.stop_filling();
+        // An old look-ahead closure may still finish after cancellation.
+        // Give new playback a separate store, even at the same comp revision.
         held(&self.played).clear();
+        self.played = Arc::new(Mutex::new(Kept::new(self.room.bytes())));
         self.kept.clear();
         self.exec.clear_cache();
         self.engine.clear_cache();

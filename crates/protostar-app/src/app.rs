@@ -225,6 +225,7 @@ pub struct App {
     pub(crate) session: Session,
     /// Bumped each time the session is replaced (New, Open).
     generation: u64,
+    media: crate::media::Media,
     pub(crate) registry: Arc<Registry>,
     pub keys: Keys,
     pub layout: Layout,
@@ -345,6 +346,7 @@ impl App {
         let mut app = Self {
             session,
             generation: 0,
+            media: crate::media::Media::new(&cc.egui_ctx),
             registry,
             keys: Keys::default(),
             layout,
@@ -557,6 +559,9 @@ impl App {
         let cmd = request["cmd"].as_str().unwrap_or_default().to_owned();
         let renders = cmd == "render.range";
         let reply = self.session.handle(request, sender);
+        if cmd == "viewer.update" && reply["ok"] == json!(true) {
+            self.refresh_media();
+        }
         if renders && reply["ok"] == json!(true) {
             self.renders.follow(self.session.comp(), &reply["result"]);
         }
@@ -590,7 +595,7 @@ impl App {
                 self.opened(&result);
             }
             "lesson.resume" => self.lesson_opened(),
-            "viewer.update" => self.viewer.update_now(),
+            "viewer.update" => self.refresh_media(),
             "render.range" => self.renders.follow(self.session.comp(), &result),
             "changeset.accept" | "changeset.reject" => {
                 if let Some((id, label)) = answered {
@@ -1790,6 +1795,15 @@ impl App {
                             act = Some(a);
                         }
                     }
+                    if ui
+                        .button("Media & relink…")
+                        .on_hover_text("Check Reads and preview replacement files or folders")
+                        .clicked()
+                    {
+                        self.playing = None;
+                        self.media.show();
+                        ui.close();
+                    }
                     ui.menu_button("Open an example", |ui| {
                         for e in protostar_commands::examples::EXAMPLES {
                             let Ok(c) = e.content() else { continue };
@@ -2370,6 +2384,38 @@ impl App {
         }
     }
 
+    fn refresh_media(&mut self) {
+        self.playing = None;
+        self.viewer.update_now();
+        self.viewer.forget_files();
+        self.footage = None;
+        self.found.clear();
+        self.images.invalidate();
+        self.props.coverage = None;
+    }
+
+    fn check_media(&mut self, ctx: &egui::Context) {
+        if self.studio.is_some() || self.session.in_transaction() {
+            return;
+        }
+        let stamp = (self.generation, self.session.rev());
+        let update = self.media.poll(ctx, self.session.comp(), stamp, self.playing.is_some());
+        if !update.relink.is_empty() {
+            match self.together("Relink media", update.relink) {
+                Ok(()) => {
+                    self.media.close();
+                    // Observe the new paths before the next Viewer draw.
+                    self.media.sync(self.session.comp(), (self.generation, self.session.rev()));
+                    self.refresh_media();
+                    ctx.request_repaint();
+                }
+                Err(e) => self.media.error = Some(e.line()),
+            }
+        } else if update.invalidate {
+            self.refresh_media();
+        }
+    }
+
     /// One frame of the whole window.
     pub fn frame_ui(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
@@ -2397,7 +2443,7 @@ impl App {
         self.refresh_screen();
         let typing = std::mem::replace(&mut self.typing, ctx.egui_wants_keyboard_input()) || self.typing;
         let helped = self.studio.as_ref().is_some_and(|s| s.help.on());
-        let over = self.library.on || self.library.dialog.is_some() || helped;
+        let over = self.library.on || self.library.dialog.is_some() || helped || self.media.open;
         if self.prompt.is_none() && self.picking.is_none() && self.form.is_none() && !self.bar.open && !typing && !over
         {
             if ctx.input(|i| i.key_pressed(egui::Key::Tab)) {
@@ -2417,6 +2463,7 @@ impl App {
             self.drop_files(&dropped, ctx.pointer_latest_pos());
         }
 
+        self.check_media(&ctx);
         self.sync_roto();
 
         let title = match &self.studio {
@@ -2435,6 +2482,9 @@ impl App {
             .show_separator_line(false)
             .frame(bar)
             .show(ui, |ui| if making { self.studio_bar(ui) } else { self.header(ui) });
+        if !making && !self.library.on {
+            self.media.notice(ui);
+        }
         if self.offered.is_some() && !making {
             egui::Panel::top("offer").frame(egui::Frame::new().fill(token::SURFACE_1)).show(ui, |ui| self.offer(ui));
         }
@@ -2496,6 +2546,10 @@ impl App {
         let in_group = self.graph.level() != Level::Root;
         if let Some(run) = self.bar.ui(&ctx, &self.keys, &self.registry, recipes, comp, in_group) {
             self.run(run, &ctx);
+        }
+        if self.media.dialog(&ctx, &self.session.comp().settings.variables, self.file_dialogs) {
+            self.refresh_media();
+            ctx.request_repaint();
         }
         self.recipe_form(&ctx);
         self.footage_picker(&ctx);

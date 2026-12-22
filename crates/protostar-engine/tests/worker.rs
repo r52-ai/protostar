@@ -111,6 +111,34 @@ fn a_job_that_panics_leaves_the_worker_running() {
 }
 
 #[test]
+fn discard_drops_ready_running_and_waiting_work() {
+    let (worker, done) = worker(Duration::from_secs(10));
+    worker.submit(|_| Some("ready"));
+    wait(&done);
+    let (tx, rx) = mpsc::channel();
+    let (finish, wait_for_finish) = mpsc::channel();
+    worker.submit(move |_| {
+        tx.send(()).unwrap();
+        wait_for_finish.recv_timeout(Duration::from_secs(3)).unwrap();
+        Some("late")
+    });
+    wait(&rx);
+    worker.submit(|_| Some("queued"));
+    worker.discard();
+    assert!(worker.take().is_none());
+    finish.send(()).unwrap();
+    let start = Instant::now();
+    while worker.busy() {
+        assert!(start.elapsed() < Duration::from_secs(3));
+        std::thread::yield_now();
+    }
+    assert!(worker.take().is_none());
+    worker.submit(|_| Some("new"));
+    wait(&done);
+    assert_eq!(worker.take().unwrap().1, Some("new"));
+}
+
+#[test]
 fn a_stop_after_its_grace() {
     let stop = Stop::new();
     assert!(!stop.is_stopped());

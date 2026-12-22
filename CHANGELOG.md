@@ -1,5 +1,36 @@
 # ProtoStar changelog
 
+## Unreleased · M2 media reliability
+
+**22 December 2026 · Media workflow approved in user testing.** Larger
+production shots, shared storage and persistent disk proxies remain open.
+
+### Read checks and relinking
+
+- **Check the shot.** Open **File → Media & relink…** to inspect assigned
+  Reads, including those inside groups. The app checks file size, timestamps
+  and sequence membership in the background. A notice identifies missing
+  media and changed sources. Gaps use source frame numbers. **Check now**
+  starts an immediate scan. **Reload media** or **U** forces a refresh when
+  a file was replaced with identical metadata.
+- **Preview a repair.** Relink one file or replace a folder across the graph.
+  Compare old and proposed locations, source range and new dimensions.
+  The app checks the first image, rejects unavailable or gapped replacements
+  and checks again at Apply. Undo and redo cover the complete transaction.
+  Other comp settings and Write paths are preserved.
+- **Refresh the picture.** Detected revisions stop playback and invalidate
+  cached previews and in-memory proxies. Retiring an old job also discards
+  pending results. New playback uses a separate frame store. Scopes,
+  thumbnails, layer lists and Read timing probes refresh with the image.
+- **Verification.** Tested a missing still, a middle-frame gap, a destination
+  that disappeared between preview and apply, grouped paths, undo/redo and
+  replacing a plate at a cached frame. A two-second 1080p24 test with five
+  inputs and an animated mask matched a fresh render on all 48 frames
+  after relinking at half resolution. The Windows release suite passed
+  827 tests and five additional opt-in checks. The sole remaining ignored
+  case measures EdgeBlur timing.
+- [Media workflow, limits and reproducible checks](docs/m2-media.md)
+
 ## Unreleased · M2 colour tools
 
 **21 December 2026 · Colour tools approved in user testing.** The Windows

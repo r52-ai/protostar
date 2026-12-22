@@ -59,6 +59,7 @@ pub mod learn;
 pub mod lessons;
 pub mod library;
 mod lut;
+mod media;
 pub mod okhsl;
 pub mod overlay;
 pub mod panels;
