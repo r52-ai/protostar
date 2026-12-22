@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 
 use egui::{Color32, PointerButton, Pos2, Rect as ERect, Sense, Stroke, TextureId, Vec2, pos2};
 use protostar_color::Colour;
+mod scopes;
 use protostar_commands::ChangesetView;
 use protostar_engine::{Engine, FrameJob, Proxy, Rect, Request, Stop, Worker};
 use protostar_gpu::{Channels, GpuExecutor, GpuImage, Look, ViewPass, ViewerImage, Viewport};
@@ -184,7 +185,7 @@ pub struct Asks {
     pub commands: Vec<Json>,
     /// A `frame.sample` query for the probe.
     pub sample: Option<Json>,
-    pub screen_key: Option<Id>,
+    pub sample_for: Option<Id>,
     /// What the ruler, the play controls and the overlays ask.
     pub panel: Vec<Ask>,
 }
@@ -281,6 +282,7 @@ pub struct ViewerPanel {
     pub files: Thumbs,
     pub error: Option<String>,
     targets: [Option<Target>; 2],
+    scopes: scopes::Panel,
     lut: crate::lut::Preview,
     passes: HashMap<(String, String, String), ViewPass>,
     colours: HashMap<String, Arc<Colour>>,
@@ -366,6 +368,7 @@ impl ViewerPanel {
             thumbs: Thumbs::new(move || pictured.request_repaint()),
             error: None,
             targets: [None, None],
+            scopes: scopes::Panel::default(),
             lut: crate::lut::Preview::default(),
             passes: HashMap::new(),
             colours: HashMap::new(),
@@ -394,6 +397,7 @@ impl ViewerPanel {
 
     /// The session was replaced: start again from its comp.
     pub fn reset(&mut self) {
+        self.scopes.clear();
         self.refresh = true;
         self.current = None;
         self.submitted = None;
@@ -587,10 +591,14 @@ impl ViewerPanel {
         }
     }
 
-    pub(crate) fn sample_screen(&mut self, node: Id, comp: &Comp) {
+    pub(crate) fn sample_source(&mut self, node: Id, comp: &Comp, registry: &Registry) {
         self.stop_peek();
-        let back = std::mem::replace(&mut self.layer, "rgba".into());
-        self.peek = Some(Peek { node, part: "in".into(), slot: self.slot(comp), layer: "rgba".into(), back });
+        let layer = peek::parts(comp, registry, node)
+            .into_iter()
+            .find(|p| p.id == "in")
+            .map_or_else(|| "rgba".into(), |p| p.layer);
+        let back = std::mem::replace(&mut self.layer, layer.clone());
+        self.peek = Some(Peek { node, part: "in".into(), slot: self.slot(comp), layer, back });
         self.picking_screen = Some(node);
     }
 
@@ -719,6 +727,21 @@ impl ViewerPanel {
         let bottom = egui::Panel::bottom("viewer bar").frame(bar).show_separator_line(false);
         bottom.show(ui, |ui| self.transport(ui, scene, &mut asks));
         let mut rect = ui.available_rect_before_wrap();
+        let scope_rect = if self.scopes.open {
+            let mut area = rect;
+            if rect.width() >= 655. || rect.height() < 415. {
+                let w = (rect.width() * 0.36).clamp(285., 540.).min(rect.width() * 0.56);
+                area.min.x = area.max.x - w;
+                rect.max.x = area.min.x - 2.;
+            } else {
+                area.min.y = area.max.y - (rect.height() * 0.46).min(320.);
+                rect.max.y = area.min.y - 2.;
+            }
+            Some(area)
+        } else {
+            self.scopes.clear();
+            None
+        };
         // A selected Roto's tools have a strip of their own.
         let roto =
             scene.selection.last().and_then(|id| scene.comp.node(*id)).is_some_and(|n| n.ty.is("protostar.roto"));
@@ -733,6 +756,13 @@ impl ViewerPanel {
         self.image(ui, rect, scene, &mut asks);
         self.roto_strip(ui, scene, &mut asks);
         self.preparation_bar(ui, rect, ready, &mut asks);
+        if let Some(area) = scope_rect {
+            ui.painter().rect_filled(area, 0., token::SURFACE_1);
+            let mut panel = ui.new_child(egui::UiBuilder::new().max_rect(area.shrink(8.)).id_salt("scopes panel"));
+            panel.set_clip_rect(area.intersect(ui.clip_rect()));
+            self.scopes.ui(&mut panel);
+            rect = rect.union(area);
+        }
         ui.advance_cursor_after_rect(rect);
         asks
     }
@@ -781,6 +811,10 @@ impl ViewerPanel {
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 self.options(ui, scene, asks);
+                if ui.available_width() > 175. {
+                    ui.toggle_value(&mut self.scopes.open, "Scopes")
+                        .on_hover_text("Waveform, RGB parade, histogram and vectorscope for the visible image.");
+                }
                 self.view_menu(ui, scene, asks);
                 // What is not as usual, so a picture that looks odd says why.
                 let mut odd = Vec::new();
@@ -824,6 +858,7 @@ impl ViewerPanel {
             egui::containers::menu::MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
         egui::containers::menu::MenuButton::from_button(button).config(keep).ui(ui, |ui| {
             ui.set_min_width(290.0);
+            ui.checkbox(&mut self.scopes.open, "Show scopes");
             let mut layers = self.layers.clone();
             if !layers.contains(&self.layer) {
                 layers.insert(0, self.layer.clone());
@@ -1130,7 +1165,11 @@ impl ViewerPanel {
                 painter.text(
                     rect.center_top() + egui::vec2(0.0, 10.0),
                     egui::Align2::CENTER_TOP,
-                    "Pick the screen on the source · Esc to cancel",
+                    if scene.comp.node(id).is_some_and(|n| n.ty.is("protostar.hue-correct")) {
+                        "Pick the hue on the source · Esc to cancel"
+                    } else {
+                        "Pick the screen on the source · Esc to cancel"
+                    },
                     egui::FontId::proportional(14.0),
                     token::ACCENT,
                 );
@@ -1146,8 +1185,8 @@ impl ViewerPanel {
                         && let Some(src) = crate::images::connected(scene.comp, id, "in")
                     {
                         asks.sample = Some(json!({"cmd":"frame.sample","node":src.port.0,"port":src.port.1,
-                            "frame":scene.frame,"layers":["rgba"],"points":[[x,y]]}));
-                        asks.screen_key = Some(id);
+                            "frame":scene.frame,"layers":[self.layer],"points":[[x,y]]}));
+                        asks.sample_for = Some(id);
                         self.stop_peek();
                     }
                 }
@@ -1277,7 +1316,36 @@ impl ViewerPanel {
                     continue;
                 }
                 drew[side] = true;
+                if side == 0 && self.scopes.open {
+                    let weights = if self.scopes.display {
+                        scopes::REC709
+                    } else {
+                        let luma = Look { channels: Channels::Luma(scopes::REC709), ..look };
+                        match Self::with_luma(luma, &colour, &img.info.colour_space).channels {
+                            Channels::Luma(w) if w.iter().all(|v| v.is_finite() && *v < 1.) => w,
+                            _ => scopes::REC709,
+                        }
+                    };
+                    let display = self.scopes.display;
+                    let signal = scopes::Signal {
+                        viewport: dvp,
+                        display: display.then_some((pass.serial(), look)),
+                        layer: layer.clone(),
+                        space: img.info.colour_space.clone(),
+                        weights,
+                        lut: display && scene.comp.settings.colour.display_lut.is_some() && !self.lut.bypass,
+                        side_a: wipe.on,
+                        source: f.key.a.clone(),
+                        generation: f.key.comp.0,
+                    };
+                    self.scopes.update(&ctx, &self.exec, f, signal, |sampler| {
+                        sampler.start(&self.exec, img, &layer, &dvp, &t.image, display)
+                    });
+                }
             }
+        }
+        if !drew[0] && self.scopes.open {
+            self.scopes.clear();
         }
         self.current = current;
         if drew[0]

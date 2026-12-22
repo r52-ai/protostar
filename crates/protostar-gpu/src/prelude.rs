@@ -93,7 +93,11 @@ impl ParamsLayout {
                     ParamType::Vec2 => Kind::Vec2,
                     ParamType::Vec3 => Kind::Vec3,
                     ParamType::Vec4 | ParamType::Colour => Kind::Vec4,
-                    ParamType::String | ParamType::Path | ParamType::Shapes => return None,
+                    ParamType::String
+                    | ParamType::Path
+                    | ParamType::Shapes
+                    | ParamType::Curve
+                    | ParamType::HueCurve => return None,
                 };
                 Some(Field { name: name.clone(), ident: ident(name), kind, offset: 0 })
             })

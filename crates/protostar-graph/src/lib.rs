@@ -9,6 +9,7 @@
 //! in the app; it calls the edits here.
 
 pub mod comp;
+pub mod curve;
 pub mod edit;
 pub mod error;
 pub mod expr;

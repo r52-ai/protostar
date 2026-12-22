@@ -23,6 +23,8 @@ pub mod corner_pin;
 pub mod crop;
 #[path = "../../../nodes/cryptomatte/reference.rs"]
 pub mod cryptomatte;
+#[path = "../../../nodes/curves/reference.rs"]
+pub mod curves;
 #[path = "../../../nodes/defocus/reference.rs"]
 pub mod defocus;
 #[path = "../../../nodes/despill/reference.rs"]
@@ -41,6 +43,8 @@ pub mod glow;
 pub mod grade;
 #[path = "../../../nodes/grain/reference.rs"]
 pub mod grain;
+#[path = "../../../nodes/hue-correct/reference.rs"]
+pub mod hue_correct;
 #[path = "../../../nodes/invert-alpha/reference.rs"]
 pub mod invert_alpha;
 #[path = "../../../nodes/keyer/reference.rs"]
@@ -152,6 +156,12 @@ pub const BUILTINS: &[Builtin] = &[
         op: || Arc::new(cryptomatte::Cryptomatte),
     },
     Builtin {
+        folder: "curves",
+        manifest: include_str!("../../../nodes/curves/node.toml"),
+        lesson: include_str!("../../../nodes/curves/lesson.md"),
+        op: || Arc::new(curves::Curves),
+    },
+    Builtin {
         folder: "defocus",
         manifest: include_str!("../../../nodes/defocus/node.toml"),
         lesson: include_str!("../../../nodes/defocus/lesson.md"),
@@ -204,6 +214,12 @@ pub const BUILTINS: &[Builtin] = &[
         manifest: include_str!("../../../nodes/grain/node.toml"),
         lesson: include_str!("../../../nodes/grain/lesson.md"),
         op: || Arc::new(grain::Grain),
+    },
+    Builtin {
+        folder: "hue-correct",
+        manifest: include_str!("../../../nodes/hue-correct/node.toml"),
+        lesson: include_str!("../../../nodes/hue-correct/lesson.md"),
+        op: || Arc::new(hue_correct::HueCorrect),
     },
     Builtin {
         folder: "invert-alpha",

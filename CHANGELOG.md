@@ -2,6 +2,74 @@
 
 ## Unreleased · M2 colour tools
 
+**21 December 2026 · Colour tools approved in user testing.** The Windows
+release build passed 449 standard tests, three opt-in shot tests and one
+playback stress test. Strict Clippy and formatting checks passed.
+Small-shot media qualification remains open.
+
+### HueCorrect and Viewer scopes
+
+- **Selective colour.** Add HueCorrect after Curves. Independent saturation,
+  hue shift and luminance curves use the input hue and wrap across red.
+  Rotation and saturation preserve working-space luminance. Exposure is in
+  stops. Near-neutral pixels are protected, alpha is preserved and RGB is
+  unclipped. Use the layer, mask and animated Mix controls to isolate the look.
+- **Source sampling.** Pick a hue on the upstream layer before the display
+  transform. Picking previews a handle without changing the grade. The
+  first edit on a neutral curve brackets the pick at ±30° when possible.
+  Precise degree and value fields, point dragging, reset and undo use the
+  same parameter commands as scripts. A neutral sample prompts another pick.
+- **Scopes.** Open the Viewer’s Scopes panel for waveform, RGB parade,
+  logarithmic histogram and vectorscope. Choose a single plot or all four.
+  Working reads the image layer. Display follows the active view, exposure,
+  channels, LUT and gamma. Compare HDR excursions and displayed endpoints
+  using the percentages below the plots.
+- **Playback.** The optional asynchronous sampler reads up to 384 × 216
+  visible positions at up to 10 Hz. It excludes the letterbox and overlays,
+  measures A in a wipe and shows the sampled frame. Zoom and proxy affect
+  the sample. A sampled trace may omit very small highlights.
+- **Verification.** Tested hue wrapping, neutral protection, HDR, partial
+  transparency, masks, precise edits, undo, Keyer sampling, GPU agreement,
+  colour bars, LUT bypass and scope refresh. A graded test shot
+  rendered 120 distinct H.264 frames at 1920 × 1080 and 24 fps. The GPU
+  harness played a complete loop with scopes open and 120 resize steps.
+- [Colour workflow and scope guide](docs/m2-colour.md) ·
+  [HueCorrect lesson](nodes/hue-correct/lesson.md)
+
+### Curves
+
+- **Where to start.** Add **Curves** from Colour or search for it in the
+  graph. View the result and select the node. In **RGB**, press **Add** and
+  set **Input** to 0.5 and **Output** to 0.65 to lift the midtones. The
+  [built-in lesson](nodes/curves/lesson.md) explains the scales, endpoint
+  choices and how to grade a cutout.
+- **Processing order.** The master RGB curve runs first, followed by
+  independent red, green and blue curves on the selected layer. The graph
+  stores the correction in working space. Both the Viewer and a Write
+  with **Bake LUT** apply the display look after it. Alpha stays unchanged.
+  Use a mask to limit the effect and animate Mix to fade the grade.
+- **Editor.** Click to insert or select, drag to move and use Input and
+  Output for precision. Endpoint drags keep the input fixed. Use the arrows
+  to step through points. Remove deletes a point and Reset restores the
+  active curve. A dot marks each edited channel. The plot fits above the
+  point controls in Flow and stacks above the settings in narrow panels.
+  **0–1**, **HDR** and **Fit points** change the plot scale only.
+- **Rendering.** Smooth uses shape-preserving cubic interpolation. Linear
+  joins points with straight segments. Outside the edited range, keep the
+  endpoint difference, extend its slope or hold its output. An unchanged
+  diagonal preserves negative values and HDR highlights in every mode.
+  The CPU, GPU and editor share the same point and tangent data.
+- **Storage and automation.** `protostar.curves@1` accepts 2–64 static
+  `[input, output]` pairs per curve. Inputs must increase and remain
+  distinct at render precision. Invalid point lists leave the existing
+  correction intact. [See the command example](docs/m2-colour.md#script-a-correction).
+  Open comps containing Curves with a build that includes this node.
+- **Verification.** Tests cover masked and partial corrections, alpha,
+  negative and HDR samples, smooth transitions, CPU/GPU agreement, live
+  Viewer updates, one undo step per drag, precise entry, undo/redo and
+  reopening a saved comp. A negative display cube checks the processing
+  order with animated Mix.
+
 ### Native display LUTs
 
 - **Comp and Viewer.** Load a display-ready `.cube` from the view menu or

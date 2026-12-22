@@ -12,6 +12,8 @@ pub mod kernel;
 mod memory;
 pub mod prelude;
 mod reserved;
+mod scopes;
+pub use scopes::{ScopeGrid, ScopeRead, ScopeSampler};
 mod viewer;
 
 pub use exec::{DEFAULT_GPU_CACHE, Gpu, GpuExecutor, GpuImage};

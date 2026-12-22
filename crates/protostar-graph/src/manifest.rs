@@ -33,10 +33,14 @@ pub enum ParamType {
     /// Roto's shapes: a list of closed Bezier shapes (ADR 0023,
     /// [`crate::shape`]).
     Shapes,
+    /// Ordered [input, output] pairs for a transfer function.
+    Curve,
+    /// Periodic transfer indexed by hue in degrees.
+    HueCurve,
 }
 
 impl ParamType {
-    const ALL: [ParamType; 11] = [
+    const ALL: [ParamType; 13] = [
         ParamType::Float,
         ParamType::Int,
         ParamType::Bool,
@@ -48,6 +52,8 @@ impl ParamType {
         ParamType::String,
         ParamType::Path,
         ParamType::Shapes,
+        ParamType::Curve,
+        ParamType::HueCurve,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -63,6 +69,8 @@ impl ParamType {
             ParamType::String => "string",
             ParamType::Path => "path",
             ParamType::Shapes => "shapes",
+            ParamType::Curve => "curve",
+            ParamType::HueCurve => "huecurve",
         }
     }
 
@@ -74,7 +82,13 @@ impl ParamType {
             ParamType::Vec2 => Some(2),
             ParamType::Vec3 => Some(3),
             ParamType::Vec4 | ParamType::Colour => Some(4),
-            ParamType::Bool | ParamType::Enum | ParamType::String | ParamType::Path | ParamType::Shapes => None,
+            ParamType::Bool
+            | ParamType::Enum
+            | ParamType::String
+            | ParamType::Path
+            | ParamType::Shapes
+            | ParamType::Curve
+            | ParamType::HueCurve => None,
         }
     }
 
@@ -227,6 +241,21 @@ impl ParamSpec {
             }
             ParamType::String | ParamType::Path => v.as_str().map(|_| v.clone()).ok_or_else(wrong),
             ParamType::Shapes => crate::shape::check(v).map_err(invalid),
+            ParamType::HueCurve => {
+                let points = crate::curve::points(v).map_err(invalid)?;
+                for &[x, y] in &points {
+                    if !(0.0..360.0).contains(&(x as f32)) || x < 0.0 {
+                        return Err(invalid("hue inputs must be at least 0 and less than 360 degrees".into()));
+                    }
+                    number(y)?;
+                }
+                // Ensure the seam also has a nonzero interval at shader precision.
+                if (points[0][0] as f32 + 360.) - (points.last().unwrap()[0] as f32) < crate::curve::MIN_STEP as f32 {
+                    return Err(invalid("the first and last hues must be distinct".into()));
+                }
+                Ok(crate::curve::value(&points))
+            }
+            ParamType::Curve => crate::curve::points(v).map(|p| crate::curve::value(&p)).map_err(invalid),
             ParamType::Vec2 | ParamType::Vec3 | ParamType::Vec4 | ParamType::Colour => {
                 let n = self.ty.components().unwrap_or(0);
                 match v {
@@ -317,6 +346,8 @@ impl ParamSpec {
             ParamType::String => "text".into(),
             ParamType::Path => "a path".into(),
             ParamType::Shapes => "a list of shapes".into(),
+            ParamType::Curve => "ordered [input, output] pairs".into(),
+            ParamType::HueCurve => "ordered [hue in degrees, adjustment] pairs".into(),
             t => format!("{} numbers", t.components().unwrap_or(0)),
         }
     }
@@ -678,6 +709,9 @@ fn parse_param(name: &str, mut p: Table) -> Result<ParamSpec, String> {
         Some(Toml::Boolean(b)) => b,
         Some(_) => return Err(format!("{} is true or false", at("animatable"))),
     };
+    if matches!(ty, ParamType::Curve | ParamType::HueCurve) && spec.animatable {
+        return Err(format!("params.{name} is a curve and needs animatable = false"));
+    }
     no_more(&p, &format!("[params.{name}]"))?;
 
     if let (Some(lo), Some(hi)) = (spec.min, spec.max)

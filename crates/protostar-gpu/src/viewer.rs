@@ -56,7 +56,7 @@ impl Viewport {
     }
 
     /// The image point at screen pixel (0, 0)'s top-left corner.
-    fn origin(&self) -> [f32; 2] {
+    pub(crate) fn origin(&self) -> [f32; 2] {
         let s = 1.0 / self.zoom;
         [self.centre[0] - self.width as f32 * s / 2.0, self.centre[1] - self.height as f32 * s / 2.0]
     }
@@ -135,9 +135,18 @@ impl Channels {
 /// A display and view made into the viewer pass's pipeline, once per
 /// transform.
 pub struct ViewPass {
+    serial: u64,
     pipeline: wgpu::ComputePipeline,
     layout: wgpu::BindGroupLayout,
     ocio: Option<wgpu::BindGroup>,
+}
+
+impl ViewPass {
+    /// A new pipeline (including an explicitly reloaded LUT) starts a new display sample.
+    #[must_use]
+    pub fn serial(&self) -> u64 {
+        self.serial
+    }
 }
 
 impl std::fmt::Debug for ViewPass {
@@ -151,7 +160,7 @@ pub struct ViewerImage {
     pub width: u32,
     pub height: u32,
     pub texture: wgpu::Texture,
-    view: wgpu::TextureView,
+    pub(crate) view: wgpu::TextureView,
 }
 
 impl std::fmt::Debug for ViewerImage {
@@ -184,6 +193,9 @@ struct View {
 @group(0) @binding(2) var img: texture_2d_array<f32>;
 @group(0) @binding(3) var out_img: texture_storage_2d<rgba8unorm, write>;
 
+";
+
+pub(crate) const TILE_LOOKUP: &str = "
 // The array layer holding pixel p, or -1 (as the kernel prelude's).
 fn tile_layer(p: vec2<i32>) -> i32 {
     if (p.x < tables[4] || p.y < tables[5] || p.x >= tables[6] || p.y >= tables[7]) {
@@ -196,6 +208,8 @@ fn tile_layer(p: vec2<i32>) -> i32 {
     return tables[9 + t.y * tables[2] + t.x];
 }
 
+";
+const DRAW: &str = "
 @compute @workgroup_size(8, 8, 1)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (gid.x >= v.width || gid.y >= v.height) {
@@ -252,7 +266,7 @@ impl GpuExecutor {
     /// When the transform has no WGSL or the pass doesn't compile.
     pub fn view_pass(&self, transform: &Transform) -> Result<ViewPass> {
         let d = &self.gpu().device;
-        let mut text = String::from(SHADER);
+        let mut text = [SHADER, TILE_LOOKUP, DRAW].concat();
         let mut ocio = None;
         let mut ocio_layout = None;
         if transform.is_no_op() {
@@ -305,7 +319,8 @@ impl GpuExecutor {
         if let Some(e) = pollster::block_on(scope.pop()) {
             return Err(EngineError::new(format!("the viewer pass didn't compile: {e}")));
         }
-        Ok(ViewPass { pipeline, layout, ocio })
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        Ok(ViewPass { serial: NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed), pipeline, layout, ocio })
     }
 
     /// A viewer image of `width` × `height` to draw into.

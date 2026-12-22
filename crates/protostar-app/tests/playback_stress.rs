@@ -4,6 +4,7 @@ mod common;
 
 use common::{settle, shoot, started, steps};
 use egui::{Key, Modifiers, vec2};
+use egui_kittest::kittest::Queryable;
 use protostar_app::Options;
 use std::time::{Duration, Instant};
 
@@ -22,6 +23,13 @@ fn play_and_resize() {
     steps(&mut h, 3);
     settle(&mut h);
     assert!(h.state().viewer.error.is_none(), "{:?}", h.state().viewer.error);
+    let scopes = std::env::var_os("PROTOSTAR_PLAY_SCOPES").is_some();
+    if scopes {
+        h.get_by_label("Scopes").click();
+        steps(&mut h, 4);
+        settle(&mut h);
+        h.get_by_label("Scope layout");
+    }
     let mut last = h.state().viewer.shown_frame().unwrap() as i64;
     let preparing = Instant::now();
     let start = if adaptive {
@@ -80,4 +88,16 @@ fn play_and_resize() {
     settle(&mut h);
     assert!(h.state().viewer.error.is_none());
     assert_eq!(h.state().viewer.shown_frame(), Some(h.state().frame));
+    if scopes {
+        h.set_size(vec2(1600., 900.));
+        settle(&mut h);
+        let at = format!(" · f{}", h.state().frame);
+        let now = Instant::now();
+        while h.query_by_label_contains(&at).is_none() {
+            assert!(now.elapsed() < Duration::from_secs(5), "could not refresh the scopes at {at}");
+            h.step();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        h.get_by_label_contains("Above 1");
+    }
 }

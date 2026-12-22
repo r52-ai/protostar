@@ -1,0 +1,74 @@
+[node]
+id = "protostar.curves"
+version = 1
+category = "colour"
+label = "Curves"
+summary = "{interpolation}"
+quick = ["interpolation"]
+aka = ["Curves", "RGB Curves", "ColorCorrect curves", "Colour curves", "Tone curve"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.master]
+type = "curve"
+default = [[0.0, 0.0], [1.0, 1.0]]
+animatable = false
+label = "Master RGB"
+term = "curve"
+tip = "Remap all three colour channels first. Each point pairs an input value with its output."
+
+[params.red]
+type = "curve"
+default = [[0.0, 0.0], [1.0, 1.0]]
+animatable = false
+label = "Red"
+term = "curve"
+tip = "Adjust red after the master curve. Each point pairs an input value with its output."
+
+[params.green]
+type = "curve"
+default = [[0.0, 0.0], [1.0, 1.0]]
+animatable = false
+label = "Green"
+term = "curve"
+tip = "Adjust green after the master curve. Each point pairs an input value with its output."
+
+[params.blue]
+type = "curve"
+default = [[0.0, 0.0], [1.0, 1.0]]
+animatable = false
+label = "Blue"
+term = "curve"
+tip = "Adjust blue after the master curve. Each point pairs an input value with its output."
+
+[params.interpolation]
+type = "enum"
+options = ["smooth", "linear"]
+option_labels = ["Smooth", "Linear"]
+default = "smooth"
+animatable = false
+label = "Interpolation"
+term = "between points"
+tip = "Smooth joins points without overshoot. Linear draws straight segments."
+
+[params.outside]
+type = "enum"
+options = ["offset", "extend", "hold"]
+option_labels = ["Keep offset", "Extend slope", "Hold ends"]
+default = "offset"
+animatable = false
+label = "Outside"
+term = "extrapolation"
+tip = "Beyond edited endpoints, keep the nearest offset, continue the end slope or hold the end value. Unchanged channels always pass through."
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

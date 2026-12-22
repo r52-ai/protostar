@@ -33,6 +33,35 @@ pub struct Part {
 #[must_use]
 pub fn parts(comp: &Comp, registry: &Registry, id: Id) -> Vec<Part> {
     let Some(n) = comp.node(id) else { return Vec::new() };
+    if n.ty.is("protostar.hue-correct") {
+        let layer = n
+            .params
+            .get("layer")
+            .and_then(|p| p.at(0.))
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .unwrap_or_else(|| "rgba".into());
+        let Some(src) = connected(comp, id, "in") else {
+            return Vec::new();
+        };
+        return vec![
+            Part {
+                id: "in".into(),
+                label: "Source".into(),
+                role: "Before HueCorrect".into(),
+                from: Some(src.port),
+                name: src.name,
+                layer: layer.clone(),
+            },
+            Part {
+                id: RESULT.into(),
+                label: "Result".into(),
+                role: "After HueCorrect".into(),
+                from: Some((id, "out".into())),
+                name: n.name.clone(),
+                layer,
+            },
+        ];
+    }
     if n.ty.is("protostar.keyer") {
         let mut parts = Vec::new();
         for (input, label) in [("in", "Source"), ("clean_plate", "Clean")] {

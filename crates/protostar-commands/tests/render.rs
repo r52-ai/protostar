@@ -97,6 +97,42 @@ fn close(got: &Json, want: [f64; 4]) {
 }
 
 #[test]
+fn curves_preserve_point_order_through_undo_and_reopen() {
+    let dir = temp_dir("curves");
+    let (mut s, read, _) = comp(&dir);
+    let node = ok(
+        &mut s,
+        json!({"cmd":"node.add","type":"protostar.curves@1","inputs":{"in":{"node":read}},
+        "params":{"master":[[0,0],[0.5,0.75],[1,1]],"interpolation":"linear"}}),
+    )["id"]
+        .clone();
+    let sample = |s: &mut Session| {
+        ok(s,json!({"cmd":"frame.sample","node":node,"frame":2,"points":[[32,24]]}))
+        ["layers"]["rgba"]["points"][0]["value"].clone()
+    };
+    let red = |points: Json| json!({"cmd":"param.set","node":node,"param":"red","value":points});
+    let original = [0.75, 0.75, 0.375, 1.0];
+    close(&sample(&mut s), original);
+    // The master maps 0.5 to 0.75 first. Applying red first would give 0.45.
+    ok(&mut s, red(json!([[0, 0], [0.5, 0.3], [0.75, 0.4], [1, 1]])));
+    let corrected = [0.4, 0.75, 0.375, 1.0];
+    close(&sample(&mut s), corrected);
+    for bad in [json!([[0, 0], [0, 1]]), json!([[1, 1], [0, 0]]), json!([[0, 1], [2]]), json!([[0, 0]])] {
+        fails(&mut s, red(bad), "invalid_value");
+    }
+    ok(&mut s, json!({"cmd":"undo"}));
+    close(&sample(&mut s), original);
+    ok(&mut s, json!({"cmd":"redo"}));
+    close(&sample(&mut s), corrected);
+    let saved = dir.join("curves.comp");
+    ok(&mut s, json!({"cmd":"session.save_as","path":saved}));
+    drop(s);
+    let (mut reopened, _) = Session::open(protostar_nodes::standard().0, &saved).unwrap();
+    reopened.set_device(Device::Cpu);
+    close(&sample(&mut reopened), corrected);
+}
+
+#[test]
 fn sample_reads_points_and_a_box() {
     let dir = temp_dir("sample");
     let (mut s, _, grade) = comp(&dir);

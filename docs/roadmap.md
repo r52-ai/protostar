@@ -14,4 +14,6 @@ The order below guides development. M6 and M7 remain proposals.
 | 6 | Project3D, textured cards, geometry and projection rendering | Proposed M6 |
 | 7 | DeepRead, DeepMerge, DeepHoldout, DeepToImage | Proposed M7 |
 
-The first M2 work is available in source. [Try native display LUTs](display-lut.md). Curves, HueCorrect and scopes are planned. The small-shot release also needs changed-media detection, undoable relinking and preview refresh checks.
+**M2 colour tools passed user testing on 21 December 2026.** The source preview includes [native display LUTs](display-lut.md), [Curves, HueCorrect and Viewer scopes](m2-colour.md).
+
+Next for small shots, detect changed media, make relinking undoable, refresh stale proxies and previews, and compare cached output against a fresh full-resolution render.

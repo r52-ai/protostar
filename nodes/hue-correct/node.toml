@@ -1,0 +1,51 @@
+[node]
+id = "protostar.hue-correct"
+version = 1
+category = "colour"
+label = "HueCorrect"
+summary = "{mix}"
+aka = ["HueCorrect", "Hue Correct", "Hue vs Sat", "Hue vs Hue", "Hue vs Luma", "Selective colour"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.saturation]
+type = "huecurve"
+default = [[0, 1.0], [60, 1.0], [120, 1.0], [180, 1.0], [240, 1.0], [300, 1.0]]
+label = "Saturation"
+min = 0
+max = 2
+animatable = false
+tip = "Scale colour around its original luminance. Zero removes colour, 1 keeps it."
+term = "hue curve"
+
+[params.hue]
+type = "huecurve"
+default = [[0, 0.0], [60, 0.0], [120, 0.0], [180, 0.0], [240, 0.0], [300, 0.0]]
+label = "Hue shift"
+min = -180
+max = 180
+animatable = false
+tip = "Rotate this input hue in degrees. Positive moves red toward yellow."
+term = "hue curve"
+
+[params.luminance]
+type = "huecurve"
+default = [[0, 0.0], [60, 0.0], [120, 0.0], [180, 0.0], [240, 0.0], [300, 0.0]]
+label = "Luminance"
+min = -3
+max = 3
+animatable = false
+tip = "Adjust this hue in stops. One stop doubles the linear light."
+term = "hue curve"
+
+[shared]
+scope = true
+
+[kernel]
+roi = "same"
+precision = "half"

@@ -72,8 +72,8 @@ pub enum Ask {
     InvertAlpha { from: Source, into: Option<(Id, String)> },
     /// Show a node in the viewer.
     View(Id),
-    /// Inspect the original plate and set the key colour with the next click.
-    SampleScreen(Id),
+    /// Pick an upstream colour for Keyer or HueCorrect.
+    SampleSource(Id),
     /// Measure alpha over the node's actual format once.
     MeasureCoverage(Id),
     /// The same, at one of its image layers.

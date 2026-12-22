@@ -916,9 +916,9 @@ impl App {
                         self.props.coverage = Some((id, self.session.rev(), self.frame, bins));
                     }
                 }
-                Ask::SampleScreen(id) => {
+                Ask::SampleSource(id) => {
                     self.turn_wipe_off();
-                    self.viewer.sample_screen(id, self.session.comp());
+                    self.viewer.sample_source(id, self.session.comp(), self.session.registry());
                 }
                 Ask::View(id) => {
                     self.viewer.stop_peek();
@@ -2260,12 +2260,23 @@ impl App {
         let mut out = asks.panel;
         if let Some(q) = asks.sample {
             let reply = self.session.handle(q.clone(), "ui");
-            if let Some(id) = asks.screen_key {
-                if let Some(rgb) =
-                    reply["result"]["layers"]["rgba"]["points"][0]["value"].as_array().filter(|v| v.len() >= 3)
-                {
-                    out.push(Ask::send(json!({"cmd":"param.set","node":id,"param":"screen_colour","frame":q["frame"],
-                        "value":[rgb[0],rgb[1],rgb[2],1.0]})));
+            if let Some(id) = asks.sample_for {
+                let layer = q["layers"][0].as_str().unwrap_or("rgba");
+                let sample = &reply["result"]["layers"][layer];
+                let values = sample["points"][0]["value"].as_array();
+                let component = |name: &str| {
+                    let i = sample["channels"].as_array()?.iter().position(|v| v == name)?;
+                    values?.get(i)?.as_f64()
+                };
+                if let (Some(r), Some(g), Some(b)) = (component("r"), component("g"), component("b")) {
+                    if self.session.comp().node(id).is_some_and(|n| n.ty.is("protostar.hue-correct")) {
+                        crate::hue_panel::picked(ui.ctx(), id, [r as f32, g as f32, b as f32]);
+                    } else {
+                        out.push(Ask::send(
+                            json!({"cmd":"param.set","node":id,"param":"screen_colour","frame":q["frame"],
+                            "value":[r,g,b,1.0]}),
+                        ));
+                    }
                 } else {
                     self.toasts.push(Toast {
                         text: "Could not sample the source plate.".into(),

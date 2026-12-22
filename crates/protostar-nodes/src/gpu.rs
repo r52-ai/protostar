@@ -21,6 +21,8 @@ use crate::{
 #[must_use]
 pub fn kernel(folder: &str) -> Option<Arc<dyn Kernel>> {
     Some(match folder {
+        "curves" => Arc::new(Curves),
+        "hue-correct" => Arc::new(HueCorrect),
         "grade" => Arc::new(Grade),
         "multiply" => Arc::new(Multiply),
         "saturation" => Arc::new(Saturation),
@@ -77,6 +79,59 @@ pub fn register(exec: &mut GpuExecutor) {
             let m = registry.register_toml(b.manifest).unwrap_or_else(|e| panic!("nodes/{}: {e}", b.folder));
             exec.register(&m, k);
         }
+    }
+}
+
+struct HueCorrect;
+impl Kernel for HueCorrect {
+    fn reads(&self) -> &[&str] {
+        &["in"]
+    }
+    fn source(&self, _: &Ctx<'_>, _: &[Option<&ImageInfo>]) -> Result<Source> {
+        Ok(Source::new(include_str!("../../../nodes/hue-correct/kernel.wgsl")))
+    }
+    fn jobs(&self, ctx: &Ctx<'_>, _: &ImageInfo, _: &[Option<&ImageInfo>]) -> Result<Vec<Job>> {
+        let grade = crate::hue_correct::Grade::new(ctx)?;
+        let mut jobs = shared_jobs(ctx)?;
+        for job in &mut jobs {
+            let [r, g, b] = grade.weights;
+            job.extra.push([r, g, b, 0.]);
+            for shape in &grade.shapes {
+                job.extra.push([job.data.len() as f32, shape.len() as f32, 0., 0.]);
+                job.data.extend(shape.iter().map(|&[x, y]| [x, y, 0., 0.]));
+            }
+        }
+        Ok(jobs)
+    }
+}
+
+struct Curves;
+
+impl Kernel for Curves {
+    fn reads(&self) -> &[&str] {
+        &["in"]
+    }
+
+    fn source(&self, _: &Ctx<'_>, _: &[Option<&ImageInfo>]) -> Result<Source> {
+        Ok(Source::new(include_str!("../../../nodes/curves/kernel.wgsl")))
+    }
+
+    fn jobs(&self, ctx: &Ctx<'_>, _: &ImageInfo, _: &[Option<&ImageInfo>]) -> Result<Vec<Job>> {
+        let curves = crate::curves::transfers(ctx)?;
+        let smooth = if ctx.str("interpolation")? == "smooth" { 1. } else { 0. };
+        let tail = match ctx.str("outside")? {
+            "hold" => 2.,
+            "extend" => 1.,
+            _ => 0.,
+        };
+        let mut jobs = shared_jobs(ctx)?;
+        for job in &mut jobs {
+            for c in &curves {
+                job.extra.push([job.data.len() as f32, c.knots.len() as f32, smooth, tail]);
+                job.data.extend_from_slice(&c.knots);
+            }
+        }
+        Ok(jobs)
     }
 }
 

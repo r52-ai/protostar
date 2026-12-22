@@ -1,0 +1,48 @@
+# Hand-checked transfer functions. The GPU suite replays these on larger tiles.
+[[case]]
+name = "identity-preserves-hdr-negative-and-fractional-alpha"
+input = "constant:16x16:-0.25,0.18,4.0,0.37"
+expect = "input"
+tolerance = 0.0
+
+[[case]]
+name = "master-before-channels"
+input = "constant:16x16:0.25,0.5,0.75,0.37"
+params = { master = [[0,0],[1,2]], red = [[0,0.1],[1,0.6]], green = [[0,0],[1,0.25]], blue = [[0,0],[2,3]] }
+samples = [{at = [0,0], value = [0.35,0.25,2.25,0.37]}]
+
+[[case]]
+name = "smooth-turn"
+input = "constant:16x16:0.25,0.5,0.75,0.0"
+params = { master = [[0,0],[0.5,1],[1,0]] }
+samples = [{at = [1,1], value = [0.625,1.0,0.625,0.0]}]
+
+[[case]]
+name = "piecewise-linear-mix"
+input = "constant:16x16:0.25,0.5,0.75,1.0"
+params = { master = [[0,0],[0.5,1],[1,0]], interpolation = "linear", mix = 0.5 }
+samples = [{at = [0,0], value = [0.375,0.75,0.625,1.0]}]
+
+[[case]]
+name = "offset-outside"
+input = "constant:16x16:-1.0,0.5,2.0,0.25"
+params = { master = [[0,0.25],[1,0.75]] }
+samples = [{at = [0,0], value = [-0.75,0.5,1.75,0.25]}]
+
+[[case]]
+name = "extend-outside"
+input = "constant:16x16:-1.0,0.5,2.0,0.25"
+params = { master = [[0,0.25],[1,0.75]], outside = "extend" }
+samples = [{at = [0,0], value = [-0.25,0.5,1.25,0.25]}]
+
+[[case]]
+name = "hold-outside-only-edited-red"
+input = "constant:16x16:-1.0,0.5,2.0,0.25"
+params = { red = [[0,0.25],[1,0.75]], outside = "hold" }
+samples = [{at = [0,0], value = [0.25,0.5,2.0,0.25]}]
+
+[[case]]
+name = "ramp-across-tile-boundary"
+input = "ramp:300x48"
+params = { master = [[0,0],[0.18,0.25],[0.8,0.72],[1,1]], green = [[0,0],[0.55,0.82],[1.5,1.6]], mix = 0.0 }
+expect = "input"

@@ -942,6 +942,19 @@ fn control(
                 asks.push(Ask::send(row.set(&Plain::Bool(on), scene.frame)));
             }
         }
+        // Curves and HueCorrect only transform RGB. The generic alpha-only setting would
+        // silently disable the correction. Keep non-default scripted values
+        // editable so an artist can recover an existing comp.
+        ParamType::Enum
+            if row.param == "channels"
+                && value.as_str() == Some("colour")
+                && scene
+                    .comp
+                    .node(row.node)
+                    .is_some_and(|n| n.ty.is("protostar.curves") || n.ty.is("protostar.hue-correct")) =>
+        {
+            ui.label(RichText::new("RGB · alpha unchanged").color(token::MUTED));
+        }
         ParamType::Enum => {
             let now = value.as_str().unwrap_or_default();
             let mut pick = None;
@@ -1048,6 +1061,10 @@ fn control(
                 }
             });
             fields.show_error(ui, &key);
+        }
+        ParamType::Curve | ParamType::HueCurve => {
+            let n = value.as_list().map_or(0, <[Plain]>::len);
+            ui.label(RichText::new(format!("{n} points")).color(token::MUTED));
         }
         ParamType::Shapes => {
             let n = value.as_list().map_or(0, <[Plain]>::len);
@@ -1488,7 +1505,7 @@ impl Properties {
                     )
                     .clicked()
             {
-                asks.push(Ask::SampleScreen(id));
+                asks.push(Ask::SampleSource(id));
             }
             screen_note(ui, scene, id, node);
         }
@@ -1628,6 +1645,18 @@ impl Properties {
             }
         }
         let mut shown: Vec<&Row> = rows.iter().filter(|r| shows(r) && !of_shared(r) && !folds(r)).collect();
+        let hue = node.ty.is("protostar.hue-correct");
+        let curve_rows: Vec<_> = shown
+            .iter()
+            .copied()
+            .filter(|r| {
+                (node.ty.is("protostar.curves") && r.spec.ty == ParamType::Curve)
+                    || (hue && r.spec.ty == ParamType::HueCurve)
+            })
+            .collect();
+        if !curve_rows.is_empty() {
+            shown.retain(|r| !matches!(r.spec.ty, ParamType::Curve | ParamType::HueCurve));
+        }
         let common = |r: &Row| manifest.is_some_and(|m| m.quick.contains(&r.param));
         shown.sort_by_key(|r| (!r.knob, !common(r)));
         let (shared_open, opened) = (&mut self.shared, &mut self.groups);
@@ -1664,10 +1693,36 @@ impl Properties {
             }
         };
         let wide = ui.available_width() >= TWO_COLUMNS;
+        let panel_height = ui.available_height();
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             let down = Layout::top_down(Align::Min);
             if let Some(m) = manifest.filter(|m| find.is_empty() && !m.roles.is_empty()) {
                 inputs(ui, scene, id, m, asks);
+            }
+            if !curve_rows.is_empty() {
+                let editor = |ui: &mut Ui, fields: &mut Fields, asks: &mut Vec<Ask>| {
+                    if hue {
+                        let connected = crate::images::connected(scene.comp, id, "in").is_some();
+                        crate::hue_panel::show(ui, &curve_rows, scene.frame, panel_height, connected, fields, asks);
+                    } else {
+                        crate::rgb_curves::show(ui, &rows, &curve_rows, scene.frame, panel_height, fields, asks);
+                    }
+                };
+                if wide {
+                    ui.columns(2, |c| {
+                        c[0].with_layout(down, |ui| editor(ui, fields, asks));
+                        c[1].with_layout(down, |ui| {
+                            draw(ui, &shown, fields, asks);
+                            if !shared.is_empty() {
+                                group_title(ui, SHARED);
+                                draw(ui, &shared, fields, asks);
+                            }
+                        });
+                    });
+                    return;
+                }
+                editor(ui, fields, asks);
+                ui.separator();
             }
             if wide && !grouped.is_empty() {
                 ui.columns(2, |c| {

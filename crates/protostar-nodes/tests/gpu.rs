@@ -237,6 +237,47 @@ fn one(exec: &GpuExecutor, ty: &str, params: &[(&str, Plain)], mask: bool) -> Op
         .then(|| format!("{ty} {params:?}: off by {e:.2e} at pixel {i} ({bad} pixels): GPU {:?}, CPU {:?}", g[i], c[i]))
 }
 
+#[test]
+fn hue_gpu_matches_reference_and_mask() {
+    let Some(exec) = executor() else { return };
+    let builtin = BUILTINS.iter().find(|n| n.folder == "hue-correct").unwrap();
+    let failures = compare(exec, "hue-correct", &Manifest::parse(builtin.manifest).unwrap());
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    let points = protostar_graph::curve::value;
+    let params = [
+        ("saturation", points(&[[20., 0.1], [100., 0.7], [310., 1.05]])),
+        ("hue", points(&[[30., -12.], [210., 20.]])),
+        ("luminance", points(&[[20., 0.15], [330., -0.1]])),
+        ("mix", float(0.75)),
+    ];
+    if let Some(e) = one(exec, "protostar.hue-correct@1", &params, true) {
+        panic!("{e}");
+    }
+}
+
+#[test]
+fn curves_match_cpu_with_mask_and_hdr_points() {
+    let Some(exec) = executor() else { return };
+    let ty = "protostar.curves@1";
+    let builtin = BUILTINS.iter().find(|n| n.folder == "curves").unwrap();
+    let failures = compare(exec, "curves", &Manifest::parse(builtin.manifest).unwrap());
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    let master =
+        protostar_graph::curve::value(&[[-1., -0.2], [0., 0.05], [0.35, 0.7], [0.7, 0.76], [1., 0.94], [2., 1.4]]);
+    let red = protostar_graph::curve::value(&[[0., 0.], [0.7, 0.6], [1., 1.]]);
+    for interpolation in ["linear", "smooth"] {
+        let params = [
+            ("master", master.clone()),
+            ("red", red.clone()),
+            ("mix", float(0.75)),
+            ("interpolation", Plain::from(interpolation)),
+        ];
+        if let Some(failure) = one(exec, ty, &params, true) {
+            panic!("{failure}");
+        }
+    }
+}
+
 fn float(v: f64) -> Plain {
     Plain::Float(v)
 }
