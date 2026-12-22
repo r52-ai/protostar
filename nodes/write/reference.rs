@@ -234,6 +234,46 @@ impl Op for Write {
     }
 }
 
+/// A display LUT replaces the output view only on an explicitly opted-in Write.
+#[must_use]
+pub fn bakes_lut(node: &Node) -> bool {
+    matches!(node.params.get("bake_lut"), Some(ParamValue::Const(Plain::Bool(true))))
+}
+
+/// Shared by Properties, preflight and the direct writer.
+pub fn check_lut(comp: &Comp, node: &Node, enc: Encoding) -> Result<()> {
+    if !bakes_lut(node) {
+        return Ok(());
+    }
+    let problem = if enc.file_type == FileType::Exr {
+        "Turn off Bake LUT for a linear EXR. Use PNG, JPEG or a movie for a display LUT."
+    } else if youtube(node, enc) {
+        "Choose either Bake LUT or YouTube SDR."
+    } else if comp.settings.colour.display_lut.is_none() {
+        "Choose a display LUT in Comp properties or turn off Bake LUT."
+    } else if matches!(node.params.get("colour_space"), Some(ParamValue::Const(Plain::Str(s))) if !s.is_empty()) {
+        "Clear the output colour space to bake a display LUT."
+    } else {
+        return Ok(());
+    };
+    Err(EngineError::node(&node.name, problem))
+}
+
+/// Resolve the same display-ready transform for the Viewer and Write.
+pub fn display_lut(
+    comp: &Comp,
+    colour: &protostar_color::Colour,
+    from: &str,
+) -> Result<std::sync::Arc<protostar_color::Transform>> {
+    use protostar_graph::comp::LutInterpolation;
+    let settings = &comp.settings.colour;
+    let lut =
+        settings.display_lut.as_ref().ok_or_else(|| EngineError::new("Choose a display LUT in Comp properties."))?;
+    let path = expand(&lut.path, &comp.settings.variables);
+    let input = if lut.input.is_empty() { &settings.working } else { &lut.input };
+    Ok(colour.display_cube(from, input, &path, lut.interpolation == LutInterpolation::Tetrahedral)?)
+}
+
 /// Whether a layer is colour: r, g and b in the first three slots, and
 /// nothing but a beside them.
 fn is_colour(channels: &[String]) -> bool {
@@ -287,6 +327,7 @@ pub fn write_frame_with(
     }
     let p = WriteParams::new(name, &params, req.colour, &req.comp.settings.colour.working)?;
 
+    check_lut(req.comp, node, Encoding { file_type: p.file_type, codec: p.codec })?;
     let seq = Sequence::parse(std::path::Path::new(&p.path));
     let path = seq.path(req.frame.round() as i64);
 
@@ -306,6 +347,7 @@ pub fn write_frame_with(
     };
     let preset = youtube(node, Encoding { file_type: p.file_type, codec: p.codec });
     let transform = match &p.output {
+        _ if bakes_lut(node) => display_lut(req.comp, req.colour, &info.colour_space)?,
         _ if preset => req.colour.view(&info.colour_space, SDR, &req.colour.default_view(SDR))?,
         Output::Space(s) => req.colour.convert(&info.colour_space, s)?,
         Output::Display { display, view } => req.colour.view(&info.colour_space, display, view)?,

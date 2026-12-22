@@ -14,6 +14,7 @@
 //! ```
 
 mod config;
+mod cube;
 mod input;
 mod transform;
 

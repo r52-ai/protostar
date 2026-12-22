@@ -207,4 +207,69 @@ pub fn settings(ui: &mut Ui, s: &Settings, colour: Option<&Arc<Colour>>, asks: &
     if let Some(c) = pick.filter(|c| c != now) {
         asks.push(Ask::send(json!({"cmd": "comp.set_settings", "colour": c})));
     }
+    lut_settings(ui, now, colour, asks);
+}
+
+/// The look is a comp setting, so edits use the same undo and save path
+/// as a working-space change. A blank input follows the working space.
+fn lut_settings(ui: &mut Ui, now: &ColourSettings, colour: Option<&Arc<Colour>>, asks: &mut Vec<Ask>) {
+    use protostar_graph::comp::LutInterpolation::{Linear, Tetrahedral};
+
+    let mut next = now.clone();
+    ui.horizontal(|ui| {
+        theme::label_cell(ui, "Display LUT", 104.0).on_hover_text(
+            "The cube produces display RGB. It replaces the Viewer view. Each Write has its own Bake LUT switch.",
+        );
+        let path = now.display_lut.as_ref().map(|l| l.path.as_str());
+        let file = path.and_then(|p| p.rsplit(['/', '\\']).next()).unwrap_or("Choose .cube…");
+        let width = (ui.available_width() - if path.is_some() { 64.0 } else { 0.0 }).clamp(36.0, controls::SELECT);
+        if ui
+            .add_sized([width, 22.0], egui::Button::new(file).truncate())
+            .on_hover_text(path.unwrap_or("Load a display-ready .cube file"))
+            .clicked()
+        {
+            asks.push(Ask::BrowseLut);
+        }
+        if path.is_some()
+            && ui
+                .small_button("Clear")
+                .on_hover_text("Remove the comp LUT. Writes with Bake LUT enabled will need a new LUT.")
+                .clicked()
+        {
+            next.display_lut = None;
+        }
+    });
+    if let Some(lut) = &mut next.display_lut {
+        ui.horizontal(|ui| {
+            theme::label_cell(ui, "LUT input", 104.0).on_hover_text("The colour space expected by the LUT.");
+            let working = format!("Working · {}", now.working);
+            let shown = if lut.input.is_empty() { working.clone() } else { lut.input.clone() };
+            let w = ui.available_width().min(controls::SELECT);
+            controls::select(ui, "lut input", "LUT input", shown, w, |ui| {
+                if ui.selectable_label(lut.input.is_empty(), working).clicked() {
+                    lut.input.clear();
+                }
+                if let Some(c) = colour {
+                    for space in c.spaces().into_iter().filter(|s| !s.is_data) {
+                        if ui.selectable_label(space.name == lut.input, &space.name).clicked() {
+                            lut.input = space.name;
+                        }
+                    }
+                }
+            });
+        });
+        ui.horizontal(|ui| {
+            theme::label_cell(ui, "Interpolation", 104.0)
+                .on_hover_text("Use Linear for 1D cubes. Tetrahedral is for 3D cubes.");
+            let shown = if lut.interpolation == Linear { "Linear" } else { "Tetrahedral" };
+            let w = ui.available_width().min(controls::SELECT);
+            controls::select(ui, "lut interpolation", "LUT interpolation", shown, w, |ui| {
+                ui.selectable_value(&mut lut.interpolation, Linear, "Linear");
+                ui.selectable_value(&mut lut.interpolation, Tetrahedral, "Tetrahedral");
+            });
+        });
+    }
+    if &next != now {
+        asks.push(Ask::send(json!({"cmd": "comp.set_settings", "colour": next})));
+    }
 }

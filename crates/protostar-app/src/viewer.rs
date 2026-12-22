@@ -281,6 +281,7 @@ pub struct ViewerPanel {
     pub files: Thumbs,
     pub error: Option<String>,
     targets: [Option<Target>; 2],
+    lut: crate::lut::Preview,
     passes: HashMap<(String, String, String), ViewPass>,
     colours: HashMap<String, Arc<Colour>>,
     pub probe: Option<Probe>,
@@ -365,6 +366,7 @@ impl ViewerPanel {
             thumbs: Thumbs::new(move || pictured.request_repaint()),
             error: None,
             targets: [None, None],
+            lut: crate::lut::Preview::default(),
             passes: HashMap::new(),
             colours: HashMap::new(),
             probe: None,
@@ -779,7 +781,7 @@ impl ViewerPanel {
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 self.options(ui, scene, asks);
-                self.view_menu(ui, scene);
+                self.view_menu(ui, scene, asks);
                 // What is not as usual, so a picture that looks odd says why.
                 let mut odd = Vec::new();
                 if self.layer != "rgba" {
@@ -898,23 +900,64 @@ impl ViewerPanel {
         (display, view)
     }
 
+    pub(crate) fn reload_lut(&mut self) {
+        self.lut.bypass = false;
+        self.lut.reload();
+    }
+
     /// The view transform, on the bar where it can't be missed.
-    fn view_menu(&mut self, ui: &mut egui::Ui, scene: &Scene<'_>) {
+    fn view_menu(&mut self, ui: &mut egui::Ui, scene: &Scene<'_>, asks: &mut Asks) {
         let Some(c) = self.colours.get(&scene.comp.settings.colour.config).cloned() else { return };
         let (display, view) = self.screen(&c);
-        let shown = egui::RichText::new(&view).color(token::MUTED);
+        self.lut.sync(scene.comp, scene.generation, &c, ui.ctx());
+        let lut = scene.comp.settings.colour.display_lut.as_ref();
+        let shown = match lut {
+            Some(_) if self.lut.problem().is_some() => egui::RichText::new("LUT unavailable").color(token::WARN),
+            Some(l) if self.lut.active() => {
+                let name = l.path.rsplit(['/', '\\']).next().unwrap_or(&l.path);
+                egui::RichText::new(format!("LUT · {name}")).color(token::STAGED)
+            }
+            Some(_) => egui::RichText::new(format!("LUT off · {view}")).color(token::MUTED),
+            None => egui::RichText::new(&view).color(token::MUTED),
+        };
         let button = egui::Button::new(shown).frame_when_inactive(false).truncate();
         let (r, _) = egui::containers::menu::MenuButton::from_button(button).ui(ui, |ui| {
+            if let Some(l) = lut {
+                if let Some(error) = self.lut.problem() {
+                    ui.set_max_width(335.);
+                    ui.add(egui::Label::new(egui::RichText::new(error).color(token::WARN)).wrap())
+                        .on_hover_text(&l.path);
+                }
+                let label = if self.lut.bypass { "Use display LUT" } else { "Bypass LUT" };
+                if ui.button(label).on_hover_text("Viewer only. Write settings stay the same.").clicked() {
+                    self.lut.bypass = !self.lut.bypass;
+                }
+                if ui.button("Reload LUT").on_hover_text(&l.path).clicked() {
+                    self.reload_lut();
+                }
+            }
+            if ui
+                .button("Load display LUT…")
+                .on_hover_text("Choose a .cube file. Set its input and interpolation in Comp properties.")
+                .clicked()
+            {
+                asks.panel.push(Ask::BrowseLut);
+            }
+            ui.separator();
             for v in c.views(&display) {
-                if ui.selectable_label(v == view, &v).on_hover_text(view_means(&v)).clicked() {
+                if ui.selectable_label(!self.lut.active() && v == view, &v).on_hover_text(view_means(&v)).clicked() {
+                    self.lut.bypass = lut.is_some();
                     self.view = v;
                 }
             }
         });
-        r.on_hover_text(format!(
-            "The view transform, from scene light to {display}. {} The comp isn't changed.",
-            view_means(&view)
-        ))
+        r.on_hover_text(if let Some(error) = self.lut.problem() {
+            error.to_owned()
+        } else if let Some(l) = lut.filter(|_| self.lut.active()) {
+            format!("{}\nDisplay LUT replaces the view. Click for bypass and reload.", l.path)
+        } else {
+            format!("The view transform, from scene light to {display}. {}", view_means(&view))
+        })
         .accessible_name("View transform");
     }
 
@@ -1190,6 +1233,7 @@ impl ViewerPanel {
         let look = self.look();
         let colour = self.colours.get(&snap.settings.colour.config).cloned();
         let full = ERect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        let mut lut_error = false;
         let mut drew = [false, false];
         // Taken out while drawing, as drawing makes view passes.
         let current = self.current.take();
@@ -1209,16 +1253,26 @@ impl ViewerPanel {
                 else {
                     continue;
                 };
-                let key = match self.pass(&colour, &img.info.colour_space) {
-                    Ok(k) => k,
-                    Err(e) => {
-                        self.error = Some(e);
-                        continue;
+                let pass = if self.lut.active() {
+                    match self.lut.pass(scene.comp, &colour, &img.info.colour_space, &self.exec) {
+                        Ok(pass) => pass,
+                        Err(_) => {
+                            lut_error = true;
+                            continue;
+                        }
+                    }
+                } else {
+                    match self.pass(&colour, &img.info.colour_space) {
+                        Ok(key) => &self.passes[&key],
+                        Err(e) => {
+                            self.error = Some(e);
+                            continue;
+                        }
                     }
                 };
                 let look = Self::with_luma(look, &colour, &img.info.colour_space);
                 let Some(t) = &self.targets[side] else { continue };
-                if let Err(e) = self.exec.draw(img, &layer, &self.passes[&key], look, &dvp, &t.image) {
+                if let Err(e) = self.exec.draw(img, &layer, pass, look, &dvp, &t.image) {
                     self.error = Some(e.to_string());
                     continue;
                 }
@@ -1348,7 +1402,9 @@ impl ViewerPanel {
                 token::WARN,
             );
         }
-        let message = if let Some(e) = &self.error {
+        let message = if lut_error {
+            Some(("Display LUT unavailable\nOpen the LUT menu to reload or bypass.".to_owned(), token::ERROR))
+        } else if let Some(e) = &self.error {
             Some((e.clone(), token::ERROR))
         } else if a.is_none() && !wipe.on {
             Some(("Nothing to show yet. Click the eye on a node, or select it and press 1.".to_owned(), token::MUTED))
@@ -2193,7 +2249,16 @@ fn renders_the_same(a: &Comp, b: &Comp) -> bool {
                     }
             })
     }
-    a.settings == b.settings && graphs(&a.graph, &b.graph)
+    // A display-only edit can redraw the current images and keep the
+    // scene-linear playback cache. All other settings retain their effect.
+    let same_settings = if a.settings.colour.display_lut == b.settings.colour.display_lut {
+        a.settings == b.settings
+    } else {
+        let mut previous = a.settings.clone();
+        previous.colour.display_lut.clone_from(&b.settings.colour.display_lut);
+        previous == b.settings
+    };
+    same_settings && graphs(&a.graph, &b.graph)
 }
 
 fn view_means(view: &str) -> &'static str {

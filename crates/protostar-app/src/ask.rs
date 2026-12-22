@@ -43,6 +43,8 @@ pub enum Ask {
     Act(Action),
     /// Open a recipe's slot form; the group goes at the position, if given.
     Recipe { id: String, pos: Option<[f64; 2]> },
+    /// Choose a comp-wide display LUT.
+    BrowseLut,
     /// Ask for a file for a parameter.
     Browse { node: Id, param: String },
     /// Pick footage for a new Read.

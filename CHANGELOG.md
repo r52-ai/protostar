@@ -1,5 +1,34 @@
 # ProtoStar changelog
 
+## Unreleased · M2 colour tools
+
+### Native display LUTs
+
+- **Comp and Viewer.** Load a display-ready `.cube` from the view menu or
+  Comp properties. Choose a named input space or follow the working space.
+  Linear interpolation supports 1D and 3D cubes. Tetrahedral applies to 3D
+  cubes. The display LUT replaces the ordinary view and leaves the graph's
+  working pixels alone. [Follow the workflow](docs/display-lut.md).
+- **Comparison and recovery.** Bypass the LUT in the Viewer, switch views or
+  reload the file. Changes to the path, input and interpolation save with the
+  comp and support undo. A missing or invalid cube shows a warning. File size
+  or modification time changes refresh the preview. Use **Reload LUT** if
+  both are unchanged. LUT-only edits can reuse scene-linear playback frames.
+- **Write.** The new **Bake LUT** switch defaults off. Enable it separately
+  on each PNG, JPEG, H.264 or ProRes Write. The render summary names the
+  active cube. A job keeps one snapshot across its frame range. A missing
+  LUT, EXR bake, explicit output space or simultaneous YouTube SDR transform
+  stops a bake before output. Preflight protects the LUT, including aliases.
+- **Compatibility.** Older comps open with the previous colour behaviour.
+  Scripts can set `colour.display_lut` through `comp.set_settings` and the
+  Write boolean `bake_lut` through `param.set`. The comp references an
+  external file. This first version supports one display-ready cube per comp.
+- **Verification.** Windows checks covered CPU and GPU processing, Viewer
+  bypass, save and reopen, missing and replaced files, and linear EXR preservation.
+  An optional comparison test uses a locally supplied OCIO view and cube.
+- **Roadmap.** [See M2 through M7](docs/roadmap.md) for colour, tracking,
+  integrations, camera solving and the proposed projection and deep tools.
+
 ## 2026-12-21 · M1 Creator source preview
 
 [Source revision 765f2fa](https://github.com/r52-ai/protostar/commit/765f2fabb275fcf2326e8ef161b184c262ef999a)

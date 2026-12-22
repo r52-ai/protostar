@@ -50,6 +50,14 @@ label = "YouTube SDR"
 term = "delivery preset"
 tip = "MP4 only. Use the Rec.709 display, its default view and H.264 High with a bitrate based on size and frame rate. Check Audio before export. Saves locally."
 
+[params.bake_lut]
+type = "bool"
+default = false
+animatable = false
+label = "Bake LUT"
+term = "display LUT"
+tip = "Apply the comp display LUT once in place of the view. The Display setting supplies output tags. Viewer bypass has no effect. For PNG, JPEG and movies only."
+
 [params.colour_space]
 type = "string"
 names = "colour_spaces"

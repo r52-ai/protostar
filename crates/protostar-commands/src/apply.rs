@@ -70,6 +70,11 @@ pub fn apply(comp: &mut Comp, reg: &Registry, req: &Request) -> Result<Applied> 
                 if c.config.trim().is_empty() || c.working.trim().is_empty() {
                     return Err(err(ErrorCode::InvalidValue, "The colour settings need a config and a working space."));
                 }
+                if let Some(lut) = &c.display_lut
+                    && (lut.path.trim().is_empty() || !lut.path.to_ascii_lowercase().ends_with(".cube"))
+                {
+                    return Err(err(ErrorCode::InvalidValue, "Choose a .cube file for the display LUT."));
+                }
                 s.colour = c.clone();
             }
             done()

@@ -874,15 +874,27 @@ impl Renderer {
         Ok(Arc::new(plan))
     }
 
+    /// Each bake pins a freshly parsed cube for the whole job, even if
+    /// another job opens a replacement at the same path mid-render.
+    fn write_colour(&self, comp: &Comp, node: &protostar_graph::Node) -> Result<Arc<Colour>> {
+        if !protostar_nodes::write::bakes_lut(node) {
+            return self.colour(comp);
+        }
+        let settings = &comp.settings.colour;
+        let colour = Colour::load(&settings.config).map_err(|e| err(ErrorCode::InvalidValue, e.to_string()))?;
+        protostar_nodes::write::display_lut(comp, &colour, &settings.working).map_err(|e| render_error(&e))?;
+        Ok(Arc::new(colour))
+    }
+
     fn frame(&self, comp: &Comp, reg: &Registry, a: &RenderFrame) -> Result<Json> {
         let node = comp.node(a.node).ok_or_else(|| unknown_node(a.node))?;
         let frame = frame_of(comp, a.frame);
-        let colour = self.colour(comp)?;
         let port = port_of(&a.port);
         let written = match &a.path {
             None if node.ty.is("protostar.write") && port == "out" => {
                 let f = frame.round() as i64;
                 self.plan(comp, a.node, f, f, true)?;
+                let colour = self.write_colour(comp, node)?;
                 let req = Job0 {
                     comp,
                     registry: reg,
@@ -929,6 +941,7 @@ impl Renderer {
                 c.set_param(reg, w, "path", ParamValue::Const(Plain::Str(path.clone())))?;
                 let f = frame.round() as i64;
                 self.plan(&c, w, f, f, true)?;
+                let colour = self.colour(&c)?;
                 let req = Job0 {
                     comp: &c,
                     registry: reg,
@@ -969,7 +982,7 @@ impl Renderer {
         }
         let plan = self.plan(comp, a.node, first, last, false)?;
         let files = Arc::downgrade(&plan);
-        let colour = self.colour(comp)?;
+        let colour = self.write_colour(comp, node)?;
         let backend = self.backend()?;
         let device = backend.device();
         let progress = Arc::new(Mutex::new(Progress {

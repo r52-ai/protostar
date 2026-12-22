@@ -56,6 +56,25 @@ fn asked(h: &mut Win) -> Vec<Json> {
 }
 
 #[test]
+fn display_lut_bake_requires_explicit_write_consent() {
+    let Some((mut h, dir)) = with_write("bake-lut", "out/final.####.png") else { return };
+    let path = dir.join("review.cube");
+    std::fs::write(&path, "LUT_1D_SIZE 2\n0.1 0 0\n1 0.75 0.5\n").unwrap();
+    h.state_mut().try_send(json!({"cmd":"comp.set_settings","colour":{"config":"builtin:aces-cg","working":"ACEScg","display_lut":{"path":slash(&path)}}})).unwrap();
+    steps(&mut h, 4);
+    assert!(h.query_by_label_contains("replaces view").is_none());
+    h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Bake LUT").click();
+    steps(&mut h, 4);
+    h.get_by_label_contains("Bake LUT · review.cube · replaces view");
+    assert!(h.query_by_role_and_label(egui::accesskit::Role::ComboBox, "View transform").is_none());
+    shoot(&mut h, "write-display-lut");
+    h.state_mut().try_send(json!({"cmd":"undo"})).unwrap();
+    steps(&mut h, 3);
+    assert!(h.query_by_label_contains("replaces view").is_none());
+    assert!(asked(&mut h).is_empty());
+}
+
+#[test]
 fn a_write_renders_the_play_range_and_says_how_far_it_is() {
     let Some((mut h, dir)) = with_write("render", "out/final.####.exr") else { return };
     // In and out set what it renders.

@@ -1343,7 +1343,23 @@ impl Properties {
         if node.ty.is("protostar.write") {
             if let Ok(enc) = protostar_commands::render::encoding(scene.comp, node) {
                 let preset = protostar_nodes::write::youtube(node, enc);
+                let bake = protostar_nodes::write::bakes_lut(node);
                 rows.retain(|r| {
+                    // Keep conflicting values reachable so a reopened Write
+                    // can be fixed even after the output format changed.
+                    match r.param.as_str() {
+                        "bake_lut" => {
+                            return bake || (!preset && enc.file_type != protostar_nodes::write::FileType::Exr);
+                        }
+                        "view" if bake => return false,
+                        "youtube" if bake && !preset => return false,
+                        "colour_space"
+                            if bake && matches!(&r.stored, ParamValue::Const(Plain::Str(s)) if s.is_empty()) =>
+                        {
+                            return false;
+                        }
+                        _ => {}
+                    }
                     render::relevant(enc, &r.param)
                         && !(preset && matches!(r.param.as_str(), "quality" | "colour_space" | "display" | "view"))
                 });

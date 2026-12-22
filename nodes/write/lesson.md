@@ -11,6 +11,7 @@ nodes can follow it; rendering the Write writes the file.
 | File | file path | Where to save. `####` or `%04d` is the frame number, `@NAME` a comp variable. |
 | File type | format | EXR, PNG, JPEG or a movie; by default, from the file's extension. |
 | Movie codec | codec | H.264, ProRes 422 HQ or ProRes 4444; by default, H.264 for `.mp4` and ProRes 422 HQ for `.mov`. |
+| Bake LUT | display LUT | Apply the comp's display LUT to a review export. Off by default. |
 | Colour space | colorspace | The colour space written. |
 | Display, View | display, view transform | Writes through a display and view instead, as the viewer shows it. |
 | Datatype | precision | EXR: half float, full float, or each layer's own. |
@@ -25,6 +26,12 @@ ProRes 422 HQ MOV. The buttons above Render change the codec and filename
 together. Your colour and sound settings stay in place. Both turn off the
 YouTube SDR override. To restore your previous settings, undo once.
 Choosing a preset leaves rendering up to you.
+
+**Display LUT.** Load a display-ready cube in Comp properties and check
+the Viewer. For a matching PNG, JPEG or movie, leave Colour space at Auto,
+turn off YouTube SDR and enable **Bake LUT**. Check the filename above
+Render. The cube replaces the view once. Display supplies the output tags.
+Viewer bypass leaves Write unchanged. Keep Bake LUT off for EXR.
 
 **Rendering:** select the Write and press **Render 1001 to 1100** at the top
 of Properties, or F7. It renders the play range, which I and O set. **Render

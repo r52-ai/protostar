@@ -4,9 +4,11 @@
 
 ProtoStar is a node-based 2D compositor for artists, students and educators. Follow a signal through the graph, change a setting and compare the result in the viewer. Lessons sit beside the image so you can try each idea as you read.
 
-**M1 Creator source preview · Windows first.** Build the desktop app and command-line tools from this repository. The preview is pre-beta. Use a copy of your shot and a separate render folder.
+**M2 development · Windows first.** Build the desktop app and command-line tools from this repository. The preview is pre-beta. Use a copy of your shot and a separate render folder.
 
 [Read the changelog](CHANGELOG.md) for frame timing examples, movie export presets and verification results.
+
+Try the [display LUT workflow](docs/display-lut.md) and follow the [roadmap](docs/roadmap.md).
 
 ## What you can explore
 

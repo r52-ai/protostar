@@ -43,6 +43,7 @@ pub struct Colour {
     spec: String,
     revision: Option<(u64, std::time::SystemTime)>,
     config: Config,
+    pub(crate) cube: Mutex<Option<crate::cube::Cube>>,
     made: Mutex<HashMap<Key, Arc<Transform>>>,
 }
 
@@ -84,7 +85,7 @@ impl Colour {
             None => Config::create_from_file(spec),
         }
         .map_err(|e| ColourError(format!("can't load the OCIO config {spec}: {e}")))?;
-        Ok(Self { spec: spec.to_owned(), revision, config, made: Mutex::new(HashMap::new()) })
+        Ok(Self { spec: spec.to_owned(), revision, config, cube: Mutex::new(None), made: Mutex::new(HashMap::new()) })
     }
 
     /// What the comp named, as given to [`Self::load`].

@@ -77,6 +77,42 @@ fn half_float_keeps_three_digits() {
 }
 
 #[test]
+fn display_lut_bake_is_explicit_and_separate_from_linear_exr() {
+    use protostar_graph::comp::DisplayLut;
+    let d = dir("lut");
+    let mut bench = Bench::new();
+    let src = bench.pattern("constant:8x4:0.18,0.18,0.18,0.5");
+    let w = write(&mut bench, src, &slash(&d.join("out.png")));
+    let exr = write(&mut bench, src, &slash(&d.join("out.exr")));
+    let render = |b: &Bench, id| write_frame(&b.engine, &b.request(id, 1001., None));
+    let image = |b: &Bench| {
+        let path = render(b, w).unwrap();
+        let decoder = png::Decoder::new(std::io::BufReader::new(std::fs::File::open(path).unwrap()));
+        let mut r = decoder.read_info().unwrap();
+        let mut buf = vec![0; r.output_buffer_size().unwrap()];
+        r.next_frame(&mut buf).unwrap();
+        buf[..4].to_vec()
+    };
+    let plain = image(&bench);
+    let linear = std::fs::read(render(&bench, exr).unwrap()).unwrap();
+    let file = d.join("look.cube");
+    std::fs::write(&file, "LUT_1D_SIZE 2\n1 0 0\n1 0 0\n").unwrap();
+    bench.comp.settings.colour.display_lut = Some(DisplayLut { path: slash(&file), ..Default::default() });
+    assert_eq!(plain, image(&bench));
+    assert_eq!(linear, std::fs::read(render(&bench, exr).unwrap()).unwrap());
+    bench.set(w, "bake_lut", Plain::Bool(true)).unwrap();
+    let result = image(&bench);
+    assert_eq!(&result[..3], &[255, 0, 0]);
+    assert_eq!(result[3], plain[3]);
+    bench.set(exr, "bake_lut", Plain::Bool(true)).unwrap();
+    assert!(render(&bench, exr).unwrap_err().to_string().contains("EXR"));
+    bench.set(w, "colour_space", Plain::from("ACEScg")).unwrap();
+    assert!(render(&bench, w).unwrap_err().to_string().contains("colour space"));
+    bench.comp.settings.colour.display_lut = None;
+    assert!(render(&bench, w).unwrap_err().to_string().contains("Choose a display LUT"));
+}
+
+#[test]
 fn a_png_goes_through_the_display_and_view() {
     let d = dir("png");
     let mut bench = Bench::new();

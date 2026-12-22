@@ -305,6 +305,65 @@ fn preflight_protects_explicit_paths_aliases_and_the_entire_input_sequence() {
 }
 
 #[test]
+fn display_lut_is_protected_even_through_an_output_alias() {
+    let dir = temp_dir("cube-alias");
+    let (mut s, _, grade) = comp(&dir);
+    let lut = dir.join("review.cube");
+    let cube = b"LUT_1D_SIZE 2\n0 0 0\n1 1 1\n";
+    std::fs::write(&lut, cube).unwrap();
+    let output = dir.join("review.png");
+    std::fs::hard_link(&lut, &output).unwrap();
+    ok(
+        &mut s,
+        json!({"cmd":"comp.set_settings","colour":{"config":"builtin:aces-cg","working":"ACEScg","display_lut":{"path":slash(&lut)}}}),
+    );
+    let e = fails(&mut s, json!({"cmd":"render.frame","node":grade,"path":slash(&output)}), "invalid_value");
+    assert!(e.to_string().contains("display LUT"), "{e}");
+    assert_eq!(std::fs::read(&lut).unwrap(), cube);
+}
+
+#[test]
+fn display_lut_survives_reopen_and_each_render_loads_one_fresh_snapshot() {
+    let dir = temp_dir("cube");
+    let (mut s, _, grade) = comp(&dir);
+    let path = dir.join("display.cube");
+    let cube = |rgb: &str| format!("LUT_1D_SIZE 2\n{rgb}\n{rgb}\n");
+    std::fs::write(&path, cube("1 0 0")).unwrap();
+    ok(
+        &mut s,
+        json!({"cmd":"comp.set_settings","colour":{"config":"builtin:aces-cg","working":"ACEScg","display_lut":{"path":slash(&path),"input":"ACEScg","interpolation":"linear"}}}),
+    );
+    let w = ok(
+        &mut s,
+        json!({"cmd":"node.add","type":"protostar.write@1",
+        "params":{"path":slash(&dir.join("look.####.png")),"bake_lut":true},"inputs":{"in":{"node":grade}}}),
+    )["id"]
+        .clone();
+    let saved = dir.join("look.comp");
+    ok(&mut s, json!({"cmd":"session.save_as","path":saved}));
+    drop(s);
+    let (mut s, _) = Session::open(protostar_nodes::standard().0, &saved).unwrap();
+    s.set_device(Device::Cpu);
+    let request = json!({"cmd":"render.range","node":w,"wait":true});
+    let output = dir.join("look.0001.png");
+    assert_eq!(ok(&mut s, request.clone())["frames_done"], 3);
+    let first = std::fs::read(&output).unwrap();
+    assert_eq!(first, std::fs::read(dir.join("look.0003.png")).unwrap());
+    std::fs::write(&path, cube("0 1 0")).unwrap();
+    assert_eq!(ok(&mut s, request.clone())["frames_done"], 3);
+    let green = std::fs::read(&output).unwrap();
+    assert_ne!(first, green);
+    std::fs::remove_file(&path).unwrap();
+    let error = fails(&mut s, request, "render_error");
+    assert!(error.to_string().contains("display.cube"));
+    assert_eq!(green, std::fs::read(&output).unwrap());
+    ok(&mut s, json!({"cmd":"param.set","node":w,"param":"path","value":slash(&dir.join("yt.mp4"))}));
+    ok(&mut s, json!({"cmd":"param.set","node":w,"param":"youtube","value":true}));
+    let e = fails(&mut s, json!({"cmd":"render.range","node":w,"wait":true}), "invalid_value");
+    assert!(e.to_string().contains("YouTube SDR"), "{e}");
+}
+
+#[test]
 fn incompatible_encoders_fail_without_replacing_anything() {
     let dir = temp_dir("encoder");
     let (mut s, _, grade) = comp(&dir);

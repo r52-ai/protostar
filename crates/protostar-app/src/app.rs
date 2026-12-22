@@ -845,6 +845,20 @@ impl App {
                     Ok(ty) => self.add_node(&ty, None),
                     Err(e) => unreachable!("a button's node type: {e}"),
                 },
+                Ask::BrowseLut => {
+                    if self.file_dialogs
+                        && let Some(path) = rfd::FileDialog::new()
+                            .set_title("Display LUT")
+                            .add_filter("Cube LUT", &["cube"])
+                            .pick_file()
+                    {
+                        let mut colour = self.session.comp().settings.colour.clone();
+                        colour.display_lut.get_or_insert_with(Default::default).path =
+                            path.to_string_lossy().replace('\\', "/");
+                        self.send(json!({"cmd":"comp.set_settings","colour":colour}));
+                        self.viewer.reload_lut();
+                    }
+                }
                 Ask::Browse { node, param } if param == "audio_path" => {
                     if let Some(path) = rfd::FileDialog::new()
                         .add_filter(

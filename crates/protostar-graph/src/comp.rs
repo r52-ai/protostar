@@ -73,11 +73,33 @@ pub struct ColourSettings {
     /// `builtin:aces-cg`, or a path.
     pub config: String,
     pub working: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_lut: Option<DisplayLut>,
+}
+
+/// One display-ready file, shared by the Viewer and opt-in review Writes.
+/// Viewer bypass is temporary. A Write must request the bake separately.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+pub struct DisplayLut {
+    pub path: String,
+    /// Empty follows the comp's working space.
+    #[serde(default)]
+    pub input: String,
+    #[serde(default)]
+    pub interpolation: LutInterpolation,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LutInterpolation {
+    #[default]
+    Linear,
+    Tetrahedral,
 }
 
 impl Default for ColourSettings {
     fn default() -> Self {
-        Self { config: "builtin:aces-cg".into(), working: "ACEScg".into() }
+        Self { config: "builtin:aces-cg".into(), working: "ACEScg".into(), display_lut: None }
     }
 }
 

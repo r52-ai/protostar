@@ -104,6 +104,7 @@ impl Plan {
             return Err(invalid("The frame numbers cannot be represented exactly.".to_owned()));
         }
         let enc = encoding(comp, node)?;
+        protostar_nodes::write::check_lut(comp, node, enc).map_err(|e| invalid(e.to_string()))?;
         if protostar_nodes::write::youtube(node, enc) && !path_of(comp, node)?.to_ascii_lowercase().ends_with(".mp4") {
             return Err(invalid("YouTube SDR requires an .mp4 destination.".to_owned()));
         }
@@ -120,6 +121,14 @@ impl Plan {
             .hint("Put #### in its path for the frame number, as in shot.####.exr, or render one frame."));
         }
         let mut plan = Self::default();
+        if let Some(lut) = &comp.settings.colour.display_lut {
+            let path = protostar_engine::expand(&lut.path, &comp.settings.variables);
+            if !path.is_empty() {
+                for key in names(&absolute(Path::new(&path))?)? {
+                    plan.inputs.insert(key, Arc::from("the display LUT"));
+                }
+            }
+        }
         // Sound can come from a completely separate movie. Reserve it even
         // when it isn't a Read in this graph, including aliases and hard links.
         if to.is_movie() {
@@ -163,6 +172,13 @@ impl Plan {
             let path = to.path(f);
             for key in names(&path)? {
                 if let Some(source) = plan.inputs.get(&key) {
+                    if &**source == "the display LUT" {
+                        return Err(invalid(format!(
+                            "{} would overwrite the display LUT at {}.",
+                            node.name,
+                            path.display()
+                        )));
+                    }
                     return Err(invalid(format!(
                         "{} would write over the footage {} reads at {}.",
                         node.name,

@@ -341,6 +341,16 @@ fn summary(ui: &mut Ui, comp: &Comp, node: &Node, path: &str, frames: u64, size:
         egui::Label::new(RichText::new(line).small().color(if cropped { token::WARN } else { token::MUTED })).wrap(),
     )
     .on_hover_text(path);
+    if let Err(e) = protostar_nodes::write::check_lut(comp, node, enc) {
+        ui.colored_label(token::WARN, e.to_string());
+        return false;
+    }
+    if protostar_nodes::write::bakes_lut(node)
+        && let Some(lut) = &comp.settings.colour.display_lut
+    {
+        let file = lut.path.rsplit(['/', '\\']).next().unwrap_or(&lut.path);
+        ui.colored_label(token::STAGED, format!("Bake LUT · {file} · replaces view")).on_hover_text(&lut.path);
+    }
     if movie {
         let alpha = if enc.codec == Some(Codec::ProRes4444) { "alpha supported" } else { "no alpha" };
         if protostar_nodes::write::youtube(node, enc) {
