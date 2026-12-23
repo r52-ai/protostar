@@ -220,6 +220,10 @@ pub fn youtube(node: &Node, enc: Encoding) -> bool {
 pub const SDR: &str = "Rec.1886 Rec.709 - Display";
 
 impl Op for Write {
+    fn narrows(&self) -> bool {
+        true
+    }
+
     fn info(&self, ctx: &Ctx<'_>, inputs: &[Option<&ImageInfo>]) -> Result<ImageInfo> {
         inputs[0].cloned().ok_or_else(|| ctx.error("needs its in input connected"))
     }
@@ -338,13 +342,19 @@ pub fn write_frame_with(
         FileType::Exr => info.data_window,
         _ => frame,
     };
-    let rendered = render(&Request { region: Some(region), ..*req })?;
-
     let layers: Vec<_> = match (&p.layer, p.file_type) {
         (Some(l), _) => vec![info.layer(l).ok_or_else(|| err(format!("has no layer {l} to write")))?.clone()],
         (None, FileType::Exr) => info.layers.clone(),
         (None, _) => vec![info.layer("rgba").ok_or_else(|| err("has no rgba layer to write".into()))?.clone()],
     };
+    // Resolve the output before rendering. A flat review of a multipart
+    // plate only needs its chosen layer. The engine adds upstream dependencies
+    // such as masks and Merge inputs. All-layer EXRs keep the complete graph.
+    let selected = match (&p.layer, p.file_type) {
+        (None, FileType::Exr) => None,
+        _ => Some([layers[0].name.as_str()]),
+    };
+    let rendered = render(&Request { region: Some(region), layers: selected.as_ref().map(|s| s.as_slice()), ..*req })?;
     let preset = youtube(node, Encoding { file_type: p.file_type, codec: p.codec });
     let transform = match &p.output {
         _ if bakes_lut(node) => display_lut(req.comp, req.colour, &info.colour_space)?,

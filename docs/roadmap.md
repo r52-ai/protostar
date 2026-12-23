@@ -18,4 +18,8 @@ The order below guides development. M6 and M7 remain proposals.
 
 **M2 media tools passed user testing on 22 December 2026.** [Media & relink](m2-media.md) detects changed Read sources and missing frames, previews replacements and refreshes cached images. A 48-frame 1080p test matched a fresh render after relinking five inputs at half resolution.
 
-Next steps include testing larger shots at UHD, checking shared storage and evaluating persistent disk proxies.
+**M2 playback and export preview · 22 December 2026.** The Viewer can [check media before playback](m2-media.md#play-with-a-fresh-media-check) and [reuse EXR proxy tiles across sessions](m2-media.md#reuse-exr-proxies-across-sessions). Tests on generated five-input HD and twelve-input UHD shots matched all 48 frames against fresh exports after relinking.
+
+The [Write panel](creator-release.md#4-listen-and-deliver) now shows three movie presets, searchable settings and a preview of the destination and encoding. YouTube SDR prepares a local MP4 for upload.
+
+Next steps include testing native UHD footage and shared storage, and reviewing the Write controls in production use.

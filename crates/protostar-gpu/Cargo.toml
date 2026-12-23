@@ -8,6 +8,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+half.workspace = true
 pollster.workspace = true
 protostar-color = { path = "../protostar-color" }
 protostar-engine = { path = "../protostar-engine" }

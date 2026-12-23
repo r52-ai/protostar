@@ -6,6 +6,7 @@ use common::{settle, shoot, started, steps};
 use egui::{Key, Modifiers, vec2};
 use egui_kittest::kittest::Queryable;
 use protostar_app::Options;
+use protostar_engine::Proxy;
 use std::time::{Duration, Instant};
 
 #[test]
@@ -15,8 +16,38 @@ fn play_and_resize() {
     let count = std::env::var("PROTOSTAR_PLAY_COUNT").ok().map(|x| x.parse::<usize>().unwrap()).unwrap_or(24);
     let resize = std::env::var_os("PROTOSTAR_PLAY_RESIZE").is_some();
     let adaptive = std::env::var_os("PROTOSTAR_PLAY_READY").is_some();
-    let mut h = started(Options { comp: Some(path.into()), ..Options::default() }, [1600., 900.]).unwrap();
+    let proxy_dir = std::env::var_os("PROTOSTAR_PLAY_DISK_DIR").map(std::path::PathBuf::from);
+    let with_disk = proxy_dir.is_some();
+    let opening = Instant::now();
+    let mut h = started(Options { comp: Some(path.into()), proxy_dir, ..Options::default() }, [1600., 900.]).unwrap();
+    eprintln!("open through initial settled view {:?}", opening.elapsed());
+    if with_disk {
+        h.state_mut().viewer.room.set_disk_budget(8);
+        let disk = h.state().viewer.room.disk.as_ref().unwrap();
+        let t = Instant::now();
+        while !disk.status().ready {
+            assert!(disk.status().error.is_none() && t.elapsed() < Duration::from_secs(30), "{:?}", disk.status());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
     let range = h.state().session().comp().settings.frames;
+    let cancel_after = std::env::var("PROTOSTAR_PLAY_CANCEL_AFTER").ok().map(|v| v.parse::<usize>().unwrap());
+    let expect_limit = std::env::var_os("PROTOSTAR_PLAY_EXPECT_LIMIT").is_some();
+    assert!(cancel_after.is_none() || (adaptive && !expect_limit), "choose one adaptive cancellation test");
+    assert!(!expect_limit || adaptive, "a limit check requires Play when ready");
+    if let Ok(proxy) = std::env::var("PROTOSTAR_PLAY_PROXY") {
+        h.state_mut().viewer.proxy = match proxy.as_str() {
+            "full" => Proxy::Full,
+            "half" => Proxy::Half,
+            "quarter" => Proxy::Quarter,
+            _ => panic!("unknown proxy {proxy}"),
+        };
+    }
+    if let Ok(gb) = std::env::var("PROTOSTAR_PLAY_BUDGET_GB") {
+        let gb = gb.parse().unwrap();
+        assert!((0.5..=256.).contains(&gb));
+        h.state_mut().viewer.room.gb = gb;
+    }
     if let Ok(at) = std::env::var("PROTOSTAR_PLAY_FROM") {
         h.state_mut().frame = at.parse().unwrap();
     }
@@ -40,12 +71,32 @@ fn play_and_resize() {
             h.step();
             assert!(h.state().viewer.error.is_none(), "{:?}", h.state().viewer.error);
             assert!(preparing.elapsed() < Duration::from_secs(90), "preparation stalled or cache too small");
+            let v = &h.state().viewer;
+            let bytes = v.cached([range.first, range.last]).bytes;
+            assert!(bytes <= v.room.bytes());
+            let limited = h.query_by_label_contains("Cache too small").is_some();
+            if limited || cancel_after.is_some_and(|n| v.kept.len() >= n) {
+                assert_eq!(limited, expect_limit, "unexpected cache limit");
+                assert!(v.preparing() && !h.state().playing());
+                let reason = if limited { "limited" } else { "cancel requested" };
+                eprintln!("{reason} at {} frames, {bytes} bytes of {}", v.kept.len(), v.room.bytes());
+                let cancel = Instant::now();
+                h.key_press(Key::Escape);
+                steps(&mut h, 3);
+                assert!(!h.state().viewer.preparing() && !h.state().playing());
+                eprintln!("cancelled in {:?}", cancel.elapsed());
+                settle(&mut h);
+                assert_eq!(h.state().viewer.shown_frame(), Some(last as f64));
+                assert!(!h.state().playing());
+                return;
+            }
             if !captured && h.state().viewer.kept.len() >= 24 {
                 shoot(&mut h, "preparing");
                 captured = true;
             }
             std::thread::sleep(Duration::from_millis(2));
         }
+        assert!(!expect_limit && cancel_after.is_none(), "playback began before intended cancellation");
         eprintln!("prepared {} frames in {:.3}s", h.state().viewer.kept.len(), preparing.elapsed().as_secs_f64());
         Instant::now()
     } else {
@@ -70,6 +121,7 @@ fn play_and_resize() {
         if frame != last {
             assert_eq!(frame, if last == range.last { range.first } else { last + 1 });
             frames += 1;
+            assert!(v.cached([range.first, range.last]).bytes <= v.room.bytes());
             eprintln!(
                 "{frame} n={frames} elapsed={:.3} dt={:.3} changes={changes} cached={} bytes={}",
                 start.elapsed().as_secs_f64(),
@@ -99,5 +151,61 @@ fn play_and_resize() {
             std::thread::sleep(Duration::from_millis(5));
         }
         h.get_by_label_contains("Above 1");
+    }
+    if let Ok(passes) = std::env::var("PROTOSTAR_PLAY_SWEEPS") {
+        // Alternate opposite ends of the range to exercise long jumps.
+        // Measure app acknowledgement, independent of monitor refresh.
+        let passes: usize = passes.parse().unwrap();
+        let range = [range.first, range.last];
+        let held = h.state().viewer.cached(range);
+        assert!(passes > 0 && held.of > 1);
+        assert_eq!(held.frames, held.of, "play the entire range first");
+        let mut samples = Vec::new();
+        for _ in 0..passes {
+            let mut targets = range[0]..=range[1];
+            let mut high = h.state().frame == range[0] as f64;
+            while let Some(target) = if high { targets.next_back() } else { targets.next() } {
+                high = !high;
+                assert_ne!(h.state().frame, target as f64);
+                let then = Instant::now();
+                h.state_mut().frame = target as f64;
+                loop {
+                    h.step();
+                    let v = &h.state().viewer;
+                    assert!(v.error.is_none() && then.elapsed() < Duration::from_secs(5), "seek failed at {target}");
+                    if v.shown_frame() == Some(target as f64) {
+                        samples.push(then.elapsed());
+                        let now = v.cached(range);
+                        assert_eq!((now.frames, now.bytes), (held.frames, held.bytes));
+                        assert!(now.bytes <= v.room.bytes());
+                        break;
+                    }
+                }
+            }
+        }
+        samples.sort_unstable();
+        let n = samples.len();
+        assert_eq!(n, passes * held.of);
+        eprintln!(
+            "cached seeks {n}, p95 {:?}, worst {:?}, held {} bytes",
+            samples[(n * 95).div_ceil(100) - 1],
+            samples[n - 1],
+            held.bytes
+        );
+    }
+    if let Some(disk) = &h.state().viewer.room.disk {
+        let t = Instant::now();
+        while disk.status().queued > 0 {
+            assert!(t.elapsed() < Duration::from_secs(30));
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let result = disk.status();
+        eprintln!("disk {result:?}");
+        assert!(result.error.is_none() && result.bytes <= (8u64 << 30));
+        if h.state().viewer.proxy == Proxy::Full {
+            assert_eq!(result.hits + result.misses, 0);
+        } else {
+            assert!(result.hits + result.writes > 0);
+        }
     }
 }

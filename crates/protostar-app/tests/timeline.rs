@@ -575,6 +575,83 @@ fn paused_look_ahead_survives_fit_resize_and_respects_clear_and_proxy() {
 }
 
 #[test]
+fn disk_proxies_are_opt_in_local_and_reusable_after_reopening() {
+    let dir = temp("proxy-controls");
+    let root = dir.join("proxies");
+    let layout = dir.join("layout.json");
+    let comp = shot1(&dir);
+    let original = std::fs::read(&comp).unwrap();
+    let open = || {
+        let mut h = app(
+            Options {
+                comp: Some(comp.clone()),
+                layout: Some(layout.clone()),
+                proxy_dir: Some(root.clone()),
+                ..Options::default()
+            },
+            [1600., 960.],
+        )?;
+        let bg = node_id(&h, "Background");
+        send(&mut h, json!({"cmd":"viewer.set_slot", "slot":"1", "node":bg}));
+        h.state_mut().viewer.room.look_ahead = false;
+        settle(&mut h);
+        Some(h)
+    };
+    let menu = |h: &mut Win| {
+        h.get_by_role_and_label(Role::Button, "Playback cache").click();
+        steps(h, 4);
+    };
+    let wait = |h: &mut Win| {
+        common::until(h, "disk proxy event", |h| {
+            let s = h.state().viewer.room.disk.as_ref().unwrap().status();
+            assert!(s.error.is_none(), "{s:?}");
+            !s.busy && s.queued == 0
+        })
+    };
+    let half = |h: &mut Win| {
+        h.state_mut().viewer.update_now();
+        h.state_mut().viewer.proxy = protostar_engine::Proxy::Half;
+        steps(h, 3);
+        settle(h);
+        assert!(h.state().viewer.error.is_none());
+        wait(h);
+        h.state().viewer.read_back(0).unwrap().2
+    };
+    let Some(mut h) = open() else { return };
+    assert_eq!(h.state().viewer.room.proxy_gb, 0);
+    assert!(!root.exists());
+    let edits = undos(&h);
+    menu(&mut h);
+    h.get_by_label("EXR disk cache").click();
+    steps(&mut h, 5);
+    wait(&mut h);
+    assert_eq!(h.state().viewer.room.proxy_gb, 8);
+    assert_eq!(protostar_app::layout::Layout::load(&layout).proxy_gb, 8);
+    h.key_press(Key::Escape);
+    steps(&mut h, 3);
+    let first = half(&mut h);
+    assert!(h.state().viewer.room.disk.as_ref().unwrap().status().writes > 0);
+    assert_eq!(undos(&h), edits);
+    drop(h);
+
+    let mut h = open().unwrap();
+    wait(&mut h);
+    assert_eq!(h.state().viewer.room.proxy_gb, 8);
+    assert!(first == half(&mut h));
+    assert!(h.state().viewer.room.disk.as_ref().unwrap().status().hits > 0);
+    menu(&mut h);
+    shoot(&mut h, "proxy-cache");
+    h.get_by_role_and_label(Role::Button, "Purge proxies").click();
+    steps(&mut h, 5);
+    wait(&mut h);
+    assert_eq!(h.state().viewer.room.proxy_gb, 0);
+    assert_eq!(protostar_app::layout::Layout::load(&layout).proxy_gb, 0);
+    assert_eq!(h.state().viewer.room.disk.as_ref().unwrap().status().bytes, 0);
+    assert_eq!(std::fs::read(&comp).unwrap(), original);
+    assert_eq!(undos(&h), edits);
+}
+
+#[test]
 fn play_when_ready_advances_in_order_wraps_and_reuses_the_range() {
     let comp = shot1(&temp("ready"));
     let Some(mut h) = app(Options { comp: Some(comp), ..Options::default() }, [1600., 960.]) else { return };

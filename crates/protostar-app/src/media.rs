@@ -59,21 +59,95 @@ struct Check {
 
 type Checks = BTreeMap<String, Check>;
 
+/// A sequence listing is scoped to one worker job. Never let a monitor
+/// result stand in for a new play request or the second pass of a relink.
+struct Scan<'a> {
+    path: &'a str,
+    seq: Sequence,
+    frames: BTreeMap<i64, Option<std::fs::Metadata>>,
+}
+
+impl<'a> Scan<'a> {
+    fn new(path: &'a str) -> Self {
+        Self { path, seq: Sequence::parse(Path::new(path)), frames: BTreeMap::new() }
+    }
+
+    fn list(dir: &Path, scans: &mut [Self], stop: &Stop) -> std::io::Result<()> {
+        let mut entries = std::fs::read_dir(dir)?;
+        while !stop.is_stopped() {
+            let Some(entry) = entries.next() else { break };
+            let entry = entry?;
+            let name = entry.file_name();
+            let text = name.to_string_lossy();
+            for scan in scans.iter_mut() {
+                let Some(frame) = scan.seq.frame_number(&text) else { continue };
+                // A wider spelling can match but must never supply the stamp
+                // for a different file. Keep the frame even when only the
+                // wider name exists, so opening the expected path fails.
+                let stamp = scan.frames.entry(frame).or_default();
+                if scan.seq.path(frame).file_name() == Some(&name) {
+                    // Windows already supplies these attributes in the listing.
+                    // Follow links via the normal path lookup below instead.
+                    *stamp = entry.metadata().ok().filter(|m| m.is_file());
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn inspect_paths(paths: &BTreeSet<String>, relink: bool, stop: &Stop) -> Checks {
+    let mut checks = Checks::new();
+    let mut folders: BTreeMap<&Path, Vec<Scan<'_>>> = BTreeMap::new();
+    for path in paths {
+        if stop.is_stopped() {
+            return Checks::new();
+        }
+        let mut scan = Scan::new(path);
+        if scan.seq.is_single() || scan.seq.is_movie() {
+            // Stills and movies each have one dependency. Don't list their
+            // directory or open a movie decoder just to poll a file.
+            scan.frames.insert(1, None);
+            let result = Check::inspect(scan, relink, stop).unwrap_or_else(Check::failed);
+            checks.insert(path.clone(), result);
+        } else {
+            let dir = Path::new(path).parent().unwrap_or(Path::new(""));
+            folders.entry(dir).or_default().push(scan);
+        }
+    }
+    for (dir, mut scans) in folders {
+        if stop.is_stopped() {
+            return Checks::new();
+        }
+        let listing = Scan::list(dir, &mut scans, stop);
+        for scan in scans {
+            if stop.is_stopped() {
+                return Checks::new();
+            }
+            let path = scan.path.to_owned();
+            // An interrupted listing cannot qualify a partial set of frames.
+            let check = match &listing {
+                Ok(()) => Check::inspect(scan, relink, stop).unwrap_or_else(Check::failed),
+                Err(e) => Check::failed(format!("{}: {e}", dir.display())),
+            };
+            checks.insert(path, check);
+        }
+    }
+    checks
+}
+
 impl Check {
     fn failed(reason: String) -> Self {
         Self { files: Vec::new(), summary: "Unavailable".into(), problem: Some(reason) }
     }
 
-    fn inspect(full: &str, preview: bool, stop: &Stop) -> Result<Self, String> {
-        let seq = Sequence::parse(Path::new(full));
-        let single = seq.is_single() || seq.is_movie();
-        // A movie has one disk dependency. Never open the decoder just to poll it.
-        let numbers = if single { vec![1] } else { seq.frames().map_err(|e| e.to_string())? };
-        let Some(&first) = numbers.first() else { return Err("No matching frames".into()) };
-        let mut files = Vec::with_capacity(numbers.len());
+    fn inspect(scan: Scan<'_>, preview: bool, stop: &Stop) -> Result<Self, String> {
+        let Scan { seq, frames, .. } = scan;
+        let Some(&first) = frames.keys().next() else { return Err("No matching frames".into()) };
+        let mut files = Vec::with_capacity(frames.len());
         let mut gaps = vec![];
         let mut previous = first;
-        for &frame in &numbers {
+        for (frame, listed) in frames {
             if stop.is_stopped() {
                 return Err("Cancelled".into());
             }
@@ -82,10 +156,15 @@ impl Check {
                 gaps.push(if a == b { a.to_string() } else { format!("{a}–{b}") });
             }
             previous = frame;
-            let path = seq.path(frame);
-            let meta = path.metadata().map_err(|e| format!("{} · {e}", path.display()))?;
+            let meta = match listed {
+                Some(meta) => meta,
+                None => {
+                    let path = seq.path(frame);
+                    path.metadata().map_err(|e| format!("{} · {e}", path.display()))?
+                }
+            };
             if !meta.is_file() || meta.len() == 0 {
-                return Err(format!("Empty or invalid file · {}", path.display()));
+                return Err(format!("Empty or invalid file · {}", seq.path(frame).display()));
             }
             files.push(FileStamp {
                 frame,
@@ -96,7 +175,7 @@ impl Check {
         }
         let mut summary = if seq.is_movie() {
             "Movie".into()
-        } else if single {
+        } else if seq.is_single() {
             "Still".into()
         } else {
             format!("{} frames · {first}–{previous}", files.len())
@@ -181,6 +260,7 @@ impl Preview {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Task {
     Monitor,
+    Preflight,
     Preview,
     Apply,
 }
@@ -235,21 +315,27 @@ impl Media {
         self.next = Instant::now();
     }
 
+    /// A warm range can start on the very next UI pass. Require an inventory
+    /// begun after the play request, even if a periodic scan just finished.
+    pub fn before_play(&mut self, comp: &Comp, stamp: (u64, u64)) -> bool {
+        let invalidate = self.sync(comp, stamp);
+        if !self.reads.is_empty() && self.edit.is_none() {
+            self.worker.discard();
+            self.start(Task::Preflight);
+        }
+        invalidate
+    }
+
+    pub fn checking_for_play(&self) -> bool {
+        self.pending == Some(Task::Preflight)
+    }
+
     fn start(&mut self, task: Task) {
-        let list = if task == Task::Monitor { &self.reads } else { &self.preview.as_ref().unwrap().targets };
+        let relink = matches!(task, Task::Preview | Task::Apply);
+        let list = if relink { &self.preview.as_ref().unwrap().targets } else { &self.reads };
         let paths: BTreeSet<_> = list.iter().map(|s| s.full.clone()).collect();
         self.pending = Some(task);
-        self.worker.submit(move |stop| {
-            let mut checks = Checks::new();
-            for path in paths {
-                if stop.is_stopped() {
-                    break;
-                }
-                let result = Check::inspect(&path, task != Task::Monitor, stop).unwrap_or_else(Check::failed);
-                checks.insert(path, result);
-            }
-            checks
-        });
+        self.worker.submit(move |stop| inspect_paths(&paths, relink, stop));
     }
 
     fn accept(&mut self, checks: Checks) -> bool {
@@ -305,7 +391,7 @@ impl Media {
         if let Some((_, checks)) = self.worker.take() {
             self.next = Instant::now() + PERIOD;
             match self.pending.take() {
-                Some(Task::Monitor) => update.invalidate |= self.accept(checks),
+                Some(Task::Monitor | Task::Preflight) => update.invalidate |= self.accept(checks),
                 Some(Task::Preview) => self.preview.as_mut().unwrap().checks = checks,
                 Some(Task::Apply) => {
                     let preview = self.preview.as_mut().unwrap();
@@ -350,6 +436,113 @@ impl Media {
 mod tests {
     use super::*;
 
+    #[test]
+    fn shared_folder_keeps_separate_stamps_and_refreshes_middle_frames() {
+        let dir = std::env::temp_dir().join(format!("protostar-shared-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = |name: &str| dir.join(name).to_str().unwrap().to_owned();
+        let a = path("hero.####.exr");
+        let b = path("fx.%04d.exr");
+        let missing = path("missing/other.@@@@.exr");
+        let paths = BTreeSet::from([a.clone(), b.clone(), missing.clone()]);
+        let hero = path("hero.0001.exr");
+        let fx = path("fx.0001.exr");
+        let middle = path("hero.0002.exr");
+        let last = path("hero.0003.exr");
+        let extra = path("hero.00001.exr");
+        for name in [&hero, &middle, &last, &fx] {
+            std::fs::write(name, b"one").unwrap();
+        }
+        std::fs::write(&extra, b"padding alias").unwrap();
+        let scan = || inspect_paths(&paths, false, &Stop::new());
+        let initial = scan();
+        assert_eq!(initial[&a].summary, "3 frames · 1–3");
+        assert_eq!(initial[&a].files[0].bytes, 3);
+        assert_eq!(initial[&b].files.len(), 1);
+        assert!(initial[&missing].problem.is_some());
+        assert_eq!(initial, scan());
+        // A timestamp change alone on a non-leading frame must invalidate.
+        let older = SystemTime::now() - Duration::from_secs(3600);
+        std::fs::OpenOptions::new().write(true).open(&middle).unwrap().set_modified(older).unwrap();
+        let updated = scan();
+        assert_ne!(initial[&a], updated[&a]);
+        assert_eq!(initial[&b], updated[&b]);
+        std::fs::remove_file(&middle).unwrap();
+        assert_eq!(scan()[&a].problem.as_deref(), Some("1 missing · 2"));
+        std::fs::write(&fx, []).unwrap();
+        std::fs::remove_file(&hero).unwrap();
+        let broken = scan();
+        assert!(broken[&a].problem.as_ref().unwrap().contains("hero.0001.exr"));
+        assert!(broken[&b].problem.as_ref().unwrap().contains("Empty or invalid file"));
+        for file in [last, extra, fx] {
+            std::fs::remove_file(file).unwrap();
+        }
+        std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn stopped_inventory_never_publishes_an_incomplete_listing() {
+        let stop = Stop::new();
+        stop.stop();
+        let paths = BTreeSet::from(["absent/still.png".into(), "absent/plate.####.exr".into()]);
+        assert!(inspect_paths(&paths, true, &stop).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sequence_links_follow_the_target_and_detect_missing_files() {
+        let dir = std::env::temp_dir().join(format!("protostar-links-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let frame = dir.join("plate.-0001.exr");
+        let target = dir.join("actual.exr");
+        std::fs::write(&target, b"one").unwrap();
+        std::os::unix::fs::symlink(&target, &frame).unwrap();
+        let paths = BTreeSet::from([dir.join("plate.####.exr").to_str().unwrap().to_owned()]);
+        let scan = || inspect_paths(&paths, false, &Stop::new()).into_values().next().unwrap();
+        assert_eq!(scan().files[0].bytes, 3);
+        std::fs::remove_file(target).unwrap();
+        assert!(scan().problem.is_some());
+        std::fs::remove_file(frame).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+
+    /// Read-only repeatable measurement, including the cost of listing each
+    /// directory. No rendering, decoder startup, journal or file writes.
+    #[test]
+    #[ignore = "set PROTOSTAR_PLAY_COMP to a stable comp with online media"]
+    fn measure_inventory() {
+        let path = std::env::var_os("PROTOSTAR_PLAY_COMP").unwrap();
+        let comp = Comp::open(Path::new(&path)).unwrap();
+        let paths: BTreeSet<_> = sources(&comp).into_iter().map(|r| r.full).collect();
+        assert!(!paths.is_empty());
+        let stop = Stop::new();
+        let mut baseline = None;
+        let mut elapsed = Vec::new();
+        for _ in 0..11 {
+            let start = Instant::now();
+            let checks = inspect_paths(&paths, false, &stop);
+            elapsed.push(start.elapsed());
+            assert_eq!(checks.len(), paths.len());
+            for (path, check) in &checks {
+                assert!(check.problem.is_none(), "{path}: {:?}", check.problem);
+            }
+            if let Some(before) = &baseline {
+                assert!(before == &checks, "media changed during measurement");
+            } else {
+                baseline = Some(checks);
+            }
+        }
+        let files: usize = baseline.unwrap().values().map(|c| c.files.len()).sum();
+        let first = elapsed[0];
+        elapsed.sort_unstable();
+        eprintln!(
+            "{} paths, {files} files, first {first:?}, median {:?}, worst {:?}",
+            paths.len(),
+            elapsed[5],
+            elapsed[10]
+        );
+    }
+
     fn source(id: &str, path: &str) -> Source {
         Source { id: id.parse().unwrap(), name: id.into(), path: path.into(), full: path.into() }
     }
@@ -377,10 +570,11 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("protostar-invalid-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("bad.png");
-        let check = || Check::inspect(path.to_str().unwrap(), true, &Stop::new());
+        let paths = BTreeSet::from([path.to_str().unwrap().to_owned()]);
+        let check = || inspect_paths(&paths, true, &Stop::new()).into_values().next().unwrap().problem;
         std::fs::write(&path, []).unwrap();
-        assert!(check().is_err());
+        assert!(check().is_some());
         std::fs::write(&path, b"not an image").unwrap();
-        assert!(check().is_err());
+        assert!(check().is_some());
     }
 }

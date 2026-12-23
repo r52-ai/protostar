@@ -40,7 +40,7 @@ default = "auto"
 animatable = false
 label = "Movie codec"
 term = "codec"
-tip = "Use Review & Share for H.264 MP4 or Production Master for ProRes 422 HQ MOV. Choose ProRes 4444 to keep alpha."
+tip = "Choose Review & Share for an H.264 MP4, Production Master for a ProRes 422 HQ MOV or YouTube SDR for a Rec.709 MP4. Choose ProRes 4444 to keep alpha."
 
 [params.youtube]
 type = "bool"

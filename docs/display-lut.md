@@ -34,11 +34,13 @@ LUT will ask you to select one again or turn **Bake LUT** off.
 | Review with the LUT | PNG, JPEG, H.264 or ProRes, **Bake LUT** on | The selected cube supplies the display pixels. |
 | Review with the regular view | **Bake LUT** off | The Write follows its usual colour settings, even while you preview a LUT. |
 
-For a baked review, first clear any explicit output colour space and switch
-off **YouTube SDR**. Enable **Bake LUT** on that Write. The summary above
-**Render** shows the LUT filename. Check that **Display** matches the
-output encoding of the LUT. This supplies the usual PNG or movie tags when
-supported. The cube file does not tell ProtoStar which tags to choose.
+For a baked MP4 review, choose **Review & Share**. In the Write node’s
+**Colour** tab, clear any explicit output colour space and enable
+**Bake LUT**. The footer shows the LUT filename. **YouTube SDR** uses its
+own Rec.709 view and asks before turning off an active bake.
+
+Check that **Display** matches the output encoding of the LUT. This
+supplies the usual PNG or movie tags when supported. The cube file does not tell ProtoStar which tags to choose.
 
 For a visual comparison, use the RGB view with neutral Viewer gain and gamma.
 Viewer-only adjustments, guides and overlays stay out of the export. When

@@ -8,7 +8,7 @@ nodes can follow it; rendering the Write writes the file.
 
 | Setting | Also called | What it does |
 |---|---|---|
-| File | file path | Where to save. `####` or `%04d` is the frame number, `@NAME` a comp variable. |
+| Output file | file path | Where to save. `####` or `%04d` is the frame number, `@NAME` a comp variable. |
 | File type | format | EXR, PNG, JPEG or a movie; by default, from the file's extension. |
 | Movie codec | codec | H.264, ProRes 422 HQ or ProRes 4444; by default, H.264 for `.mp4` and ProRes 422 HQ for `.mov`. |
 | Bake LUT | display LUT | Apply the comp's display LUT to a review export. Off by default. |
@@ -21,26 +21,37 @@ nodes can follow it; rendering the Write writes the file.
 | Unpremultiply | straight alpha | PNG and ProRes 4444: divide colour by alpha first, as they expect. |
 | Quality | quality | JPEG and H.264: 1 is smallest, 100 is best. |
 
-Choose **Review & Share** for an H.264 MP4 or **Production Master** for a
-ProRes 422 HQ MOV. The buttons above Render change the codec and filename
-together. Your colour and sound settings stay in place. Both turn off the
-YouTube SDR override. To restore your previous settings, undo once.
-Choosing a preset leaves rendering up to you.
+Select the Write and choose an **Export preset** in Properties. Hover over
+a preset or focus it with the keyboard to preview the change. A check mark
+shows the active choice. **Custom** means the current format and settings
+fall outside these three movie choices.
+
+- **Review & Share** makes an H.264 MP4 with your saved colour and quality settings.
+- **Production Master** makes a ProRes 422 HQ MOV for editing.
+- **YouTube SDR** makes a local H.264 High MP4 using the default Rec.709 view.
+  If Bake LUT is on, **Apply preset** turns it off for this Write. Cancel keeps the bake.
+
+Choosing a preset updates the filename and codec together. It keeps your
+audio settings. Use **Undo** once to restore the previous setup. Check
+**Output file** before rendering. Both MP4 choices can use the same name.
+
+Use **Find setting** to search presets and controls across tabs. Try
+`youtube`, `codec` or `offset`. **Close** returns to the tab. **Add audio**
+opens the Audio controls.
 
 **Display LUT.** Load a display-ready cube in Comp properties and check
-the Viewer. For a matching PNG, JPEG or movie, leave Colour space at Auto,
-turn off YouTube SDR and enable **Bake LUT**. Check the filename above
-Render. The cube replaces the view once. Display supplies the output tags.
-Viewer bypass leaves Write unchanged. Keep Bake LUT off for EXR.
+the Viewer. For a matching MP4 choose **Review & Share**. For PNG, JPEG
+or a movie, open **Colour**, leave Colour space at Auto and enable
+**Bake LUT**. The cube replaces the view once. Display supplies the output
+tags. Viewer bypass leaves Write unchanged. Keep Bake LUT off for EXR.
 
-**Rendering:** select the Write and press **Render 1001 to 1100** at the top
-of Properties, or F7. It renders the play range, which I and O set. **Render
+Press **Render 1001 to 1100** in the Write footer or press F7. It renders the play range, which I and O set. **Render
 this frame** writes one. A strip under the header shows how far it is, and
 you can work on while it runs. Give an image sequence a frame pattern such
 as `shot.####.png`. Use one file for a movie. Match the file type to the
 extension. ProRes requires `.mov`.
 
-Check the filename, format, size, rate and count above Render. Hover over
+Check the filename, format, size, rate and count in the footer. Hover over
 the summary for the full destination. Movies start silent. In **Audio**,
 choose **Use movie sound** or browse for a WAV or movie in **Sound source**. H.264 and ProRes 422 HQ discard alpha. Use ProRes 4444
 to retain it. An odd movie dimension rounds down by one pixel.
@@ -81,7 +92,7 @@ to the first comp frame. Positive values delay it. Exporting a subrange
 preserves this alignment. Verify the track again after an edit or retime.
 **Mute audio** keeps your settings and exports a silent movie.
 
-For a local SDR upload file choose MP4 and **YouTube SDR**. The preset
+For a local SDR upload file choose **YouTube SDR**. The preset
 uses the Rec.709 display's default view, H.264 High and a rate based on
 size and cadence. It needs libx264. Selected sound becomes 48 kHz stereo
 AAC. The preset never uploads anything.

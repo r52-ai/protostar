@@ -6,7 +6,7 @@ ProtoStar is a node-based 2D compositor for artists, students and educators. Fol
 
 **M2 development · Windows first.** Build the desktop app and command-line tools from this repository. The preview is pre-beta. Use a copy of your shot and a separate render folder.
 
-[Read the changelog](CHANGELOG.md) for frame timing examples, movie export presets and verification results.
+[Read the changelog](CHANGELOG.md) for playback improvements, the optional EXR disk cache and the redesigned Write panel.
 
 Try the [M2 colour workflow](docs/m2-colour.md) to grade a shot with Curves and HueCorrect, compare [display LUTs](docs/display-lut.md) and read the Viewer scopes. Use [Media & relink](docs/m2-media.md) to find missing frames, preview a folder move and undo it in one step. Follow the [roadmap](docs/roadmap.md) for upcoming work.
 
@@ -34,7 +34,11 @@ Open **Learn** for a built-in exercise or choose **File → Open an example** to
 
 Connect an unplaced Read covering frames 1–120 to [TimeOffset](nodes/time-offset/lesson.md) in a shot starting at 1001. Select TimeOffset and press **1** to view its output. At zero offset, the default hold repeats frame 120. Choose **Align to shot** and scrub. Comp frame 1001 now shows source frame 1, and 1060 shows frame 60.
 
-On a [Write](nodes/write/lesson.md), choose **Review & Share** for H.264 MP4 or **Production Master** for ProRes 422 HQ MOV.
+## Review and export
+
+Press **Ctrl+P** to check the linked media and prepare playback. For shots you revisit, enable the [EXR disk cache](docs/m2-media.md#reuse-exr-proxies-across-sessions) in the Viewer cache menu at Half or Quarter resolution.
+
+Select a [Write](nodes/write/lesson.md) to see **Review & Share** (H.264 MP4), **Production Master** (ProRes 422 HQ MOV) and **YouTube SDR** (Rec.709 MP4). Hover over a preset to preview its settings or use **Find setting** to search by name. Check the filename, audio and frame range, then click **Render** to save locally.
 
 ## Development
 

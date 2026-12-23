@@ -212,6 +212,8 @@ pub struct Scene<'a> {
     /// The play range.
     pub range: [i64; 2],
     pub playing: Option<Playing>,
+    /// Play when ready waits for a fresh inventory before trusting cached frames.
+    pub checking_media: bool,
     /// The node whose settings Properties shows.
     pub editing: Option<Id>,
     /// The timeline has the ruler: another here would say the same.
@@ -762,7 +764,7 @@ impl ViewerPanel {
         let ready = self.preparing.as_ref().map_or(0, |p| p.ready);
         self.image(ui, rect, scene, &mut asks);
         self.roto_strip(ui, scene, &mut asks);
-        self.preparation_bar(ui, rect, ready, &mut asks);
+        self.preparation_bar(ui, rect, ready, scene.checking_media, &mut asks);
         if let Some(area) = scope_rect {
             ui.painter().rect_filled(area, 0., token::SURFACE_1);
             let mut panel = ui.new_child(egui::UiBuilder::new().max_rect(area.shrink(8.)).id_salt("scopes panel"));
@@ -1786,6 +1788,10 @@ impl ViewerPanel {
                 prep.lead = None;
                 return;
             }
+            if scene.checking_media {
+                // Exclude network or disk latency from the render speed estimate.
+                return;
+            }
             let [n, d] = scene.comp.settings.fps;
             let fps = f64::from(n) / f64::from(d.max(1));
             let now = Instant::now();
@@ -1820,11 +1826,13 @@ impl ViewerPanel {
 
     /// Floating above the ruler so neither the visible region nor the
     /// cache key changes when preparation starts or finishes.
-    fn preparation_bar(&mut self, ui: &mut egui::Ui, rect: ERect, ready: usize, asks: &mut Asks) {
+    fn preparation_bar(&mut self, ui: &mut egui::Ui, rect: ERect, ready: usize, checking: bool, asks: &mut Asks) {
         let Some(prep) = &self.preparing else { return };
         let total = prep.range[1] - prep.range[0] + 1;
         let text = if prep.limited {
             "Cache too small · Shorten the range or try a smaller proxy".to_owned()
+        } else if checking {
+            "Checking media…".to_owned()
         } else {
             let wait = match prep.seconds {
                 Some(t) if t < 1.0 => "starting soon".to_owned(),

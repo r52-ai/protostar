@@ -42,11 +42,13 @@
 //! one pixel of each block, since the mean of two IDs is neither. The
 //! file is still decoded whole, band by band.
 
+use crate::proxy_store::{MAX_LAYERS, ProxyStore};
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::hash::Hasher;
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::SystemTime;
+use xxhash_rust::xxh3::Xxh3;
 
 use protostar_engine::{Ctx, ImageInfo, Input, LayerInfo, Op, Plane, Precision, Rect, Result, TILE, Tile, TileId};
 use protostar_graph::comp::Format;
@@ -86,6 +88,8 @@ struct Opened {
     /// Every part's text attributes, the first part's winning.
     attributes: Arc<BTreeMap<String, String>>,
     stamp: (u64, SystemTime),
+    fingerprint: OnceLock<Option<u128>>,
+    part_fingerprints: Vec<OnceLock<Option<u128>>>,
 }
 
 /// A file being opened or opened, once however many tiles ask at once:
@@ -132,6 +136,7 @@ pub struct Read {
     frames: Mutex<Frames>,
     files: Mutex<VecDeque<(At, FileSlot)>>,
     bands: Mutex<Bands>,
+    disk: Option<ProxyStore>,
 }
 
 impl std::fmt::Debug for Read {
@@ -145,6 +150,12 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 impl Read {
+    /// Attach a machine-local store for proxy renders. Ordinary registration
+    /// (including the CLI) keeps disk caching disabled.
+    pub fn with_proxies(disk: ProxyStore) -> Self {
+        Self { disk: Some(disk), ..Self::default() }
+    }
+
     /// The file to read at the node's frame, or `None` for black.
     fn file_at(&self, ctx: &Ctx<'_>) -> Result<Option<At>> {
         let path = ctx.expand(ctx.str("path")?);
@@ -402,7 +413,66 @@ fn layout(ctx: &Ctx<'_>, file: ImageFile, parts: Vec<PartInfo>, stamp: (u64, Sys
         height: u32::try_from(display.height()).unwrap_or(0),
         aspect: 1.0,
     };
-    Ok(Opened { file, parts, layers, format, origin, data_window, attributes: Arc::new(attributes), stamp })
+    Ok(Opened {
+        part_fingerprints: (0..parts.len()).map(|_| OnceLock::new()).collect(),
+        file,
+        parts,
+        layers,
+        format,
+        origin,
+        data_window,
+        attributes: Arc::new(attributes),
+        stamp,
+        fingerprint: OnceLock::new(),
+    })
+}
+
+impl Opened {
+    /// Read is a leaf. Downstream edits can reuse its complete working-space
+    /// tile. Time placement and holds have already resolved to the input file.
+    fn proxy_key(&self, ctx: &Ctx<'_>, info: &ImageInfo, at: &At, tile: TileId) -> Option<u128> {
+        let ImageFile::Exr(file) = &self.file else { return None };
+        if !(1..=MAX_LAYERS).contains(&info.layers.len()) || self.stamp.0 > 512 << 20 {
+            return None;
+        }
+        // Narrow the fingerprint only when one layer unambiguously
+        // identifies one part. Other requests keep the whole-file key.
+        // Reload clears both kinds even when file dates were restored.
+        let part = if let [layer] = info.layers.as_slice()
+            && self.parts.len() > 1
+        {
+            let mut matches = self.layers.iter().filter(|l| l.info.name == layer.name);
+            let first = matches.next()?.part;
+            matches.next().is_none().then_some(first)
+        } else {
+            None
+        };
+        let slot = match part {
+            Some(p) => self.part_fingerprints.get(p)?,
+            None => &self.fingerprint,
+        };
+        let content = (*slot.get_or_init(|| {
+            let mut h = Xxh3::new();
+            if let Some(p) = part {
+                file.fingerprint_part_into(&mut h, self.stamp, p).ok()?;
+            } else {
+                file.fingerprint_into(&mut h, self.stamp).ok()?;
+            }
+            Some(h.digest128())
+        }))?;
+        let space = Read::input_space(ctx, &at.0, self).ok()?;
+        let transform = ctx.colour.convert(&space, ctx.working).ok()?;
+        let mut h = Xxh3::new();
+        // Bump the algorithm tag on changes to decoding or proxy maths.
+        ("read-exr-v1", env!("CARGO_PKG_VERSION"), cfg!(target_endian = "little"), TILE).hash(&mut h);
+        (at, self.stamp, content, self.origin, self.data_window).hash(&mut h);
+        (ctx.proxy, tile, ctx.output, &info.layers, info.data_window).hash(&mut h);
+        for format in [&self.format, &info.format, ctx.format] {
+            (format.width, format.height, format.aspect.to_bits()).hash(&mut h);
+        }
+        (ctx.working, space, ctx.colour.spec(), ctx.colour.revision(), transform.cache_id()).hash(&mut h);
+        Some(h.digest128())
+    }
 }
 
 impl Op for Read {
@@ -474,6 +544,18 @@ impl Op for Read {
         let k = ctx.proxy.factor();
         if k == 1 {
             return self.full_tile(ctx, info, tile, &at, &opened);
+        }
+        let ticket = self.disk.as_ref().and_then(|disk| {
+            let generation = disk.generation()?;
+            let key = opened.proxy_key(ctx, info, &at, tile)?;
+            Some((disk, generation, key))
+        });
+        if let Some((disk, generation, key)) = ticket {
+            let mut names: Vec<_> = info.layers.iter().map(|l| l.name.as_str()).collect();
+            names.sort_unstable();
+            if let Some(hit) = disk.load(generation, key, &names) {
+                return Ok(hit);
+            }
         }
         // At a proxy scale: the mean of each k × k block of the full
         // tiles under this one. Their k bands of each part are decoded
@@ -547,6 +629,13 @@ impl Op for Read {
         for (name, plane) in sums {
             out.layers.insert(name, Arc::new(plane));
         }
+        if let Some((disk, generation, key)) = ticket
+            && std::fs::metadata(&at.0)
+                .ok()
+                .is_some_and(|m| (m.len(), m.modified().ok()) == (opened.stamp.0, Some(opened.stamp.1)))
+        {
+            disk.save(generation, key, &out);
+        }
         Ok(out)
     }
 }
@@ -569,24 +658,42 @@ impl Read {
         };
         for l in layers.iter().copied() {
             let band = self.band(ctx, at, opened, l.part, tile.ty, &channels(l.part))?;
-            let sources: Vec<Option<&protostar_io::exr::Plane>> =
-                l.channels.iter().map(|c| band.planes.iter().find(|p| &p.name == c)).collect();
+            let sources: Vec<_> = l
+                .channels
+                .iter()
+                .map(|c| band.planes.iter().find(|p| &p.name == c).map(|p| p.samples.as_slice()))
+                .collect();
             let mut plane = Plane::zero();
-            for y in r.y0..r.y1 {
-                let fy = y + oy;
-                if !band.rows.contains(&fy) {
-                    continue;
-                }
-                let row = (fy - band.rows.start) as usize * band.width;
-                for x in r.x0..r.x1 {
-                    let fx = x + ox - band.x_min;
-                    if fx < 0 || fx as usize >= band.width {
+            // Clip once per layer. A multipart file can have a different
+            // data window on each part, including negative file origins.
+            let left = i64::from(band.x_min) - i64::from(ox);
+            let start = left.max(i64::from(r.x0));
+            let end = (left + band.width as i64).min(i64::from(r.x1));
+            if start < end {
+                let width = (end - start) as usize;
+                for y in r.y0..r.y1 {
+                    let fy = y + oy;
+                    if !band.rows.contains(&fy) {
                         continue;
                     }
-                    let px = &mut plane.px[Plane::index(tile, x, y)];
-                    for (slot, src) in sources.iter().enumerate() {
-                        if let Some(src) = src {
-                            px[slot] = src.samples[row + fx as usize];
+                    let src = (fy - band.rows.start) as usize * band.width + (start - left) as usize;
+                    let dst = Plane::index(tile, start as i32, y);
+                    let row = &mut plane.px[dst..dst + width];
+                    // Keep the common case a straight zip of four planes.
+                    // Sparse channels and data layers retain their slot order.
+                    if let [Some(a), Some(b), Some(c), Some(d)] = sources.as_slice() {
+                        let range = src..src + width;
+                        let (a, b, c, d) = (&a[range.clone()], &b[range.clone()], &c[range.clone()], &d[range]);
+                        for i in 0..width {
+                            row[i] = [a[i], b[i], c[i], d[i]];
+                        }
+                    } else {
+                        for (slot, samples) in sources.iter().enumerate() {
+                            if let Some(samples) = samples {
+                                for (px, value) in row.iter_mut().zip(&samples[src..src + width]) {
+                                    px[slot] = *value;
+                                }
+                            }
                         }
                     }
                 }

@@ -51,6 +51,8 @@ pub enum Ask {
     NewRead,
     /// Add a node of this type after the selection.
     Add(String),
+    /// Confirm before replacing the Write's LUT bake with Rec.709.
+    ConfirmYouTube(Id),
     /// Render a Write's frames, first to last.
     Render { node: Id, first: i64, last: i64 },
     /// Give a Read these files.

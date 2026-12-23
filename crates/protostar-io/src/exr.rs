@@ -3,12 +3,13 @@
 //! its channels decoded into `f32` planes.
 //!
 //! Opening reads only the headers and offset tables. Rows are decoded from
-//! the chunks that hold them, each read from the file when asked for, so a
+//! the chunks that hold them. Contiguous chunks share bounded reads so a
 //! viewer showing one part of a multi-part file reads only that part.
 
+use std::ops::Range;
 use std::path::Path;
 
-use rusty_exr::{ChannelSink, Compression, Decoder, Header, SampleType, Threads};
+use rusty_exr::{ChannelSink, ChunkRect, Compression, Decoder, Header, SampleType, Threads};
 
 use crate::{IoError, Result};
 
@@ -127,6 +128,12 @@ fn read_at(file: &std::fs::File, buf: &mut [u8], at: u64) -> std::io::Result<()>
     }
 }
 
+/// Limit additional buffering to 8 MiB. A larger individual chunk still
+/// needs one read, as before. Never include a gap or a different part.
+fn can_join(span: &Range<u64>, next: &Range<u64>) -> bool {
+    span.end == next.start && next.end - span.start <= 8 * 1024 * 1024
+}
+
 impl ExrFile {
     pub fn open(path: &Path) -> Result<Self> {
         let io = |e: std::io::Error| IoError::new(path, e.to_string());
@@ -149,6 +156,7 @@ impl ExrFile {
             .flat_map(|p| (0..dec.chunk_count(p).unwrap_or(0)).map(move |c| (p, c)))
             .filter_map(|(p, c)| dec.chunk_offset(p, c))
             .collect();
+        starts.retain(|at| *at < len);
         starts.push(len);
         starts.sort_unstable();
         starts.dedup();
@@ -160,16 +168,126 @@ impl ExrFile {
         Decoder::new(&self.head).map(|d| d.threads(Threads::Auto)).map_err(|e| IoError::new(&self.path, e.to_string()))
     }
 
-    /// Chunk `index` of part `part`, read from the file: its bytes and
-    /// where they start.
-    fn chunk(&self, dec: &Decoder<'_>, part: usize, index: usize, buf: &mut Vec<u8>) -> Result<u64> {
-        let err = |m: String| IoError::new(&self.path, m);
-        let at = dec.chunk_offset(part, index).ok_or_else(|| err(format!("part {part} has no chunk {index}")))?;
-        let next = self.starts.partition_point(|s| *s <= at);
-        let end = self.starts.get(next).copied().unwrap_or(at);
-        buf.resize(usize::try_from(end.saturating_sub(at)).unwrap_or(0), 0);
-        read_at(&self.file, buf, at).map_err(|e| err(e.to_string()))?;
-        Ok(at)
+    /// Visit just the chunks touching these rows of one part, in decoder
+    /// order. ZIPS stores a chunk per scanline. Read neighbours together
+    /// but give the decoder only the exact bytes of each individual chunk.
+    fn read_row_chunks(
+        &self,
+        dec: &Decoder<'_>,
+        part: usize,
+        rows: Range<i32>,
+        mut visit: impl FnMut(usize, ChunkRect, u64, &[u8]) -> Result<()>,
+    ) -> Result<()> {
+        let err = |e: rusty_exr::Error| IoError::new(&self.path, e.to_string());
+        let count = dec.chunk_count(part).unwrap_or(0);
+        let mut bytes = Vec::new();
+        let mut batch = Vec::new();
+        let mut ci = 0;
+        while ci < count {
+            let mut span = 0..0;
+            while ci < count && batch.len() < 256 {
+                let rect = dec.chunk_rect(part, ci).map_err(err)?;
+                if rect.y0 + rect.height as i32 <= rows.start || rect.y0 >= rows.end {
+                    ci += 1;
+                    continue;
+                }
+                let invalid = || IoError::new(&self.path, format!("invalid offset for part {part}, chunk {ci}"));
+                let at = dec.chunk_offset(part, ci).ok_or_else(invalid)?;
+                let next = self.starts.partition_point(|s| *s <= at);
+                let end = self.starts.get(next).copied().ok_or_else(invalid)?;
+                if batch.is_empty() {
+                    span.start = at;
+                } else if !can_join(&span, &(at..end)) {
+                    // Start the next batch at this same chunk.
+                    break;
+                }
+                span.end = end;
+                batch.push((ci, rect, at..end));
+                ci += 1;
+            }
+            if batch.is_empty() {
+                break;
+            }
+            let size = usize::try_from(span.end - span.start)
+                .map_err(|_| IoError::new(&self.path, "chunk too large for this platform"))?;
+            bytes.resize(size, 0);
+            read_at(&self.file, &mut bytes, span.start).map_err(|e| IoError::new(&self.path, e.to_string()))?;
+            for (index, rect, chunk) in batch.drain(..) {
+                let start = (chunk.start - span.start) as usize;
+                let end = (chunk.end - span.start) as usize;
+                visit(index, rect, chunk.start, &bytes[start..end])?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Stream this exact open file to a fingerprint sink. Positional reads
+    /// leave other tile workers' positions alone. Decline a changing source.
+    pub fn fingerprint_into(
+        &self,
+        sink: &mut impl std::io::Write,
+        expected: (u64, std::time::SystemTime),
+    ) -> std::io::Result<()> {
+        self.stream_range(sink, expected, 0..expected.0)
+    }
+
+    /// Fingerprint the headers, offset tables and all encoded bytes needed
+    /// to decode one part. Return the number of additional source bytes read.
+    /// The in-memory prefix includes every header and table, and sometimes
+    /// the first chunks too. Use physical extrema, not decoder order. A
+    /// single contiguous read range also covers any interleaved parts.
+    pub fn fingerprint_part_into(
+        &self,
+        sink: &mut impl std::io::Write,
+        expected: (u64, std::time::SystemTime),
+        part: usize,
+    ) -> std::io::Result<u64> {
+        let invalid = || std::io::Error::other("invalid EXR part offsets");
+        let dec = self.decoder().map_err(std::io::Error::other)?;
+        let count = dec.chunk_count(part).filter(|n| *n > 0).ok_or_else(invalid)?;
+        let mut first = expected.0;
+        let mut last = 0;
+        for i in 0..count {
+            let offset = dec.chunk_offset(part, i).filter(|o| *o > 0 && *o < expected.0).ok_or_else(invalid)?;
+            first = first.min(offset);
+            last = last.max(offset);
+        }
+        // Match the final chunk boundary used by read_row_chunks.
+        let end = *self.starts.get(self.starts.partition_point(|s| *s <= last)).ok_or_else(invalid)?;
+        let prefix = self.head.len() as u64;
+        sink.write_all(b"exr-part-v1")?;
+        for value in [part as u64, prefix, first, end] {
+            sink.write_all(&value.to_le_bytes())?;
+        }
+        sink.write_all(&self.head)?;
+        let start = first.max(prefix).min(end);
+        self.stream_range(sink, expected, start..end)?;
+        Ok(end - start)
+    }
+
+    fn stream_range(
+        &self,
+        sink: &mut impl std::io::Write,
+        expected: (u64, std::time::SystemTime),
+        range: Range<u64>,
+    ) -> std::io::Result<()> {
+        let check = || {
+            let meta = self.file.metadata()?;
+            if (meta.len(), meta.modified()?) != expected {
+                return Err(std::io::Error::other("EXR changed during fingerprinting"));
+            }
+            Ok(())
+        };
+        check()?;
+        let mut scratch = vec![0; (range.end - range.start).min(256 * 1024) as usize];
+        let mut pos = range.start;
+        while pos < range.end {
+            let n = (range.end - pos).min(scratch.len() as u64) as usize;
+            read_at(&self.file, &mut scratch[..n], pos)?;
+            sink.write_all(&scratch[..n])?;
+            pos += n as u64;
+        }
+        check()
     }
 
     /// Every part, in file order.
@@ -271,17 +389,14 @@ impl ExrFile {
             return Err(IoError::new(&self.path, format!("part {part} has subsampled channels")));
         }
         let mut scratch = rusty_exr::DecodeScratch::default();
-        let mut bytes = Vec::new();
-        let count = dec.chunk_count(part).unwrap_or(0);
         let mut temp: Vec<Vec<f32>> = vec![Vec::new(); planes.len()];
-        for ci in 0..count {
-            let rect = dec.chunk_rect(part, ci).map_err(err)?;
+        self.read_row_chunks(&dec, part, r0..r1, |ci, rect, at, bytes| {
             let (c0, c1) = (rect.y0, rect.y0 + rect.height as i32);
-            if c1 <= r0 || c0 >= r1 {
-                continue;
-            }
             let n = rect.width * rect.height;
-            let mut free = temp.iter_mut();
+            // Complete scanlines can land directly in the requested planes.
+            // Edge blocks and tiles still need clipping and row copies.
+            let direct = rect.x0 == dw.x_min && rect.width == width && c0 >= r0 && c1 <= r1;
+            let mut free = planes.iter_mut().zip(&mut temp);
             let mut sinks: Vec<ChannelSink<'_>> = header
                 .channels()
                 .iter()
@@ -289,14 +404,21 @@ impl ExrFile {
                     if !wanted(&c.name) {
                         return ChannelSink::skip();
                     }
-                    free.next().map_or_else(ChannelSink::skip, |t| {
-                        t.resize(n, 0.0);
-                        ChannelSink::f32(t)
+                    free.next().map_or_else(ChannelSink::skip, |(plane, t)| {
+                        if direct {
+                            let i = (c0 - r0) as usize * width;
+                            ChannelSink::f32(&mut plane.samples[i..i + n])
+                        } else {
+                            t.resize(n, 0.0);
+                            ChannelSink::f32(t)
+                        }
                     })
                 })
                 .collect();
-            let at = self.chunk(&dec, part, ci, &mut bytes)?;
-            dec.decode_chunk_from_into(part, ci, Some((&bytes, at)), &mut sinks, &mut scratch).map_err(err)?;
+            dec.decode_chunk_from_into(part, ci, Some((bytes, at)), &mut sinks, &mut scratch).map_err(err)?;
+            if direct {
+                return Ok(());
+            }
             drop(sinks);
             let dx = usize::try_from(rect.x0 - dw.x_min).unwrap_or(0);
             for y in c0.max(r0)..c1.min(r1) {
@@ -306,7 +428,8 @@ impl ExrFile {
                     p.samples[dst..dst + rect.width].copy_from_slice(&t[src..src + rect.width]);
                 }
             }
-        }
+            Ok(())
+        })?;
         Ok((planes, r0..r1))
     }
 }
@@ -360,5 +483,48 @@ pub fn compression_name(c: Compression) -> &'static str {
         Compression::B44a => "b44a",
         Compression::Dwaa => "dwaa",
         Compression::Dwab => "dwab",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rusty_exr::{Channel, EncodeOptions, Image, Samples};
+
+    #[test]
+    fn runs_stop_at_gaps_reverse_offsets_and_the_byte_limit() {
+        let span = 500..1200;
+        assert!(can_join(&span, &(1200..1300)));
+        assert!(!can_join(&span, &(1210..1300)));
+        assert!(!can_join(&span, &(100..500)));
+        assert!(!can_join(&span, &(1100..1400)));
+        assert!(can_join(&span, &(1200..500 + 8 * 1024 * 1024)));
+        assert!(!can_join(&span, &(1200..501 + 8 * 1024 * 1024)));
+    }
+
+    #[test]
+    fn selected_rows_match_full_decode_across_batches_and_partial_zip_blocks() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("rows.exr");
+        let (w, h) = (37, 537);
+        let mut img = Image::new(w as u32, h as u32);
+        for (i, name) in ["A", "G", "R"].into_iter().enumerate() {
+            let data = (0..w * h).map(|j| (j + i * w * h) as f32).collect();
+            img.channels.push(Channel::new(name, w, h, Samples::F32(data)));
+        }
+        for codec in [Compression::Zips, Compression::Zip] {
+            std::fs::write(&path, rusty_exr::encode(&img, &EncodeOptions::new(codec)).unwrap()).unwrap();
+            let file = ExrFile::open(&path).unwrap();
+            let reference = file.decode(0, None).unwrap();
+            for (request, clipped) in [(3..527, 3..527), (-20..5, 0..5), (520..600, 520..537)] {
+                let (subset, rows) = file.decode_rows_of(0, request.start, request.end, Some(&["R", "A"])).unwrap();
+                assert_eq!(rows, clipped);
+                assert_eq!(subset.len(), 2);
+                for (p, expected) in subset.iter().zip([&reference[0], &reference[2]]) {
+                    assert_eq!(p.name, expected.name);
+                    assert_eq!(p.samples, expected.samples[rows.start as usize * w..rows.end as usize * w]);
+                }
+            }
+        }
     }
 }

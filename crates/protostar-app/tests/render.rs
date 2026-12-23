@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use common::{app, click_card, node_id, shoot, shot1, slash, steps, temp, until};
 use egui::Key;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use protostar_app::layout::Pane;
 use protostar_app::render::State;
 use protostar_app::{App, Options};
@@ -63,6 +63,7 @@ fn display_lut_bake_requires_explicit_write_consent() {
     h.state_mut().try_send(json!({"cmd":"comp.set_settings","colour":{"config":"builtin:aces-cg","working":"ACEScg","display_lut":{"path":slash(&path)}}})).unwrap();
     steps(&mut h, 4);
     assert!(h.query_by_label_contains("replaces view").is_none());
+    click(&mut h, "Write colour settings");
     h.get_by_role_and_label(egui::accesskit::Role::CheckBox, "Bake LUT").click();
     steps(&mut h, 4);
     h.get_by_label_contains("Bake LUT · review.cube · replaces view");
@@ -115,6 +116,10 @@ fn write_settings_follow_the_encoder_without_losing_values() {
     set(&mut h, "codec", "prores4444");
     h.query_by_label_contains("title.mov · ProRes 4444").unwrap();
     h.get_by_label_contains("No audio · alpha supported");
+    h.get_by_label("Custom");
+    for label in ["Review & Share", "Production Master", "YouTube SDR"] {
+        assert!(!picked(&h, label));
+    }
     assert!(h.query_by_label("Quality").is_none());
     set(&mut h, "path", &slash(&dir.join("pass.####.exr")));
     h.get_by_label_contains("pass.####.exr · EXR");
@@ -167,13 +172,127 @@ fn export_presets_preserve_the_look_and_sound_as_one_undo_step() {
     assert_eq!(h.state().session().comp().document(), before);
 }
 
+fn picked(h: &Win, label: &str) -> bool {
+    h.get_by_label(label).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
+}
+
+#[test]
+fn write_search_finds_presets_and_settings_without_changing_other_nodes() {
+    let Some((mut h, dir)) = with_write("find-preset", "out/check.mov") else { return };
+    let before = h.state().session().comp().document();
+    assert!(picked(&h, "Production Master"));
+    assert!(h.query_by_label("Filter the parameters").is_none());
+    click(&mut h, "Find setting");
+    h.get_by_label("Search presets and settings").type_text("yOuTuBe");
+    steps(&mut h, 3);
+    h.get_by_label("Preset · YouTube SDR");
+    shoot(&mut h, "write-search");
+    assert_eq!(h.state().session().comp().document(), before);
+    click(&mut h, "Preset · YouTube SDR");
+    assert!(picked(&h, "YouTube SDR"));
+    h.get_by_label_contains("check.mp4 · H.264");
+    h.get_by_label_contains("YouTube SDR · Rec.709");
+    assert!(h.query_by_label("Search presets and settings").is_none());
+    assert!(h.query_by_label("Quality").is_none());
+    click(&mut h, "Find setting");
+    h.get_by_label("Search presets and settings").type_text("offset");
+    steps(&mut h, 3);
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "Start offset");
+    h.key_press(Key::Escape);
+    steps(&mut h, 3);
+    assert!(h.query_by_label("Search presets and settings").is_none());
+    click(&mut h, "Add audio");
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Sound source");
+    assert!(h.state().props.filter.is_empty());
+    assert!(h.state().renders.jobs.is_empty() && !dir.join("out").exists());
+    h.state_mut().send(json!({"cmd":"undo"})).unwrap();
+    assert_eq!(h.state().session().comp().document(), before);
+}
+
+#[test]
+fn youtube_requires_consent_to_replace_a_lut_bake_and_undo_restores_it() {
+    let Some((mut h, dir)) = with_write("youtube-bake", "out/master.mov") else { return };
+    let id = node_id(&h, "Final");
+    for (param, value) in [
+        ("bake_lut", json!(true)),
+        ("quality", json!(81)),
+        ("audio_offset", json!(14)),
+        ("display", json!("sRGB - Display")),
+    ] {
+        h.state_mut().send(json!({"cmd":"param.set","node":id,"param":param,"value":value})).unwrap();
+    }
+    steps(&mut h, 3);
+    let before = h.state().session().comp().document();
+    let original = h.state().session().comp().node(id).unwrap().params.clone();
+    click(&mut h, "YouTube SDR");
+    steps(&mut h, 3);
+    h.get_by_label("Turn off Bake LUT for YouTube SDR?");
+    shoot(&mut h, "write-confirm");
+    assert_eq!(h.state().session().comp().document(), before);
+    click(&mut h, "Cancel");
+    assert_eq!(h.state().session().comp().document(), before);
+    click(&mut h, "YouTube SDR");
+    steps(&mut h, 3);
+    click(&mut h, "Apply preset");
+    steps(&mut h, 3);
+    assert!(picked(&h, "YouTube SDR"));
+    let updated = &h.state().session().comp().node(id).unwrap().params;
+    assert_eq!(updated["youtube"].at(0.).unwrap().as_bool(), Some(true));
+    assert_eq!(updated["bake_lut"].at(0.).unwrap().as_bool(), Some(false));
+    for key in ["display", "quality", "audio_offset"] {
+        assert_eq!(original[key], updated[key]);
+    }
+    assert!(h.state().renders.jobs.is_empty() && !dir.join("out").exists());
+    h.state_mut().send(json!({"cmd":"undo"})).unwrap();
+    assert_eq!(h.state().session().comp().document(), before);
+}
+
+#[test]
+#[ignore = "set PROTOSTAR_WRITE_REVIEW to a copy of the A3 Fight UAT comp"]
+fn review_a3_write_presets_in_flow() {
+    let path = PathBuf::from(std::env::var_os("PROTOSTAR_WRITE_REVIEW").expect("provide a review comp"));
+    let mut h = app(Options { comp: Some(path), ..Options::default() }, [1920., 1080.]).expect("GPU");
+    h.state_mut().use_layout("Flow");
+    let id = node_id(&h, "Export");
+    h.state_mut().selection = vec![id];
+    h.state_mut().show_pane(Pane::Properties);
+    h.state_mut().frame = 1263.;
+    steps(&mut h, 5);
+    common::settle(&mut h);
+    let before = h.state().session().comp().document();
+    assert!(picked(&h, "Production Master"));
+    shoot(&mut h, "a3-master");
+    h.get_by_label("YouTube SDR").hover();
+    steps(&mut h, 7);
+    shoot(&mut h, "a3-preview");
+    assert_eq!(before, h.state().session().comp().document());
+    click(&mut h, "YouTube SDR");
+    h.get_by_label("Properties").hover();
+    steps(&mut h, 6);
+    shoot(&mut h, "a3-youtube");
+    assert!(picked(&h, "YouTube SDR"));
+    h.get_by_label_contains("A3-Fight-UAT.mp4 · H.264");
+    h.get_by_label_contains("Rec.709 default view · H.264 High · 8 Mb/s");
+    for label in ["Render 1075 to 1300", "Add audio"] {
+        let rect = h.get_by_label(label).rect();
+        assert!(rect.bottom() <= 1080. && rect.right() <= 1920., "{label} clipped at {rect:?}");
+    }
+    click(&mut h, "Review & Share");
+    assert!(picked(&h, "Review & Share"));
+    click(&mut h, "Production Master");
+    assert!(picked(&h, "Production Master"));
+    assert_eq!(h.state().session().comp().document(), before);
+    assert!(h.state().renders.jobs.is_empty());
+}
+
 #[test]
 fn a_movie_preset_can_be_chosen_before_the_destination() {
     let Some((mut h, _)) = with_write("new-preset", "") else { return };
     let id = node_id(&h, "Final");
-    for (name, codec) in [("Production Master", "prores422hq"), ("Review & Share", "h264")] {
+    for (name, codec) in [("Production Master", "prores422hq"), ("YouTube SDR", "h264"), ("Review & Share", "h264")] {
         click(&mut h, name);
         h.get_by_label("Choose where to write first.");
+        assert!(picked(&h, name));
         let params = &h.state().session().comp().node(id).unwrap().params;
         assert_eq!(params["codec"].at(0.0).unwrap().as_str(), Some(codec));
         assert_eq!(params["path"].at(0.0).unwrap().as_str(), Some(""));
@@ -181,7 +300,7 @@ fn a_movie_preset_can_be_chosen_before_the_destination() {
 }
 
 #[test]
-fn both_movie_presets_render_the_selected_range() {
+fn all_movie_presets_render_the_selected_range() {
     if !protostar_io::movie::available() {
         return;
     }
@@ -189,11 +308,14 @@ fn both_movie_presets_render_the_selected_range() {
     h.state_mut().frame = 1003.0;
     h.key_press(Key::O);
     steps(&mut h, 3);
-    for (preset, filename, codec) in
-        [("Review & Share", "shot.mp4", "h264"), ("Production Master", "shot.mov", "prores")]
-    {
+    for (preset, filename, codec) in [
+        ("Review & Share", "shot.mp4", "h264"),
+        ("Production Master", "shot.mov", "prores"),
+        ("YouTube SDR", "shot.mp4", "h264"),
+    ] {
         click(&mut h, preset);
-        shoot(&mut h, codec);
+        assert!(picked(&h, preset));
+        shoot(&mut h, if preset == "YouTube SDR" { "youtube" } else { codec });
         click(&mut h, "Render 1001 to 1003");
         rendered(&mut h);
         assert_eq!(h.state().renders.jobs[0].state, State::Done);
@@ -256,6 +378,9 @@ fn a_render_stops_when_asked() {
     click(&mut h, "Render 1001 to 3000");
     until(&mut h, "two frames", |h| h.state().renders.jobs[0].done >= 2);
     shoot(&mut h, "render-strip");
+    for label in ["Review & Share", "Production Master", "YouTube SDR"] {
+        assert!(h.get_by_label(label).accesskit_node().is_disabled());
+    }
     // The comp can be worked on meanwhile; the same Write can't start twice.
     h.key_press(Key::F7);
     steps(&mut h, 2);

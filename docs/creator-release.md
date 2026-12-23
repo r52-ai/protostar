@@ -1,6 +1,6 @@
-# ProtoStar M1 Creator walkthrough
+# ProtoStar Creator walkthrough
 
-**Windows test build · 19 December 2026**
+**Windows source preview · 22 December 2026**
 
 Use a copy of your project and a separate render folder. For a first pass, make a 24 fps, 1920 × 1080 project. Keep a copy of any original movie and any external sound mix. Movie I/O needs **ffmpeg** and **ffprobe**. Audio audition also needs **ffplay**. No network account or AI service is required.
 
@@ -13,8 +13,10 @@ Lesson files cannot open footage or write files. Continue in a normal project fo
 ## 1. Place the shot
 
 For heavy shots, choose **Viewer → Play when ready** (**Ctrl+P**). The
-viewer holds your frame and estimates how long it needs to prepare. Playback
-starts automatically while the remaining frames render. A green line on
+Viewer holds your frame during a [fresh media check](m2-media.md#play-with-a-fresh-media-check)
+and estimates how long it needs to prepare. If a source changed, inspect
+the refreshed frame and press **Ctrl+P** again. Otherwise playback starts
+automatically while the remaining frames render. A green line on
 the ruler marks cached frames. A complex section can still slow playback.
 Press **P** or click **Play now** to start immediately. **Esc** cancels
 preparation and keeps the frames already cached.
@@ -25,6 +27,10 @@ switch to a half-resolution proxy, then press **Ctrl+P** again. To prepare
 every frame before reviewing, choose **Cache the range**, wait for the
 full green line, then press **P**. In Auto mode, **Look ahead while paused**
 prepares up to eight frames during a pause. You can turn it off in this menu.
+
+For a shot you'll revisit, enable [EXR disk cache](m2-media.md#reuse-exr-proxies-across-sessions)
+in the same menu before rendering at Half or Quarter. The first pass takes
+extra time to save proxy tiles. Full-resolution renders still use the originals.
 
 Open the first movie in an empty project. Check its dimensions, source frame rate, alpha and audio track count in the picker or Read. Confirm the working colour space and the timeline range. A 60-second, 24 fps shot beginning at 1001 ends at **2440** inclusive.
 
@@ -51,22 +57,40 @@ To shift a branch after the Read, leave the Read unplaced. Connect [TimeOffset](
 
 ## 4. Listen and deliver
 
-Choose a movie preset above **Render** in the Write node’s Properties panel.
+Select **Write** and look for **Export preset** at the top of Properties.
+Hover over a preset or focus it with the keyboard to preview the filename
+and export settings. The checked tile shows the active preset. At narrow
+widths the same three choices stack vertically.
 
 | Preset | File | Use |
 |---|---|---|
-| **Review & Share** | H.264 MP4 | Send a compact preview or check playback in Windows Media Player. |
+| **Review & Share** | H.264 MP4 | Send a compact preview using the saved colour and quality settings. |
 | **Production Master** | ProRes 422 HQ MOV | Hand off a 10-bit master to an editor. Use a ProRes player such as VLC to review it. |
+| **YouTube SDR** | H.264 High MP4 | Prepare a local file for upload using the default Rec.709 view. |
 
-Switching presets changes the codec and filename extension together. For
-example, `shot_v001.####.exr` becomes `shot_v001.mp4` or `shot_v001.mov`.
-On a new Write, choose a preset first and then **Choose a file…**. Check
-the destination before rendering. Undo restores the previous settings in one step.
+Click a preset to change the codec and filename together. For example,
+`shot_v001.####.exr` becomes `shot_v001.mp4` or `shot_v001.mov`.
+On a new Write, choose a preset first and then **Choose a file…**.
+All three keep your sound settings and discard alpha. For a cutout,
+choose ProRes 4444 in a MOV or use EXR. **Custom** means the current
+settings fall outside the three movie presets.
 
-Both presets preserve the selected colour space, display, view, quality and
-audio settings. Selecting a preset turns off **YouTube SDR**, which would
-override the view. Check your LUT in the Viewer and Write. Both formats
-discard alpha. Choose ProRes 4444 or EXR for a cutout.
+**YouTube SDR** overrides the saved colour and quality settings. If
+**Bake LUT** is on, review the prompt before applying. **Cancel** keeps
+the original settings. **Apply preset** turns off the bake on this Write
+and leaves the Viewer and comp LUT alone. **Undo** restores the whole
+change in one step. For an MP4 with the LUT baked in, use **Review & Share**
+and check **Colour → Bake LUT**.
+
+**Find setting** searches the presets and available controls across tabs.
+Try `youtube` to choose **Preset · YouTube SDR**, `codec` to change a movie
+encoder or `offset` to adjust the soundtrack. Close the search to return
+to the current tab.
+
+Check **Output file** and the frame range before clicking **Render**.
+The two MP4 presets can share a filename. Give them separate names to
+keep both versions. When the footer says **No audio**, use **Add audio**
+to open the Audio tab.
 
 In **Audio**, choose **Use movie sound** or browse for an external WAV. The selected movie path and its Read placement are copied once. Subsequent edits to a picture branch do not retime sound.
 

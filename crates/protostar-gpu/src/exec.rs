@@ -35,7 +35,7 @@ use protostar_graph::Manifest;
 use wgpu::util::DeviceExt;
 
 use crate::cache::{GTile, GpuCache};
-use crate::half::{from_half, to_half};
+use crate::half::{from_half, pack};
 use crate::kernel::{Kernel, Source, Src};
 use crate::prelude::{EXTRA, MAX_READS, ParamsLayout, SYS_SIZE, TABLE_HEADER, entry, prelude};
 
@@ -1043,13 +1043,9 @@ fn texels(plane: Option<&Plane>, float: bool) -> Vec<u8> {
         return vec![0; n * if float { 16 } else { 8 }];
     };
     if float {
-        plane.px.iter().flatten().flat_map(|v| v.to_le_bytes()).collect()
+        plane.px.as_flattened().iter().map(|v| v.to_le_bytes()).collect::<Vec<_>>().into_flattened()
     } else {
-        let mut out = Vec::with_capacity(n * 8);
-        for v in plane.px.iter().flatten() {
-            out.extend_from_slice(&to_half(*v).to_le_bytes());
-        }
-        out
+        pack(plane.px.as_flattened())
     }
 }
 

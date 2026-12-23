@@ -63,6 +63,7 @@ pub mod multiply;
 pub mod noise;
 #[path = "../../../nodes/premult/reference.rs"]
 pub mod premult;
+pub mod proxy_store;
 #[path = "../../../nodes/ramp/reference.rs"]
 pub mod ramp;
 #[path = "../../../nodes/read/reference.rs"]

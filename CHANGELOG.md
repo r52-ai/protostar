@@ -1,9 +1,64 @@
 # ProtoStar changelog
 
+## Unreleased · M2 Write presets and playback
+
+**22 December 2026 · Windows source preview**
+
+### Export from Write
+
+- **Choose a preset.** Review & Share, Production Master and YouTube SDR
+  appear together, stacking vertically in narrow docks. Each shows its
+  codec and container. A check marks the active choice. Image sequences
+  and ProRes 4444 show **Custom**.
+- **Preview the change.** Hover or focus to see the destination and
+  encoding. One click updates the codec and extension together while
+  preserving directories, version names, variables and audio settings.
+  The file picker suggests the selected extension on a new Write.
+  Rendering stays a separate action.
+- **Prepare a local YouTube file.** Select YouTube SDR directly from a
+  ProRes Write. The footer shows the H.264 High target bitrate and Rec.709
+  view. If Bake LUT is active, confirm before disabling it on this Write.
+  Cancel keeps the bake and one Undo restores the previous setup.
+  Use distinct filenames to keep both MP4 versions.
+- **Find a setting.** Search presets and controls across the format,
+  Colour and Audio tabs. Try `youtube`, `codec` or `offset`. **Add audio**
+  opens Audio. The footer groups the render range with output checks.
+- [Creator walkthrough](docs/creator-release.md#4-listen-and-deliver) ·
+  [Write lesson](nodes/write/lesson.md)
+
+### Playback and storage
+
+- **Check media before playback.** **Ctrl+P** waits for a fresh inventory
+  of assigned Reads, including grouped nodes. A detected change stops
+  automatic start and refreshes the picture. **P** still starts immediately
+  and **Esc** cancels preparation.
+- **Reuse EXR previews.** The optional disk cache stores lossless Half
+  and Quarter Read tiles between sessions. It defaults to off, with an
+  8 GB initial quota adjustable from 2 to 64 GB. The first pass takes extra
+  time. Full-resolution exports always read the original media.
+  **Purge proxies** removes local tiles and disables the store.
+- **Reduce file access.** Sequences in one folder share a listing per
+  scan. Adjacent EXR scanlines can share reads. A single-layer multipart
+  lookup checks the headers, offset tables and selected part. Multiple
+  layers still require whole-file validation. Press **U** after replacing
+  media that kept its size and timestamps.
+- **Render selected layers.** Image and movie reviews request the chosen
+  layer and upstream dependencies. EXR masters set to **all** still
+  include every layer. GPU uploads now convert half-float data in batches.
+- [Playback controls, storage limits and repeatable tests](docs/m2-media.md)
+
+### Verification
+
+The Windows development build passed 844 regular tests. A separate
+15-test Write run included a 1920 × 1080 production comp walkthrough.
+Short test exports verified H.264 High with Rec.709 tags, 10-bit ProRes
+422 HQ and stereo AAC at 48 kHz. After relinking, generated HD and UHD
+shots matched fresh exports across all 48 frames. Native UHD footage
+and shared storage still need qualification.
+
 ## Unreleased · M2 media reliability
 
-**22 December 2026 · Media workflow approved in user testing.** Larger
-production shots, shared storage and persistent disk proxies remain open.
+**22 December 2026 · Media workflow approved in user testing.**
 
 ### Read checks and relinking
 

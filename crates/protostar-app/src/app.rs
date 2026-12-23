@@ -58,6 +58,8 @@ pub struct Options {
     /// This machine's `layout.json`; `None` keeps the layout in memory
     /// only, as tests do.
     pub layout: Option<PathBuf>,
+    /// Dedicated local proxy storage. None keeps tests and headless uses isolated.
+    pub proxy_dir: Option<PathBuf>,
     /// Write `<comp>.journal` as edits are made: autosave (on by default
     /// in the app, off in tests).
     pub journal: bool,
@@ -127,6 +129,8 @@ enum Prompt {
     Path { what: PathFor, text: String },
     /// Leave a shape that is begun, for this?
     Unfinished(Box<Next>),
+    /// Applying this preset would turn off an explicit LUT bake.
+    YouTube(Id),
     /// Render over files that are there?
     Replace { node: Id, first: i64, last: i64, count: usize, path: String },
 }
@@ -326,7 +330,11 @@ impl App {
         let render_state = cc.wgpu_render_state.clone().expect("the app draws with wgpu");
         assert!(render_state.device == exec.gpu().device, "eframe must draw with the engine's device (ADR 0038)");
         theme::install(&cc.egui_ctx);
-        let (reg, engine) = protostar_nodes::standard();
+        let (reg, mut engine) = protostar_nodes::standard();
+        let disk = options.proxy_dir.and_then(|p| protostar_nodes::proxy_store::ProxyStore::new(p).ok());
+        if let Some(store) = &disk {
+            engine.register("protostar.read@1", Arc::new(protostar_nodes::read::Read::with_proxies(store.clone())));
+        }
         let engine = Arc::new(engine);
         let registry = Arc::new(reg.clone());
         let mut session = Session::new(reg);
@@ -339,6 +347,10 @@ impl App {
         let mut viewer = ViewerPanel::new(&cc.egui_ctx, exec, engine, render_state);
         (viewer.display, viewer.view) = (layout.display.clone(), layout.view.clone());
         viewer.room.look_ahead = layout.look_ahead;
+        viewer.room.disk = disk;
+        if layout.proxy_gb != 0 {
+            viewer.room.set_disk_budget(layout.proxy_gb);
+        }
         if layout.cache_gb.is_finite() && layout.cache_gb > 0.0 {
             viewer.room.gb = layout.cache_gb.clamp(0.5, 256.0);
         }
@@ -883,6 +895,7 @@ impl App {
                 {
                     self.pick_target(node);
                 }
+                Ask::ConfirmYouTube(node) => self.prompt = Some(Prompt::YouTube(node)),
                 Ask::Render { node, first, last } => self.render(node, first, last, false),
                 Ask::Browse { node, param } => {
                     if let Some(p) = rfd::FileDialog::new().pick_file() {
@@ -1123,6 +1136,7 @@ impl App {
             let filter = match preset {
                 render::MoviePreset::Review => "Review & Share · H.264",
                 render::MoviePreset::Master => "Production Master · ProRes 422 HQ",
+                render::MoviePreset::YouTube => "YouTube SDR · H.264 High",
             };
             d = d.add_filter(filter, &[preset.ext()]);
         }
@@ -1345,6 +1359,12 @@ impl App {
                     let [first, last] = self.range();
                     let at = self.frame.round() as i64;
                     self.frame = if (first..=last).contains(&at) { at } else { first } as f64;
+                    if self.studio.is_none()
+                        && !self.session.in_transaction()
+                        && self.media.before_play(self.session.comp(), (self.generation, self.session.rev()))
+                    {
+                        self.refresh_media();
+                    }
                     self.viewer.play_when_ready();
                     if self.focus == Focus::WorkArea {
                         self.focus = Focus::None;
@@ -2260,6 +2280,7 @@ impl App {
             selection: &self.selection,
             range: [first, last],
             playing: self.playing.map(|step| Playing { first, last, step }),
+            checking_media: self.studio.is_none() && self.media.checking_for_play(),
             editing: self.inspected(),
             // A wider one than the viewer's could be.
             ruled: self.focus == Focus::None && self.layers.shown && self.layers.ruled > ui.available_width(),
@@ -2305,11 +2326,14 @@ impl App {
         }
         out.extend(asks.commands.into_iter().map(Ask::send));
         // Once a drag of it ends, not at each step.
-        if (self.viewer.room.gb != self.layout.cache_gb || self.viewer.room.look_ahead != self.layout.look_ahead)
+        if (self.viewer.room.gb != self.layout.cache_gb
+            || self.viewer.room.look_ahead != self.layout.look_ahead
+            || self.viewer.room.proxy_gb != self.layout.proxy_gb)
             && !ui.input(|i| i.pointer.any_down())
         {
             self.layout.cache_gb = self.viewer.room.gb;
             self.layout.look_ahead = self.viewer.room.look_ahead;
+            self.layout.proxy_gb = self.viewer.room.proxy_gb;
             self.save_layout();
         }
         if rescreen {
@@ -2352,6 +2376,32 @@ impl App {
                 }
             }
             Prompt::Unfinished(next) => self.unfinished(*next, ctx),
+            Prompt::YouTube(id) => {
+                let Some(node) =
+                    self.session.comp().node(id).filter(|n| n.ty.is("protostar.write") && !self.renders.busy(id))
+                else {
+                    self.prompt = None;
+                    return;
+                };
+                let mut apply = false;
+                let mut cancel = false;
+                let modal = egui::Modal::new(egui::Id::unique("youtube lut")).show(ctx, |ui| {
+                    ui.set_max_width(390.);
+                    ui.heading("Turn off Bake LUT for YouTube SDR?");
+                    ui.label(format!("{} will use the default Rec.709 view for a local H.264 High MP4. The comp LUT, Viewer and audio settings stay as they are.", node.name));
+                    ui.horizontal(|ui| {
+                        cancel = ui.button("Cancel").clicked();
+                        apply = ui.add(crate::theme::main_button("Apply preset")).clicked();
+                    });
+                });
+                if apply || cancel || modal.should_close() {
+                    self.prompt = None;
+                }
+                if apply {
+                    let ask = render::MoviePreset::YouTube.apply(node, id);
+                    self.answer(vec![ask], ctx);
+                }
+            }
             Prompt::Replace { node, first, last, count, path } => {
                 let mut answer = None;
                 let modal = egui::Modal::new(egui::Id::unique("replace")).show(ctx, |ui| {
@@ -2399,6 +2449,10 @@ impl App {
             return;
         }
         let stamp = (self.generation, self.session.rev());
+        if self.media.open {
+            // Relinking can replace a pending preflight with a preview.
+            self.viewer.cancel_preparation();
+        }
         let update = self.media.poll(ctx, self.session.comp(), stamp, self.playing.is_some());
         if !update.relink.is_empty() {
             match self.together("Relink media", update.relink) {

@@ -8,6 +8,8 @@ license.workspace = true
 publish = false
 
 [dependencies]
+bytemuck = "1"
+lz4_flex = { version = "0.14.2", default-features = false, features = ["std", "safe-encode", "safe-decode", "checked-decode"] }
 protostar-color = { path = "../protostar-color" }
 protostar-engine = { path = "../protostar-engine" }
 protostar-gpu = { path = "../protostar-gpu" }
@@ -15,7 +17,9 @@ protostar-graph = { path = "../protostar-graph" }
 protostar-io = { path = "../protostar-io" }
 serde_json.workspace = true
 skrifa.workspace = true
+tempfile = "3"
 toml.workspace = true
+xxhash-rust = { version = "0.8", features = ["std", "xxh3"] }
 
 [dev-dependencies]
 png.workspace = true

@@ -61,6 +61,203 @@ fn px(bench: &Bench, id: Id, frame: f64, layer: &str, x: i32, y: i32) -> [f32; 4
     bench.engine.render(&bench.request(id, frame, Some(r))).unwrap().pixels(layer, r)[0]
 }
 
+fn cached_bench(folder: &Path) -> (Bench, protostar_nodes::proxy_store::ProxyStore) {
+    use protostar_nodes::{proxy_store::ProxyStore, read::Read};
+    let cache = ProxyStore::new(folder.to_path_buf()).unwrap();
+    cache.set_budget(32 << 20);
+    drain(&cache);
+    assert!(cache.status().ready);
+    let mut bench = Bench::new();
+    bench.engine.register("protostar.read@1", std::sync::Arc::new(Read::with_proxies(cache.clone())));
+    (bench, cache)
+}
+
+fn drain(store: &protostar_nodes::proxy_store::ProxyStore) {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        let s = store.status();
+        assert!(s.error.is_none() && std::time::Instant::now() < until, "{s:?}");
+        if !s.busy && s.queued == 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn persisted_read_tiles_reopen_and_isolate_scale_layers_colour_and_missing_media() {
+    use protostar_engine::Proxy;
+    let d = dir("persist");
+    let file = d.join("plate.exr");
+    let root = d.join("proxies");
+    write(&file, 0.5, "ACEScg");
+    let render = |b: &Bench, id: Id, proxy, layers: Option<&[&str]>| {
+        let r = Rect::new(0, 0, 120, 100);
+        let mut req = b.request(id, 1., Some(r));
+        req.proxy = proxy;
+        req.layers = layers;
+        let image = b.engine.render(&req).unwrap();
+        (image.pixels("rgba", r), image.pixels("depth", r))
+    };
+    let expected = {
+        let mut plain = Bench::new();
+        let id = read(&mut plain, &file);
+        render(&plain, id, Proxy::Half, None)
+    };
+    {
+        let (mut b, store) = cached_bench(&root);
+        let id = read(&mut b, &file);
+        assert_eq!(render(&b, id, Proxy::Half, None), expected);
+        drain(&store);
+        assert_eq!(store.status().writes, 1);
+    }
+    let (mut b, store) = cached_bench(&root);
+    let id = read(&mut b, &file);
+    assert_eq!(render(&b, id, Proxy::Half, None), expected);
+    assert_eq!(store.status().hits, 1);
+    let path = std::fs::read_dir(&root)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .find(|p| p.extension().is_some_and(|e| e == "tile"))
+        .unwrap();
+    std::fs::write(&path, b"bad proxy").unwrap();
+    b.engine.clear_cache();
+    assert_eq!(render(&b, id, Proxy::Half, None), expected);
+    drain(&store);
+    assert_eq!(store.status().writes, 1);
+    assert!(path.metadata().unwrap().len() > 40);
+    render(&b, id, Proxy::Quarter, None);
+    b.engine.clear_cache();
+    render(&b, id, Proxy::Half, Some(&["rgba"]));
+    b.set(id, "colour_space", Plain::Str("sRGB - Display".into())).unwrap();
+    assert!(render(&b, id, Proxy::Half, None).0 != expected.0);
+    drain(&store);
+    assert_eq!(store.status().misses, 4);
+    render(&b, id, Proxy::Full, None);
+    assert_eq!((store.status().hits, store.status().misses), (1, 4));
+    b.engine.clear_cache();
+    std::fs::rename(&file, d.join("offline.exr")).unwrap();
+    let mut req = b.request(id, 1., None);
+    req.proxy = Proxy::Half;
+    assert!(b.engine.render(&req).is_err());
+}
+
+/// Join two uncompressed one-row images into a multipart EXR. Each
+/// single-part header already includes type and chunkCount. Multipart
+/// adds a header terminator and a part number before each chunk.
+fn multipart(red: f32, light: f32) -> Vec<u8> {
+    let width = 8192;
+    let image = |name: &str, value: f32| {
+        let mut image = Image::new(width as u32, 1);
+        image.header.set("name", AttributeValue::Text(name.as_bytes().to_vec()));
+        image.header.set("oiio:ColorSpace", AttributeValue::Text(b"ACEScg".to_vec()));
+        for ch in ["R", "G", "B", "A"] {
+            let v = if ch == "A" { 1.0 } else { value };
+            image.channels.push(Channel::new(ch, width, 1, Samples::F32(vec![v; width])));
+        }
+        rusty_exr::encode(&image, &EncodeOptions::new(rusty_exr::Compression::None)).unwrap()
+    };
+    let mut out = Vec::new();
+    let mut chunks = Vec::new();
+    for bytes in [image("beauty", red), image("light", light)] {
+        let start = rusty_exr::Decoder::new(&bytes).unwrap().chunk_offset(0, 0).unwrap() as usize;
+        if out.is_empty() {
+            out.extend_from_slice(&bytes[..8]);
+            out[5] |= 0x10; // MULTIPART
+        }
+        out.extend_from_slice(&bytes[8..start - 8]);
+        chunks.push(bytes[start..].to_vec());
+    }
+    out.push(0);
+    let first = out.len() + 16;
+    out.extend_from_slice(&(first as u64).to_le_bytes());
+    out.extend_from_slice(&((first + 4 + chunks[0].len()) as u64).to_le_bytes());
+    for (part, chunk) in chunks.into_iter().enumerate() {
+        out.extend_from_slice(&(part as u32).to_le_bytes());
+        out.extend_from_slice(&chunk);
+    }
+    out
+}
+
+#[test]
+fn multipart_reuse_checks_the_requested_part_even_with_restored_dates() {
+    use protostar_engine::Proxy;
+    use protostar_io::exr::ExrFile;
+    let dir = dir("multipart");
+    let file = dir.join("passes.exr");
+    std::fs::write(&file, multipart(0.25, 0.5)).unwrap();
+    let meta = file.metadata().unwrap();
+    let stamp = (meta.len(), meta.modified().unwrap());
+    {
+        let exr = ExrFile::open(&file).unwrap();
+        let mut sink = std::io::sink();
+        for part in 0..2 {
+            let read = exr.fingerprint_part_into(&mut sink, stamp, part).unwrap();
+            assert!(read > 0 && read < stamp.0);
+        }
+        assert!(exr.fingerprint_part_into(&mut sink, stamp, 2).is_err());
+        assert!(exr.fingerprint_part_into(&mut sink, (stamp.0 + 1, stamp.1), 0).is_err());
+    }
+    let (mut b, store) = cached_bench(&dir.join("store"));
+    let id = read(&mut b, &file);
+    let render = |layer: &str| {
+        let r = Rect::new(0, 0, 1, 1);
+        let layers = [layer];
+        let mut req = b.request(id, 1., Some(r));
+        req.layers = Some(&layers);
+        req.proxy = Proxy::Half;
+        b.engine.render(&req).unwrap().pixels(layer, r)[0]
+    };
+    let beauty = render("rgba");
+    let light = render("light");
+    assert_ne!(beauty, light);
+    drain(&store);
+    assert_eq!(store.status().writes, 2);
+    // Replace the second part only. The existing beauty tile remains valid.
+    b.engine.clear_cache();
+    std::fs::write(&file, multipart(0.25, 0.75)).unwrap();
+    assert_eq!(file.metadata().unwrap().len(), stamp.0);
+    std::fs::OpenOptions::new().write(true).open(&file).unwrap().set_modified(stamp.1).unwrap();
+    assert_eq!(render("rgba"), beauty);
+    assert_ne!(render("light"), light);
+    drain(&store);
+    assert_eq!((store.status().hits, store.status().misses), (1, 3));
+}
+
+#[test]
+fn write_requests_only_the_output_layer_and_preserves_all_layer_exrs() {
+    use protostar_nodes::write::write_frame_with;
+    let d = dir("write-layers");
+    let file = d.join("plate.exr");
+    write(&file, 0.5, "ACEScg");
+    let mut b = Bench::new();
+    let id = read(&mut b, &file);
+    let grade = b.add("protostar.grade@1", Some(id));
+    let output = b.add("protostar.write@1", Some(grade));
+    for (name, layer, expected) in
+        [("review.png", "all", Some("rgba")), ("diffuse.exr", "diffuse", Some("diffuse")), ("master.exr", "all", None)]
+    {
+        let path = d.join(name);
+        b.set(output, "path", Plain::Str(path.to_string_lossy().into_owned())).unwrap();
+        b.set(output, "layers", Plain::from(layer)).unwrap();
+        let req = b.request(output, 1., None);
+        let render = |r: &protostar_engine::Request<'_>| {
+            assert_eq!(r.layers, expected.as_ref().map(std::slice::from_ref));
+            let rendered = b.engine.render(r)?;
+            assert_eq!(rendered.info.layers.len(), if expected.is_some() { 1 } else { 3 });
+            Ok(rendered)
+        };
+        write_frame_with(&b.engine, &req, &render, &mut None).unwrap();
+        let output_bytes = std::fs::read(&path).unwrap();
+        // Compare with rendering the whole graph then extracting the same layer.
+        let full =
+            |r: &protostar_engine::Request<'_>| b.engine.render(&protostar_engine::Request { layers: None, ..*r });
+        write_frame_with(&b.engine, &req, &full, &mut None).unwrap();
+        assert!(std::fs::read(&path).unwrap() == output_bytes, "different output for {name}");
+    }
+}
+
 #[test]
 fn a_same_size_plate_revision_replaces_decoded_rows_tiles_and_exports() {
     use protostar_engine::Proxy;
@@ -88,7 +285,7 @@ fn a_same_size_plate_revision_replaces_decoded_rows_tiles_and_exports() {
     };
     let now = std::time::SystemTime::now();
     let len = replace(0.25, now - std::time::Duration::from_secs(60));
-    let mut b = Bench::new();
+    let (mut b, proxies) = cached_bench(&d.join("proxies"));
     let id = read(&mut b, &plate);
     let sample = |b: &Bench, proxy| {
         let r = Rect::new(2, 2, 3, 3);
@@ -110,8 +307,12 @@ fn a_same_size_plate_revision_replaces_decoded_rows_tiles_and_exports() {
     let mut cold = Bench::new();
     let back = read(&mut cold, &path);
     assert_eq!(px(&cold, back, 1.0, "rgba", 2, 2)[0], 0.75);
+    drain(&proxies);
+    assert_eq!(proxies.status().writes, 2);
     assert_eq!(replace(0.5, now), len);
     b.engine.clear_cache();
+    assert_eq!(sample(&b, Proxy::Half), 0.5);
+    assert_eq!(proxies.status().misses, 3);
     assert_eq!(sample(&b, Proxy::Full), 0.5);
 }
 
@@ -195,6 +396,36 @@ fn the_tag_decides_the_colour_space() {
     // Setting the parameter overrides the tag.
     bench.set(id, "colour_space", Plain::from("ACEScg")).unwrap();
     assert_eq!(px(&bench, id, 1001.0, "rgba", 10, 20), [10.0, 20.0, 0.5, 1.0]);
+}
+
+#[test]
+fn disk_proxy_follows_the_frame_resolved_by_time_offset_and_hold() {
+    let d = dir("proxy-offset");
+    write(&d.join("plate.0001.exr"), 0.25, "ACEScg");
+    write(&d.join("plate.0002.exr"), 0.75, "ACEScg");
+    let (mut b, store) = cached_bench(&d.join("proxies"));
+    let read = read(&mut b, &d.join("plate.####.exr"));
+    let shift = b.add("protostar.time-offset@1", Some(read));
+    b.set(shift, "frames", Plain::Int(1000)).unwrap();
+    let sample = |b: &Bench, frame: f64| {
+        let r = Rect::new(1, 10, 2, 11);
+        let mut req = b.request(shift, frame, Some(r));
+        req.proxy = protostar_engine::Proxy::Half;
+        b.engine.render(&req).unwrap().pixels("rgba", r)[0][2]
+    };
+    assert_eq!(sample(&b, 1001.), 0.25);
+    assert_eq!(sample(&b, 1002.), 0.75);
+    drain(&store);
+    assert_eq!(store.status().writes, 2);
+    b.engine.clear_cache();
+    b.set(shift, "frames", Plain::Int(999)).unwrap();
+    assert_eq!(sample(&b, 1001.), 0.75);
+    b.engine.clear_cache();
+    assert_eq!(sample(&b, 1005.), 0.75);
+    assert_eq!(store.status().hits, 2);
+    b.set(read, "after", Plain::from("black")).unwrap();
+    assert_eq!(sample(&b, 1005.), 0.);
+    assert_eq!(store.status().hits, 2);
 }
 
 #[test]

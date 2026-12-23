@@ -19,6 +19,8 @@ pub struct Size {
     pub gb: f64,
     /// Pre-render one window when a still frame settles.
     pub look_ahead: bool,
+    pub disk: Option<protostar_nodes::proxy_store::ProxyStore>,
+    pub proxy_gb: u32,
     card: Arc<OnceLock<Option<u64>>>,
 }
 
@@ -56,6 +58,71 @@ impl Size {
     #[must_use]
     pub fn bytes(&self) -> usize {
         (self.now() * GB) as usize
+    }
+
+    pub fn set_disk_budget(&mut self, gb: u32) {
+        self.proxy_gb = gb.min(64);
+        if let Some(store) = &self.disk {
+            store.set_budget(u64::from(self.proxy_gb) << 30);
+        }
+    }
+
+    fn disk_controls(&mut self, ui: &mut Ui) {
+        let Some(store) = self.disk.clone() else { return };
+        ui.separator();
+        let stats = store.status();
+        let mut enabled = self.proxy_gb != 0;
+        ui.horizontal(|ui| {
+            let tip = format!(
+                "Reuse Half and Quarter Read tiles across sessions. Full resolution uses the originals.\n{}",
+                store.folder().display()
+            );
+            if ui.checkbox(&mut enabled, "EXR disk cache").on_hover_text(tip).changed() {
+                self.set_disk_budget(if enabled { 8 } else { 0 });
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui
+                    .add_enabled(!stats.busy, egui::Button::new("Purge proxies"))
+                    .on_hover_text("Turn off disk caching and remove local proxy tiles. Source files stay untouched.")
+                    .clicked()
+                {
+                    self.proxy_gb = 0;
+                    store.purge();
+                }
+            });
+        });
+        if self.proxy_gb != 0 {
+            ui.horizontal(|ui| {
+                ui.label("Limit");
+                for gb in [2, 4, 8, 16, 32, 64] {
+                    if ui.selectable_label(self.proxy_gb == gb, gb.to_string()).clicked() {
+                        self.set_disk_budget(gb);
+                    }
+                }
+                ui.label("GB");
+            });
+        }
+        if let Some(error) = &stats.error {
+            ui.label(RichText::new("Disk cache unavailable").color(token::WARN)).on_hover_text(error);
+        } else if stats.busy || stats.queued > 0 {
+            ui.weak(if stats.busy { "Updating disk cache…" } else { "Saving proxies…" });
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
+        } else if self.proxy_gb > 0 || stats.bytes > 0 {
+            let usage = if stats.bytes < 1 << 30 {
+                format!("{} MB", stats.bytes.div_ceil(1 << 20))
+            } else {
+                format!("{:.2} GB", stats.bytes as f64 / GB)
+            };
+            let note = if self.proxy_gb > 0 {
+                format!("{usage} used · {} tiles reused", stats.hits)
+            } else {
+                format!("{usage} retained on disk")
+            };
+            ui.weak(note).on_hover_text(format!(
+                "This session · {} saved · {} misses · {} skipped",
+                stats.writes, stats.misses, stats.skipped
+            ));
+        }
     }
 
     /// The most that can be asked for.
@@ -191,7 +258,7 @@ pub fn readout(ui: &mut Ui, held: &Held, says: Says, set: &mut Size) -> Option<D
         }
         if ui
             .button("Play when ready")
-            .on_hover_text("Prepare a head start, then play every frame while the rest renders (Ctrl+P)")
+            .on_hover_text("Check media, prepare a head start, then play while the rest renders (Ctrl+P)")
             .clicked()
         {
             out = Some(Do::PlayWhenReady);
@@ -237,6 +304,7 @@ pub fn readout(ui: &mut Ui, held: &Held, says: Says, set: &mut Size) -> Option<D
         };
         let text = format!("{by} A change to the picture, or to the part of it in view, starts the cache again.");
         ui.add(egui::Label::new(RichText::new(text).small().color(token::MUTED)).wrap());
+        set.disk_controls(ui);
     });
     out
 }

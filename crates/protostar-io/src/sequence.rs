@@ -56,26 +56,34 @@ impl Sequence {
         }
     }
 
+    /// Match a directory entry by file name, using the same padding and
+    /// signed-frame rules as [`Self::frames`]. Several spellings can match
+    /// one frame. The renderer always opens [`Self::path`].
+    pub fn frame_number(&self, name: &str) -> Option<i64> {
+        let width = self.width?;
+        let mid = name.strip_prefix(&self.head)?.strip_suffix(&self.tail)?;
+        let digits = mid.strip_prefix('-').unwrap_or(mid);
+        // %d accepts any width. Frame 10000 is also valid for ####.
+        if digits.is_empty() || digits.len() < width || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        mid.parse().ok()
+    }
+
     /// The frames on disk, in order. A single file gives no frame numbers:
     /// it is held for every frame.
     pub fn frames(&self) -> Result<Vec<i64>> {
         if self.movie {
             return Ok((1..=Movie::open(&self.path(1))?.info.frames).collect());
         }
-        let Some(width) = self.width else { return Ok(Vec::new()) };
+        if self.is_single() {
+            return Ok(Vec::new());
+        }
         let entries = std::fs::read_dir(&self.dir).map_err(|e| IoError::new(&self.dir, e.to_string()))?;
         let mut frames = Vec::new();
         for entry in entries {
             let entry = entry.map_err(|e| IoError::new(&self.dir, e.to_string()))?;
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let Some(mid) = name.strip_prefix(&self.head).and_then(|r| r.strip_suffix(&self.tail)) else { continue };
-            let digits = mid.strip_prefix('-').unwrap_or(mid);
-            // `%d` (width 0) takes any number of digits; otherwise at least
-            // the width, as frame 10000 of `####` has five.
-            if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) || digits.len() < width {
-                continue;
-            }
-            if let Ok(f) = mid.parse::<i64>() {
+            if let Some(f) = self.frame_number(&entry.file_name().to_string_lossy()) {
                 frames.push(f);
             }
         }
@@ -145,6 +153,24 @@ mod tests {
         assert!(one.is_single());
         assert_eq!(one.path(1001), Path::new("shot/MOUNTAIN.1257.exr"));
         assert_eq!(one.frames().unwrap(), Vec::<i64>::new());
+    }
+
+    #[test]
+    fn directory_matching_uses_the_renderers_frame_rules() {
+        for token in ["####", "@@@@", "%04d"] {
+            let s = Sequence::parse(Path::new(&format!("shot/plate.{token}.exr")));
+            for f in [i64::MIN, -7, 0, 42, 10000, i64::MAX] {
+                assert_eq!(s.frame_number(s.path(f).file_name().unwrap().to_str().unwrap()), Some(f));
+            }
+            assert_eq!(s.frame_number("plate.00042.exr"), Some(42));
+            for bad in ["plate.123.exr", "plate.0001.exr.bak", "plate.+0001.exr", "plate.99999999999999999999.exr"] {
+                assert_eq!(s.frame_number(bad), None);
+            }
+        }
+        let any = Sequence::parse(Path::new("plate.%d.exr"));
+        assert_eq!(any.frame_number("plate.-3.exr"), Some(-3));
+        assert_eq!(any.frame_number("plate.-.exr"), None);
+        assert_eq!(Sequence::parse(Path::new("clip.mov")).frame_number("clip.mov"), None);
     }
 
     #[test]

@@ -1790,6 +1790,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "lz4_flex"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
+
+[[package]]
 name = "md5"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2781,6 +2787,7 @@ dependencies = [
 name = "protostar-gpu"
 version = "0.0.1"
 dependencies = [
+ "half",
  "pollster 0.4.0",
  "protostar-color",
  "protostar-engine",
@@ -2826,6 +2833,8 @@ dependencies = [
 name = "protostar-nodes"
 version = "0.0.1"
 dependencies = [
+ "bytemuck",
+ "lz4_flex",
  "png",
  "protostar-color",
  "protostar-engine",
@@ -2835,7 +2844,9 @@ dependencies = [
  "rusty_exr",
  "serde_json",
  "skrifa",
+ "tempfile",
  "toml 0.9.12+spec-1.1.0",
+ "xxhash-rust",
 ]
 
 [[package]]

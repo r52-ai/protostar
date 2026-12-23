@@ -41,6 +41,25 @@ pub fn to_half(v: f32) -> u16 {
     sign | h as u16
 }
 
+/// Pack adjacent samples into little-endian GPU texels. The slice
+/// converter can use the host's vector instructions. Keep the same signed
+/// quiet NaN encoding as the scalar conversion, regardless of the backend.
+pub(crate) fn pack(samples: &[f32]) -> Vec<u8> {
+    use ::half::{f16, slice::HalfFloatSliceExt};
+    let mut bytes = vec![[0; 2]; samples.len()];
+    let mut scratch = [f16::ZERO; 1024];
+    for (src, dst) in samples.chunks(1024).zip(bytes.chunks_mut(1024)) {
+        let half = &mut scratch[..src.len()];
+        half.convert_from_f32_slice(src);
+        for (out, value) in dst.iter_mut().zip(half.iter()) {
+            let bits = value.to_bits();
+            let bits = if bits & 0x7fff > 0x7c00 { (bits & 0x8000) | 0x7e00 } else { bits };
+            *out = bits.to_le_bytes();
+        }
+    }
+    bytes.into_flattened()
+}
+
 /// A half float's bits as an `f32`.
 #[must_use]
 pub fn from_half(h: u16) -> f32 {
@@ -69,6 +88,24 @@ pub fn from_half(h: u16) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packed_upload_matches_scalar_bits_including_ties_and_exceptional_values() {
+        let mut pixels = Vec::new();
+        for h in 0..=u16::MAX {
+            let v = from_half(h);
+            pixels.push(v);
+            // Also cover midpoints, subnormal rounding and overflow.
+            let tie = (v + from_half(h.wrapping_add(1))) * 0.5;
+            pixels.extend([tie.next_down(), tie, tie.next_up()]);
+        }
+        pixels.extend([65520., -65520., f32::MIN_POSITIVE, f32::from_bits(0xffaa_1234), f32::from_bits(0x7fff_f123)]);
+        let bytes = super::pack(&pixels);
+        assert_eq!(bytes.len(), pixels.len() * 2);
+        for (&v, b) in pixels.iter().zip(bytes.as_chunks::<2>().0) {
+            assert_eq!(u16::from_le_bytes(*b), to_half(v), "{v}");
+        }
+    }
 
     #[test]
     fn round_trips_and_rounds() {

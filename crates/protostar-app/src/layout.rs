@@ -248,6 +248,8 @@ pub struct Layout {
     pub view: String,
     /// The playback cache's size in GB; 0 goes by the graphics card.
     pub cache_gb: f64,
+    /// Local EXR proxy budget, separate from the GPU cache. Zero is off.
+    pub proxy_gb: u32,
     pub look_ahead: bool,
     /// The timeline is arranged by connections, not sources first.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -290,6 +292,7 @@ impl Default for Layout {
             display: String::new(),
             view: String::new(),
             cache_gb: 0.0,
+            proxy_gb: 0,
             look_ahead: true,
             connections: false,
             model: crate::claude::MODELS[0].id.into(),

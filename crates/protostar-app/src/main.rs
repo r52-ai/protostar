@@ -38,6 +38,11 @@ fn main() -> eframe::Result {
     let options = Options {
         comp,
         layout: protostar_app::layout::default_path(),
+        proxy_dir: std::env::var_os("LOCALAPPDATA")
+            .or_else(|| std::env::var_os("XDG_CACHE_HOME"))
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".cache")))
+            .map(|p| p.join("ProtoStar").join("EXR-proxies")),
         journal: true,
         unsaved: protostar_app::layout::default_path().map(|p| p.with_file_name("unsaved")),
         recipe_paths: Vec::new(),

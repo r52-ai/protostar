@@ -20,6 +20,7 @@ eframe = { path = "vendor/crates.io/eframe", default-features = false, features 
 egui = { path = "vendor/crates.io/egui" }
 egui_kittest = { path = "vendor/crates.io/egui_kittest" }
 egui_tiles = { path = "vendor/crates.io/egui_tiles", default-features = false }
+half = "2.7"
 jpeg-encoder = "0.7"
 json-patch = "5.0"
 png = "0.18"

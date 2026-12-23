@@ -21,9 +21,11 @@ use crate::fields::{Face, Fields, Look, Number, Out, fit_number, show_number};
 use crate::footage::{self, Footage};
 use crate::images::{self, ImageLayers};
 use crate::picker::{self, Picked, ScreenColour};
-use crate::render::{self, Renders};
+use crate::render::Renders;
 use crate::spaces::{self, Names};
 use crate::theme::{self, token};
+
+mod write;
 
 /// What the rows read.
 #[derive(Clone, Copy, Debug)]
@@ -102,6 +104,20 @@ impl Row {
     #[must_use]
     pub fn label(&self) -> String {
         self.spec.label.clone().unwrap_or_else(|| humanize(&self.param))
+    }
+
+    fn matches(&self, scene: &PropScene<'_>, find: &str) -> bool {
+        let term = self.spec.term.as_deref().unwrap_or_default();
+        let group = self.spec.group.as_deref().unwrap_or_default();
+        let label = self.label();
+        // A layer is found by its name, its input's and that of the node
+        // there too.
+        let look = scene.layer(self);
+        let now = self.value.as_ref().filter(|_| look.is_some()).and_then(Plain::as_str);
+        let from = look.and_then(|l| l.source).map(|s| [images::input_label(&s.input), s.name]);
+        let of = from.iter().flatten().map(String::as_str).chain(now);
+        let named = [label.as_str(), term, group, self.param.as_str()].into_iter().chain(of);
+        named.into_iter().any(|t| t.to_lowercase().contains(find))
     }
 
     pub(crate) fn changed(&self) -> bool {
@@ -1357,32 +1373,9 @@ impl Properties {
         let manifest = scene.registry.get(&node.ty);
         let ty = manifest.map_or_else(|| node.ty.id.clone(), |m| m.label.clone());
         let mut rows = rows(scene, id);
-        if node.ty.is("protostar.write") {
-            if let Ok(enc) = protostar_commands::render::encoding(scene.comp, node) {
-                let preset = protostar_nodes::write::youtube(node, enc);
-                let bake = protostar_nodes::write::bakes_lut(node);
-                rows.retain(|r| {
-                    // Keep conflicting values reachable so a reopened Write
-                    // can be fixed even after the output format changed.
-                    match r.param.as_str() {
-                        "bake_lut" => {
-                            return bake || (!preset && enc.file_type != protostar_nodes::write::FileType::Exr);
-                        }
-                        "view" if bake => return false,
-                        "youtube" if bake && !preset => return false,
-                        "colour_space"
-                            if bake && matches!(&r.stored, ParamValue::Const(Plain::Str(s)) if s.is_empty()) =>
-                        {
-                            return false;
-                        }
-                        _ => {}
-                    }
-                    render::relevant(enc, &r.param)
-                        && !(preset && matches!(r.param.as_str(), "quality" | "colour_space" | "display" | "view"))
-                });
-            } else {
-                rows.retain(|r| !r.param.starts_with("audio_") && r.param != "youtube");
-            }
+        let write = node.ty.is("protostar.write");
+        if write {
+            write::prepare(scene.comp, node, &mut rows);
         }
         let key = format!("name.{id}");
         let mut filter_here = false;
@@ -1419,7 +1412,7 @@ impl Properties {
                 ui.label(RichText::new(&ty).color(token::MUTED));
             }
             // In a wide pane the filter goes here, for a row more of settings.
-            filter_here = !compact_filter && !rows.is_empty() && ui.available_width() > 420.0;
+            filter_here = !write && !compact_filter && !rows.is_empty() && ui.available_width() > 420.0;
             if filter_here {
                 ui.add_space(12.0);
                 filter_field(ui, &mut self.filter, 180.0);
@@ -1480,17 +1473,11 @@ impl Properties {
         if node.is_group() {
             group(ui, scene, id, asks);
         }
-        if let Some((renders, range)) = scene.renders.filter(|_| node.ty.is("protostar.write")) {
-            render::buttons(
-                ui,
-                scene.comp,
-                id,
-                renders,
-                scene.images.and_then(|im| im.size(id)),
-                range,
-                scene.frame,
-                asks,
-            );
+        if write {
+            self.rect = Some(ui.available_rect_before_wrap());
+            fields.hovered = None;
+            write::panel(ui, scene, id, node, &rows, fields, asks);
+            return;
         }
         ui.separator();
 
@@ -1605,25 +1592,12 @@ impl Properties {
         if tabs || !filter_here {
             ui.horizontal_wrapped(head);
         }
-        if node.ty.is("protostar.write") && tabs && self.section.as_deref() == Some("Audio") {
-            render::audio::panel(ui, scene, id, node, asks);
-        }
         let find = self.filter.trim().to_lowercase();
         let shows = |r: &Row| {
             if find.is_empty() {
                 return r.spec.section == self.section;
             }
-            let term = r.spec.term.as_deref().unwrap_or_default();
-            let group = r.spec.group.as_deref().unwrap_or_default();
-            let label = r.label();
-            // A layer is found by its name, its input's and that of the node
-            // there too.
-            let look = scene.layer(r);
-            let now = r.value.as_ref().filter(|_| look.is_some()).and_then(Plain::as_str);
-            let from = look.and_then(|l| l.source).map(|s| [images::input_label(&s.input), s.name]);
-            let of = from.iter().flatten().map(String::as_str).chain(now);
-            let named = [label.as_str(), term, group, r.param.as_str()].into_iter().chain(of);
-            named.into_iter().any(|t| t.to_lowercase().contains(&find))
+            r.matches(scene, &find)
         };
         fields.hovered = None;
         self.rect = Some(ui.available_rect_before_wrap());
@@ -1937,6 +1911,10 @@ fn told(scene: &PropScene<'_>, id: Id, rows: &[&Row]) -> (String, bool) {
 
 /// The field that finds a setting by name.
 fn filter_field(ui: &mut Ui, text: &mut String, width: f32) -> egui::Response {
+    search_field(ui, text, width, "Filter parameters", "Filter the parameters")
+}
+
+fn search_field(ui: &mut Ui, text: &mut String, width: f32, hint: &str, name: &str) -> egui::Response {
     let (cell, _) = ui.allocate_exact_size(vec2(width.max(40.0), controls::ROW), Sense::hover());
     let id = ui.scope_id().with("filter");
     let ui = &mut ui.new_child(egui::UiBuilder::new().id_salt("filter face").max_rect(cell));
@@ -1946,11 +1924,11 @@ fn filter_field(ui: &mut Ui, text: &mut String, width: f32) -> egui::Response {
     ui.spacing_mut().interact_size.y = 0.0;
     let field = egui::TextEdit::singleline(text)
         .id(id)
-        .hint_text("Filter parameters")
+        .hint_text(hint)
         .frame(egui::Frame::NONE)
         .margin(egui::Margin::ZERO)
         .align(egui::Align2::LEFT_CENTER);
-    ui.put(at.shrink2(vec2(controls::PAD, 1.0)), field).accessible_name("Filter the parameters")
+    ui.put(at.shrink2(vec2(controls::PAD, 1.0)), field).accessible_name(name)
 }
 
 /// A group's recipe, looks and buttons.

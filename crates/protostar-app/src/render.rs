@@ -307,7 +307,15 @@ pub(crate) fn relevant(enc: Encoding, param: &str) -> bool {
     }
 }
 
-fn summary(ui: &mut Ui, comp: &Comp, node: &Node, path: &str, frames: u64, size: Option<[u32; 2]>) -> bool {
+fn summary(
+    ui: &mut Ui,
+    comp: &Comp,
+    node: &Node,
+    path: &str,
+    frames: u64,
+    size: Option<[u32; 2]>,
+    audio: &mut bool,
+) -> bool {
     let enc = match protostar_commands::render::encoding(comp, node) {
         Ok(e) => e,
         Err(e) => {
@@ -358,9 +366,7 @@ fn summary(ui: &mut Ui, comp: &Comp, node: &Node, path: &str, frames: u64, size:
                 ui.colored_label(token::WARN, "YouTube SDR needs an .mp4 destination.");
                 return false;
             }
-            let rate =
-                size.map_or(String::new(), |[w, h]| format!(" · {} kb/s", protostar_io::movie::sdr_kbps(w, h, [n, d])));
-            ui.small(format!("YouTube SDR · Rec.709 default view · High{rate}"));
+            ui.small(format!("YouTube SDR · Rec.709 default view · H.264 High · {}", sdr_rate(size, [n, d])));
         }
         match protostar_nodes::write::soundtrack(comp, node, comp.settings.frames.first) {
             Ok(Some(s)) => {
@@ -374,11 +380,17 @@ fn summary(ui: &mut Ui, comp: &Comp, node: &Node, path: &str, frames: u64, size:
                 .on_hover_text(s.path.display().to_string());
             }
             Ok(None) => {
-                ui.label(
-                    RichText::new(format!("No audio · {alpha} · Choose Audio or finish in your editor."))
-                        .small()
-                        .color(token::WARN),
-                );
+                ui.horizontal_wrapped(|ui| {
+                    let muted =
+                        node.params.get("audio_mute").and_then(|v| v.at(0.0)).and_then(|v| v.as_bool()) == Some(true);
+                    let state = if muted { "Audio muted" } else { "No audio" };
+                    ui.label(RichText::new(format!("{state} · {alpha}")).small().color(token::MUTED));
+                    *audio = ui
+                        .link(
+                            RichText::new(if muted { "Edit audio" } else { "Add audio" }).small().color(token::STAGED),
+                        )
+                        .clicked();
+                });
             }
             Err(e) => {
                 ui.colored_label(token::WARN, e.to_string());
@@ -389,64 +401,91 @@ fn summary(ui: &mut Ui, comp: &Comp, node: &Node, path: &str, frames: u64, size:
     true
 }
 
-/// The two delivery shortcuts set ordinary Write parameters. A saved shot
-/// and a manual codec change therefore need no separate preset state.
+/// With no file yet, an explicit movie codec can still drive the inspector
+/// and Save As. An invalid destination must still surface the encoder error.
+pub(crate) fn inspector_encoding(comp: &Comp, node: &Node) -> Option<Encoding> {
+    if target(comp, node).is_some() {
+        return protostar_commands::render::encoding(comp, node).ok();
+    }
+    let codec = match node.params.get("codec")?.at(0.)?.as_str()? {
+        "h264" => Codec::H264,
+        "prores422hq" => Codec::ProRes422Hq,
+        "prores4444" => Codec::ProRes4444,
+        _ => return None,
+    };
+    Some(Encoding { file_type: FileType::Movie, codec: Some(codec) })
+}
+
+pub(crate) fn sdr_rate(size: Option<[u32; 2]>, fps: [u32; 2]) -> String {
+    size.map_or_else(
+        || "Bitrate follows output size and frame rate".into(),
+        |[w, h]| {
+            let rate = protostar_io::movie::sdr_kbps(w & !1, h & !1, fps);
+            format!("{} Mb/s", f64::from(rate) / 1000.)
+        },
+    )
+}
+
+/// Presets are inferred from ordinary Write parameters, including on reopened shots.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MoviePreset {
     Review,
     Master,
+    YouTube,
 }
 
 impl MoviePreset {
-    fn label(self) -> &'static str {
+    pub(crate) const ALL: [Self; 3] = [Self::Review, Self::Master, Self::YouTube];
+
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Self::Review => "Review & Share",
             Self::Master => "Production Master",
+            Self::YouTube => "YouTube SDR",
         }
     }
 
-    fn tip(self) -> &'static str {
+    pub(crate) fn detail(self) -> &'static str {
         match self {
-            Self::Review => "H.264 MP4 for playback and sharing. Keeps your output colour and sound settings.",
-            Self::Master => {
-                "ProRes 422 HQ MOV for editing. Playback needs a ProRes player. Keeps your output colour and sound settings."
-            }
+            Self::Review => "H.264 · MP4",
+            Self::Master => "ProRes 422 HQ · MOV",
+            Self::YouTube => "H.264 · MP4 · Rec.709",
         }
     }
 
     pub(crate) fn ext(self) -> &'static str {
         match self {
-            Self::Review => "mp4",
+            Self::Review | Self::YouTube => "mp4",
             Self::Master => "mov",
         }
     }
 
     fn codec(self) -> &'static str {
         match self {
-            Self::Review => "h264",
+            Self::Review | Self::YouTube => "h264",
             Self::Master => "prores422hq",
         }
     }
 
     /// A Write with no destination can still suggest the right Save As filter.
     pub(crate) fn selected(comp: &Comp, node: &Node) -> Option<Self> {
-        let Some(path) = target(comp, node) else {
-            let codec = node.params.get("codec")?.at(0.0)?;
-            return [Self::Review, Self::Master].into_iter().find(|p| codec.as_str() == Some(p.codec()));
-        };
-        let enc = protostar_commands::render::encoding(comp, node).ok()?;
+        let enc = inspector_encoding(comp, node)?;
+        if enc.codec == Some(Codec::H264)
+            && target(comp, node).is_some_and(|p| !p.to_ascii_lowercase().ends_with(".mp4"))
+        {
+            return None;
+        }
         match enc.codec? {
-            Codec::H264
-                if path.to_ascii_lowercase().ends_with(".mp4") && !protostar_nodes::write::youtube(node, enc) =>
-            {
-                Some(Self::Review)
+            Codec::H264 if protostar_nodes::write::youtube(node, enc) => {
+                (!protostar_nodes::write::bakes_lut(node)).then_some(Self::YouTube)
             }
+            Codec::H264 => Some(Self::Review),
             Codec::ProRes422Hq => Some(Self::Master),
-            _ => None,
+            Codec::ProRes4444 => None,
         }
     }
 
-    fn destination(self, path: &str) -> String {
+    pub(crate) fn destination(self, path: &str) -> String {
         // Operate on the unexpanded filename so @OUT, versions and directories survive.
         let (dir, name) = path.split_at(path.rfind(['/', '\\']).map_or(0, |i| i + 1));
         let stem = Path::new(name).file_stem().and_then(|s| s.to_str()).unwrap_or(name);
@@ -455,14 +494,17 @@ impl MoviePreset {
         format!("{dir}{stem}.{}", self.ext())
     }
 
-    fn apply(self, node: &Node, id: Id) -> Ask {
+    pub(crate) fn apply(self, node: &Node, id: Id) -> Ask {
         let set = |param: &str, value: Json| json!({"cmd":"param.set","node":id,"param":param,"value":value});
         let mut requests = vec![
             set("file_type", json!("auto")),
             set("codec", json!(self.codec())),
             // YouTube SDR overrides the artist's display and view.
-            set("youtube", json!(false)),
+            set("youtube", json!(self == Self::YouTube)),
         ];
+        if self == Self::YouTube && protostar_nodes::write::bakes_lut(node) {
+            requests.push(set("bake_lut", json!(false)));
+        }
         if let Some(path) = node.params.get("path").and_then(|v| v.at(0.0))
             && let Some(path) = path.as_str().filter(|p| !p.trim().is_empty())
         {
@@ -472,24 +514,7 @@ impl MoviePreset {
     }
 }
 
-fn presets(ui: &mut Ui, comp: &Comp, node: &Node, id: Id, busy: bool, asks: &mut Vec<Ask>) {
-    let selected = MoviePreset::selected(comp, node);
-    let choices = [MoviePreset::Review, MoviePreset::Master];
-    ui.horizontal_wrapped(|ui| {
-        if ui.available_width() >= 370.0 {
-            ui.label("Export preset");
-        }
-        for preset in choices {
-            let active = selected == Some(preset);
-            let button = egui::Button::selectable(active, preset.label());
-            if ui.add_enabled(!busy, button).on_hover_text(preset.tip()).clicked() && !active {
-                asks.push(preset.apply(node, id));
-            }
-        }
-    });
-}
-
-/// A Write's buttons, at the top of Properties.
+/// Write footer. Returns true when the artist wants to open Audio.
 #[allow(clippy::too_many_arguments)]
 pub fn buttons(
     ui: &mut Ui,
@@ -500,46 +525,63 @@ pub fn buttons(
     [first, last]: [i64; 2],
     frame: f64,
     asks: &mut Vec<Ask>,
-) {
-    let Some(node) = comp.node(id) else { return };
-    presets(ui, comp, node, id, renders.busy(id), asks);
+) -> bool {
+    let Some(node) = comp.node(id) else { return false };
+    let mut audio = false;
     let here = frame.round() as i64;
     let missing = missing(comp, node, first, last);
     let destination = target(comp, node);
     let no_path = destination.is_none();
-    let valid = destination.as_deref().is_none_or(|p| summary(ui, comp, node, p, first.abs_diff(last) + 1, size));
-    let ready = valid && !renders.busy(id) && !node.disabled;
-    if let Some(why) = missing {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(why).color(token::WARN));
-            if no_path {
-                if ui.button("Choose a file…").clicked() {
-                    asks.push(Ask::Browse { node: id, param: "path".into() });
+    let movie = destination.as_deref().is_some_and(is_movie);
+    let side_by_side = movie && ui.available_width() >= 560.0;
+    let mut draw = |ui: &mut Ui, audio: &mut bool| {
+        let valid = destination.as_deref().is_none_or(|p| {
+            let width = ui.available_width() - if side_by_side { 164.0 } else { 0.0 };
+            ui.allocate_ui_with_layout(egui::vec2(width, 0.), egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui.set_width(width);
+                ui.spacing_mut().item_spacing.y = 1.;
+                summary(ui, comp, node, p, first.abs_diff(last) + 1, size, audio)
+            })
+            .inner
+        });
+        let ready = valid && !renders.busy(id) && !node.disabled;
+        if let Some(why) = missing {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(why).color(token::WARN));
+                if no_path {
+                    if ui.button("Choose a file…").clicked() {
+                        asks.push(Ask::Browse { node: id, param: "path".into() });
+                    }
+                } else if ui.button("Number the frames").on_hover_text("Puts #### before the extension").clicked() {
+                    let path = node.params.get("path").and_then(|v| v.at(0.0));
+                    let path = numbered(path.as_ref().and_then(|p| p.as_str()).unwrap_or_default());
+                    asks.push(Ask::send(json!({"cmd": "param.set", "node": id, "param": "path", "value": path})));
                 }
-            } else if ui.button("Number the frames").on_hover_text("Puts #### before the extension").clicked() {
-                let path = node.params.get("path").and_then(|v| v.at(0.0));
-                let path = numbered(path.as_ref().and_then(|p| p.as_str()).unwrap_or_default());
-                asks.push(Ask::send(json!({"cmd": "param.set", "node": id, "param": "path", "value": path})));
+            });
+        }
+        ui.horizontal_wrapped(|ui| {
+            let text = if first == last { format!("Render {first}") } else { format!("Render {first} to {last}") };
+            let main = crate::theme::main_button(&text).min_size(egui::vec2(0., 30.));
+            let r = ui.add_enabled(ready && missing.is_none(), main);
+            let r = r.on_hover_text("Writes the play range. I and O set where it starts and ends.");
+            if r.on_disabled_hover_text(why_not(node, renders.busy(id), missing)).clicked() {
+                asks.push(Ask::Render { node: id, first, last });
+            }
+            if first != last && !movie {
+                let r = ui.add_enabled(ready && !no_path, egui::Button::new("Render this frame"));
+                let r = r.on_hover_text(format!("Writes frame {here} only"));
+                if r.on_disabled_hover_text(why_not(node, renders.busy(id), missing)).clicked() {
+                    asks.push(Ask::Render { node: id, first: here, last: here });
+                }
             }
         });
+    };
+    if side_by_side {
+        ui.horizontal(|ui| draw(ui, &mut audio));
+    } else {
+        draw(ui, &mut audio);
     }
-    ui.horizontal_wrapped(|ui| {
-        let text = if first == last { format!("Render {first}") } else { format!("Render {first} to {last}") };
-        let main = egui::Button::new(RichText::new(text).color(token::ACCENT_INK)).fill(token::ACCENT);
-        let r = ui.add_enabled(ready && missing.is_none(), main);
-        let r = r.on_hover_text("Writes the play range. I and O set where it starts and ends.");
-        if r.on_disabled_hover_text(why_not(node, renders.busy(id), missing)).clicked() {
-            asks.push(Ask::Render { node: id, first, last });
-        }
-        let movie = target(comp, node).is_some_and(|p| is_movie(&p));
-        if first != last && !movie {
-            let r = ui.add_enabled(ready && !no_path, egui::Button::new("Render this frame"));
-            let r = r.on_hover_text(format!("Writes frame {here} only"));
-            if r.on_disabled_hover_text(why_not(node, renders.busy(id), missing)).clicked() {
-                asks.push(Ask::Render { node: id, first: here, last: here });
-            }
-        }
-    });
+    audio
 }
 
 fn why_not(node: &Node, busy: bool, missing: Option<&'static str>) -> &'static str {
@@ -583,6 +625,7 @@ mod tests {
         assert_eq!(master.destination(r"C:\v.2\shot_001.mp4"), r"C:\v.2\shot_001.mov");
         assert_eq!(master.destination("renders/####.png"), "renders/output.mov");
         assert_eq!(review.destination("renders/@SHOT.exr"), "renders/@SHOT.mp4");
+        assert_eq!(MoviePreset::YouTube.destination("@OUT/@SHOT.%04d.png"), "@OUT/@SHOT.mp4");
     }
 
     #[test]
