@@ -1,5 +1,26 @@
 # ProtoStar changelog
 
+## Unreleased · M3 point tracking and tracked titles
+
+**25 December 2026 · Windows source preview**
+
+### Track motion
+
+- **Track a feature.** Select Tracker2D on the Transform shelf, view it and add a point on a sharp corner. The inner square marks the pattern and the outer square shows the search area. Step or track in either direction. Analysis runs on full-resolution input in the background.
+- **Correct a weak match.** Low or ambiguous scores stop the run at the last reliable frame. Use **Fix frame**, move the hollow marker onto the feature and resume. You can trim, disable or remove individual tracks. A completed run is one Undo step.
+- **Export editable keys.** One point gives translation. Two or more points can also drive rotation and uniform scale. Match move an insert, stabilize the plate, send four clockwise points to CornerPin or animate a copy of a Roto. Export again after changing observations.
+- **Save and reopen.** Tracker2D passes the image through unchanged and saves observations inside the comp. Older builds need the new node to evaluate those comps. A tracker supports 32 points and 100,000 observations, with up to 10,000 frame advances per run.
+
+### Position text in the Viewer
+
+- **Place the title over the shot.** Pause, display the Merge and select the upstream Text. Drag inside the gold box to move it, hold Shift to lock an axis or drag a corner to resize around the opposite corner. The downstream Transform keeps its motion keys.
+- **Preserve animation.** One drag is one Undo step. Keyed controls update at the playhead. Position expressions lock placement and Size expressions hide the corners. Handles stay out of playback, comparisons and exports. View Text directly before a CornerPin, retime, reformat or masked Transform.
+- **Fix cached Viewer samples.** Probing a background pixel could hide nearby letters on a later sample. The engine now fills the required area of each new cache tile. A regression test checks both sample orders against a fresh render.
+
+### Try it
+
+Open **File → Open an example → Track a moving sign**. The [41-frame exercise](examples/track-a-sign/guide.md) uses generated images. The match move and title controls passed artist testing on 25 December. See the [tracking guide](docs/m3-tracking.md), [Text lesson](nodes/text/lesson.md#place-a-title-in-the-viewer) and [remaining M3 work](docs/roadmap.md).
+
 ## Unreleased · M2 Write presets and playback
 
 **22 December 2026 · Windows source preview**

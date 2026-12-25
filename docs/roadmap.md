@@ -22,4 +22,10 @@ The order below guides development. M6 and M7 remain proposals.
 
 The [Write panel](creator-release.md#4-listen-and-deliver) now shows three movie presets, searchable settings and a preview of the destination and encoding. YouTube SDR prepares a local MP4 for upload.
 
-Next steps include testing native UHD footage and shared storage, and reviewing the Write controls in production use.
+**M2 user testing passed on 23 December 2026.** The review covered playback, caching and the Write presets. Testing on native UHD footage, shared storage and clean installations remains open.
+
+## M3 · Tracking and title placement
+
+**Point tracking and tracked titles passed user testing on 25 December 2026.** Use [Tracker2D](m3-tracking.md) to measure motion and export a match move, stabilized plate, four-point CornerPin or animated Roto copy. The [moving sign exercise](../examples/track-a-sign/guide.md) shows how to attach a title. [Text handles](../nodes/text/lesson.md#place-a-title-in-the-viewer) let you adjust placement while retaining the tracking keys.
+
+**Next up is PlanarTracker.** Fit a moving surface, exclude foreground objects and test CornerPin and stabilization through a partial occlusion. Production checks for point tracking include fast moves, repeated texture, motion blur and longer sequences. Clone paint and lens tools follow.

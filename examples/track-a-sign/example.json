@@ -1,0 +1,24 @@
+{
+  "label": "Track a moving sign",
+  "summary": "Select Follow, add a point on the bright top left corner and track forward. Stabilize the plate or attach a title.",
+  "settings": { "format": { "width": 1280, "height": 720, "aspect": 1.0 }, "frames": { "first": 1001, "last": 1041 } },
+  "nodes": [
+    { "name": "Night", "type": "ramp", "params": { "shape": "radial", "start": [750, 190], "end": [1520, 830], "start_colour": [0.065, 0.105, 0.18, 1], "end_colour": [0.008, 0.012, 0.024, 1], "ease": "smooth" } },
+    { "name": "Sign", "type": "shape", "params": { "size": [480, 256], "colour": [0.02, 0.16, 0.23, 1] } },
+    { "name": "Rim", "type": "shape", "params": { "size": [480, 256], "border": 16, "colour": [0.35, 1.1, 1.4, 1] } },
+    { "name": "AddRim", "type": "merge", "inputs": { "a": "Rim", "b": "Sign" } },
+    { "name": "Stripe", "type": "shape", "params": { "position": [-106, 78], "size": [152, 12], "colour": [1.5, 0.55, 0.08, 1] } },
+    { "name": "AddStripe", "type": "merge", "inputs": { "a": "Stripe", "b": "AddRim" } },
+    { "name": "Move", "type": "transform", "params": { "translate": { "keys": [ { "frame": 1001, "value": [-160, 0] }, { "frame": 1021, "value": [0, -80] }, { "frame": 1041, "value": [160, 0] } ] } }, "inputs": { "in": "AddStripe" } },
+    { "name": "Plate", "type": "merge", "inputs": { "a": "Move", "b": "Night" } },
+    { "name": "Follow", "type": "tracker-2d", "inputs": { "in": "Plate" } },
+    { "name": "Title", "type": "text", "params": { "text": "TRANSIT", "typeface": "semibold", "size": 78, "position": [-160, -12], "colour": [1.1, 1.1, 1.1, 1] } },
+    { "name": "Mask", "type": "roto", "params": { "shapes": [{ "points": [[240,232],[720,232],[720,488],[240,488]], "feather": 2 }] } }
+  ],
+  "notes": [
+    { "label": "1. Build the sign", "nodes": ["Sign","Rim","AddRim","Stripe","AddStripe"], "colour": "#35536b" },
+    { "label": "2. Track the cyan corner", "nodes": ["Move","Plate","Follow"], "colour": "#356459" }
+  ],
+  "view": ["Follow","Title"],
+  "frame": 1001
+}

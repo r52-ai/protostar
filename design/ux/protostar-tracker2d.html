@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracker2D · ProtoStar interaction study</title>
+<style>
+:root{color-scheme:dark;--bg:#151517;--panel:#29292c;--field:#1e1e21;--rule:#404045;--fg:#f3f3f4;--muted:#b4b5bb;--gold:#ffb454;--cyan:#79d9e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1520px;padding:24px clamp(16px,3vw,54px) 20px;margin:auto}
+header,.row,.tabs,.spread,.brand,.actions,.group,.transport,footer{display:flex;align-items:center;gap:8px}
+header,.spread,footer{justify-content:space-between}
+header{padding-bottom:20px}
+.brand{font-size:16px;font-weight:600;gap:14px}
+.brand svg{width:28px;stroke:var(--gold);fill:none;stroke-width:1.7}
+small,.muted,footer,summary span{font-size:13px;color:var(--muted);font-weight:400}
+.brand small{border-left:1px solid var(--rule);padding-left:14px}
+h1,h2,p{margin:0}
+h1{font-size:17px;letter-spacing:-.3px}
+h2{font-size:14px;font-weight:600}
+button,select,input{font:inherit;font-size:13px;color:inherit;accent-color:var(--gold);cursor:pointer}
+button,select,input[type=number]{border:1px solid #ffffff0b;background:#39393f;border-radius:5px;padding:6px 10px;line-height:1.2;min-height:30px;white-space:nowrap}
+button:enabled:hover,select:hover{background:#4f5056}
+button:disabled{opacity:.43;cursor:default}
+button.accent{color:#24190f;background:var(--gold);font-weight:600}
+button.accent:enabled:hover{background:#ffca86}
+button.active{border-color:var(--cyan);color:var(--cyan);background:#264044}
+button.tab{border:0;border-radius:0;background:none;padding:12px 3px;margin:0 8px 0 0;font-size:14px;color:var(--muted);border-bottom:2px solid transparent}
+button.tab.active{color:var(--fg);border-bottom-color:var(--gold)}
+button.tab[aria-pressed=true]{font-weight:600}
+button:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(375px,405px);gap:4px;border:1px solid #3a3a40;background:#141416;border-radius:9px;overflow:hidden}
+article,aside{display:flex;flex-direction:column;min-width:0;background:var(--panel)}
+.tabs{padding:0 15px;border-bottom:1px solid var(--rule);height:44px;flex-shrink:0;background:#232326}
+.tabs>small{margin-left:auto}
+.tabs>strong{border-bottom:2px solid var(--gold);padding:11px 0 10px}
+.plate{flex:1;display:grid;place-items:center;background:#111113;min-height:360px;padding:14px}
+canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:none;max-height:72vh;object-fit:contain;cursor:grab}
+.transport{padding:12px 16px;border-top:1px solid var(--rule)}
+#frame{font:bold 15px Consolas,monospace;border-radius:4px;min-width:52px;background:var(--field);padding:5px;text-align:center}
+input[type=range]{width:100%;margin:0;min-width:55px}
+.scrub{flex:1;padding:1px 8px 0;position:relative}
+.ruler{font:12px Consolas,monospace;color:var(--muted);justify-content:space-between;display:flex}
+#coverage{position:absolute;height:2px;background:var(--cyan);bottom:0}
+#legend{padding:10px 16px;background:#222225;display:flex;flex-wrap:wrap;align-items:center;gap:20px;color:var(--muted);font-size:12px}
+.key{display:inline-block;vertical-align:-1px;width:11px;height:11px;border:1px solid var(--gold);margin-right:6px}
+.key.search{border-color:var(--cyan)}
+.key.trail{border:0;border-top:2px solid var(--cyan);height:5px;width:16px}
+section{padding:15px;border-bottom:1px solid var(--rule)}
+section:last-child{border:0}
+#name svg{width:31px;background:#324444;border-radius:7px;padding:5px;fill:none;stroke:#91ddd0;stroke-width:1.8}
+#name small{margin-left:4px}
+#name .muted{margin-left:auto}
+.group{flex-wrap:wrap;gap:6px}
+.group button{flex-grow:1}
+.actions{gap:5px}
+.actions button{flex:1;padding:6px 5px}
+#points{margin:12px 0;background:var(--field);border-radius:6px;max-height:150px;overflow:auto}
+.point{display:grid;align-items:center;grid-template-columns:25px 1fr 1fr 1fr;gap:6px;padding:4px 7px;border-left:2px solid transparent;font-size:13px}
+.point.on{background:#353538;border-left-color:var(--gold)}
+.point button{text-align:left;background:none;border:0;padding:0 2px}
+.point span:last-child{text-align:right;color:var(--cyan);font-size:12px}
+.mono{font:12px Consolas,monospace;color:var(--muted)}
+#status{margin:11px 0 0;color:var(--cyan);min-height:19px;font-size:13px}
+#status.warn{color:#ffce7b}
+summary{cursor:pointer;font-weight:600;margin-top:14px;font-size:13px}
+summary span{margin-left:10px;font-size:12px}
+.sliders label{display:grid;grid-template-columns:110px 1fr 60px;gap:10px;align-items:center;font-size:13px;margin-top:10px}
+output{text-align:right;font:13px Consolas,monospace}
+#export p{font-size:13px;color:var(--muted);min-height:37px}
+#export .group{margin:11px 0}
+#hint{padding-top:15px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+#hint p{color:#c4c4ca;font-size:13px}
+#hint strong{color:var(--fg);margin-right:8px}
+footer{border-top:1px solid #333336;margin-top:15px;padding-top:10px;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:930px){.workspace{grid-template-columns:1fr}.plate{min-height:0}header,footer{flex-wrap:wrap}.brand small,.tabs>small{display:none}aside{border-top:3px solid #141416}main{max-width:780px}#hint{grid-template-columns:1fr}#hint .row{flex-wrap:wrap}.actions{flex-wrap:wrap}}
+@media(max-width:500px){main{padding:10px}section{padding:12px}#legend{gap:9px}.point{grid-template-columns:22px 1fr 1fr 1fr}.ruler span:nth-child(even),.transport small,.hide-small{display:none}.transport{padding:10px 7px}.tabs{gap:4px}.tabs button{font-size:12px}}
+</style>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 1v7l6-3-3 6h10l-9 4 5 7-8-4-1 9-2-10-9 5 6-8-8-2 10-2z"/></svg>ProtoStar <small>Motion lab &nbsp; / &nbsp; Tracker2D</small></div>
+  <div class="row"><small class="hide-small">Interactive prototype</small><button id="reset">Reset demo</button></div>
+</header>
+<div class="workspace">
+<article>
+  <div class="tabs" role="group" aria-label="Preview"><button class="tab active" id="raw" aria-pressed="true">Plate</button><button class="tab" id="attach">Match move</button><button class="tab" id="steady">Stabilize</button><small>1280 × 720 &nbsp; · &nbsp; 24 fps</small></div>
+  <div class="plate"><canvas id="screen" width="1280" height="720" aria-label="Moving sign. Click Add point, then a corner. Drag a point to correct its position."></canvas></div>
+  <div id="legend"><span><i class="key"></i>Pattern</span><span><i class="key search"></i>Search area</span><span><i class="key trail"></i>Path</span><span id="readout" class="mono" style="margin-left:auto"></span></div>
+  <div class="transport"><button id="play" aria-label="Play preview">▶</button><output id="frame">1013</output><div class="scrub">
+    <div class="ruler"><span>1001</span><span>1011</span><span>1021</span><span>1031</span><span>1041</span></div>
+    <input id="seek" aria-label="Frame" type="range" min="1001" max="1041" value="1013"><div id="coverage"></div>
+  </div><small>41 frames</small></div>
+</article>
+<aside>
+  <div class="tabs"><strong>Properties</strong><small>Tracker2D</small></div>
+  <section id="name" class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M6 12h12M12 6v12"/><circle cx="12" cy="12" r="4"/></svg><h1>Follow</h1><small>Tracker2D</small><span class="muted">On</span></section>
+  <section>
+    <div class="group"><button id="add">+ Add point</button><button id="four" title="Place four markers clockwise on this frame">Four corners</button><button id="ref" title="Go to reference frame">Ref 1001</button><button id="setRef">Set reference</button></div>
+    <div id="points"></div>
+    <div class="group"><button id="before">Trim before</button><button id="after">Trim after</button><button id="remove">Remove point</button></div>
+  </section>
+  <section>
+    <div class="spread" style="margin-bottom:10px"><h2>Track points</h2><small>In 1001 &nbsp; Out 1041</small></div>
+    <div class="actions"><button id="back">Track back</button><button id="minus">Step back</button><button id="plus">Step forward</button><button class="accent" id="forward">Track forward</button><button id="cancel" hidden>Cancel tracking</button></div>
+    <p id="status" role="status"></p><button id="fix" hidden style="margin-top:8px">Fix frame 1022</button>
+    <details><summary>Match settings <span id="summary"></span></summary><div class="sliders">
+      <label>Pattern radius<input id="pattern" type="range" min="3" max="24" value="8"><output id="p"></output></label>
+      <label>Search radius<input id="search" type="range" min="1" max="80" value="24"><output id="s"></output></label>
+      <label>Min. match<input id="min" type="range" min="10" max="100" value="75"><output id="m"></output></label>
+    </div></details>
+  </section>
+  <section id="export">
+    <div class="spread"><h2>Export motion</h2><small id="span"></small></div>
+    <div class="group"><button id="title">Match move</button><button id="pin">CornerPin</button><button id="stabilize">Stabilize plate</button><button id="roto">Roto copy</button></div>
+    <p id="output"></p>
+  </section>
+</aside>
+</div>
+<div id="hint"><p><strong>Try it</strong>Track forward, then preview a match move. Turn on the obstruction to practice correcting a lost track.</p>
+<label class="row"><input id="occlude" type="checkbox"> Obstruction at 1022</label></div>
+<footer><span>Simulated motion and exports. The desktop app analyses image pixels and creates real keys.</span><span>File → Open an example → Track a moving sign</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('screen'), c=canvas.getContext('2d');
+const start=1001,end=1041;
+const corners=[[240,232],[720,232],[720,488],[240,488]];
+const shift=f=>[8*(f-start),-4*Math.min(f-start,end-f)];
+const move=([x,y],[dx,dy],k=1)=>[x+k*dx,y+k*dy];
+const range=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i);
+const keys=p=>Object.keys(p.keys).map(Number);
+const nearest=(p,f)=>p.keys[keys(p).reduce((a,b)=>Math.abs(a-f)<=Math.abs(b-f)?a:b)];
+let points,frame,reference,selected,placing,drag,mode,timer,tracking,restore,lost,number;
+function point(xy,f){return {name:'Point '+(++number),on:true,keys:{[f]:{xy,score:null}}}}
+function note(text,warn=false){$('status').textContent=text;$('status').classList.toggle('warn',warn)}
+function halt(){clearInterval(timer);timer=0;tracking=false;$('play').textContent='▶'}
+function reset(){
+  halt();frame=1013;reference=start;number=0;selected=0;placing=false;drag=null;mode='raw';lost=null;
+  points=[point(corners[0],start)];
+  for(let f=start+1;f<=frame;f++)points[0].keys[f]={xy:move(corners[0],shift(f)),score:99};
+  $('pattern').value=8;$('search').value=24;$('min').value=75;$('occlude').checked=false;
+  note('12 frames tracked. Continue to Out or scrub the path.');update();
+}
+function enabled(){return points.filter(p=>p.on)}
+function span(){
+  const a=enabled();if(!a.length)return null;
+  const lo=Math.max(...a.map(p=>keys(p)[0])),hi=Math.min(...a.map(p=>keys(p).at(-1)));
+  return lo<hi && reference>=lo && reference<=hi && a.every(p=>range(lo,hi).every(f=>p.keys[f]))?[lo,hi]:null;
+}
+function frameChange(f){halt();frame=f;placing=false;lost=null;note('Frame '+f+' · drag a marker to correct its position.');update()}
+function draw(){
+  const segment=span(), sample=segment?Math.max(segment[0],Math.min(frame,segment[1])):reference;
+  const pts=enabled(),base=pts[0];
+  const delta=segment?move(base.keys[sample].xy,base.keys[reference].xy,-1):[0,0];
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#101114';c.fillRect(0,0,1280,720);
+  if(mode==='steady')c.translate(-delta[0],-delta[1]);
+  const bg=c.createRadialGradient(720,190,0,650,290,860);
+  bg.addColorStop(0,'#365771');bg.addColorStop(1,'#102337');c.fillStyle=bg;c.fillRect(0,0,1280,720);
+  c.fillStyle='#b6ecff19';
+  for(let i=0;i<23;i++)for(let j=0;j<13;j++)c.fillRect(28+i*56,24+j*56,2,2);
+  const [x,y]=move(corners[0],shift(frame));
+  c.save();c.shadowColor='#0007';c.shadowBlur=35;c.shadowOffsetY=12;c.fillStyle='#51dee6';c.fillRect(x,y,480,256);c.restore();
+  const ink=c.createLinearGradient(x,y,x+480,y+256);ink.addColorStop(0,'#086273');ink.addColorStop(1,'#084153');
+  c.fillStyle=ink;c.fillRect(x+16,y+16,448,224);
+  c.fillStyle='#ffae45';c.fillRect(x+58,y+200,152,12);
+  if(mode==='attach'||mode==='pin'){
+    c.fillStyle='#fff';c.font='600 76px Segoe UI, sans-serif';c.textAlign='center';
+    c.fillText('TRANSIT',480+shift(reference)[0]+delta[0],375+shift(reference)[1]+delta[1]);
+    if(mode==='pin'){c.strokeStyle='#ffb454';c.lineWidth=3;c.beginPath();pts.forEach((p,i)=>c[i?'lineTo':'moveTo'](...p.keys[sample].xy));c.closePath();c.stroke()}
+  }
+  if(mode==='roto'){c.fillStyle='#ffffff55';c.strokeStyle='#ffb454';c.lineWidth=3;const box=[240+shift(reference)[0]+delta[0],232+shift(reference)[1]+delta[1],480,256];c.fillRect(...box);c.strokeRect(...box)}
+  if($('occlude').checked&&frame===1022){c.fillStyle='#1c1f28dd';c.fillRect(x-27,y-80,90,430);c.fillStyle='#ffb454';c.fillRect(x-28,y-80,3,430)}
+  if(mode!=='raw')return;
+  for(const [i,p] of points.entries()){
+    const obs=p.keys[frame],pos=obs||nearest(p,frame);
+    const [mx,my]=pos.xy,col=!p.on?'#aaa':i===selected?'#ffb454':'#71e7f3';
+    c.lineWidth=2;c.strokeStyle='#89f5ff';c.beginPath();
+    for(const f of keys(p)){const xy=p.keys[f].xy;c[p.keys[f-1]?'lineTo':'moveTo'](...xy)}
+    c.stroke();
+    const box=(r,color)=>{c.lineWidth=4;c.strokeStyle='#061119c0';c.strokeRect(mx-r,my-r,2*r,2*r);c.lineWidth=2;c.strokeStyle=color;c.strokeRect(mx-r,my-r,2*r,2*r)};
+    if(obs&&p.on){if(i===selected)box(+$('search').value + +$('pattern').value,'#89f5ff');box(+$('pattern').value,col)}
+    c.beginPath();c.arc(mx,my,5,0,2*Math.PI);c.strokeStyle='#131516';c.lineWidth=3;c.stroke();c.strokeStyle=col;c.lineWidth=2;c.stroke();
+    if(obs){c.fillStyle=col;c.fill()}
+    const label=p.name+(obs?'':' · missing'),width=obs?96:188,lx=Math.min(mx+22,1270-width),ly=my>660?my-55:my+21;
+    c.fillStyle='#0d1116df';c.beginPath();c.roundRect(lx,ly,width,35,6);c.fill();c.fillStyle=col;c.font='19px Consolas,monospace';c.textAlign='left';c.fillText(label,lx+9,ly+24);
+  }
+}
+function update(){
+  const live=enabled(),seg=span(),p=points[selected],obs=p?.keys[frame];
+  const ready=live.length && !placing && live.every(t=>t.keys[frame]);
+  $('frame').value=frame;$('seek').value=frame;$('ref').textContent='Ref '+reference;
+  $('add').textContent=placing?'Cancel placement':'+ Add point';$('add').classList.toggle('active',placing);
+  canvas.style.cursor=placing?'crosshair':'grab';
+  $('points').replaceChildren();
+  points.forEach((t,i)=>{
+    const row=document.createElement('div');row.className='point'+(i===selected?' on':'');
+    const a=keys(t),k=t.keys[frame];
+    row.innerHTML='<input type="checkbox" aria-label="Enable '+t.name+'"><button>'+t.name+'</button><span class="mono">'+a[0]+'–'+a.at(-1)+'</span><span>'+(!k?'No sample':k.score==null?'Manual':k.score+'% match')+'</span>';
+    const on=row.firstChild;on.checked=t.on;on.disabled=tracking;
+    on.onchange=()=>{t.on=on.checked;mode='raw';update()};
+    row.children[1].onclick=()=>{selected=i;mode='raw';update()};$('points').append(row);
+  });
+  $('readout').textContent=obs?'X '+obs.xy[0].toFixed(1)+'   Y '+obs.xy[1].toFixed(1):'No sample';
+  const a=p?keys(p):[frame];
+  $('coverage').style.left=(a[0]-start)*2.5+'%';$('coverage').style.width=(a.at(-1)-a[0])*2.5+'%';
+  for(const id of ['back','minus','plus','forward']){$(id).hidden=tracking;$(id).disabled=!ready||(id==='back'||id==='minus'?frame===start:frame===end)}
+  $('fix').hidden=lost===null;$('fix').textContent='Fix frame '+lost;$('cancel').hidden=!tracking;
+  for(const id of ['before','after','remove','seek','setRef','ref','play','add','four','occlude','pattern','search','min'])$(id).disabled=!!tracking;
+  $('setRef').disabled=tracking||reference===frame;
+  $('before').disabled=tracking||!obs||a[0]===frame;$('after').disabled=tracking||!obs||a.at(-1)===frame;
+  $('remove').disabled=tracking||!p;$('add').disabled=tracking||points.length>=32;
+  for(const id of ['raw','steady','attach']){$(id).disabled=tracking||(id!=='raw'&&!seg);$(id).classList.toggle('active',mode===id);$(id).setAttribute('aria-pressed',mode===id)}
+  for(const id of ['title','pin','stabilize','roto'])$(id).disabled=tracking||!seg||(id==='pin'&&live.length!==4);
+  $('span').textContent=seg?seg.join('–'):'Awaiting samples';
+  $('output').textContent=!seg?'Track two or more frames with a shared reference.':mode==='raw'?'Preview a title or steady the plate. CornerPin needs four points in clockwise order.':
+    'Previewing '+({steady:'inverse Transform',attach:'title on a Transform',pin:'CornerPin',roto:'a tracked matte'})[mode]+' · '+(seg[1]-seg[0]+1)+' keyed frames. Scrub to inspect.';
+  $('p').value=$('pattern').value+' px';$('s').value=$('search').value+' px';$('m').value=$('min').value+'%';
+  $('summary').textContent='Pattern '+$('p').value+'   ·   Search '+$('s').value+'   ·   '+$('m').value;
+  draw();
+}
+function run(dir,once){
+  halt();mode='raw';lost=null;tracking=true;restore={points:structuredClone(points),frame};
+  function step(){
+    const next=frame+dir;
+    for(const p of enabled()){
+      if(p.keys[next]?.score===null)continue;
+      const [x,y]=p.keys[frame].xy;
+      const corner=corners.some(v=>{const [cx,cy]=move(v,shift(frame));return Math.hypot(x-cx,y-cy)<+$('pattern').value*1.35});
+      const fail=!corner?'Choose a sharp corner.':+$('search').value<8?'Increase Search radius to 8 px or more.':$('occlude').checked&&next===1022?'Obstruction at frame 1022.':+$('min').value>99?'Match below threshold.':'';
+      if(fail){halt();lost=next;note(p.name+' · '+fail+' Last good frame '+frame+'.',true);update();return}
+    }
+    for(const p of enabled()){
+      if(p.keys[next]?.score===null)continue;
+      p.keys[next]={xy:move(move(p.keys[frame].xy,shift(frame),-1),shift(next)),score:99};
+    }
+    frame=next;
+    if(once||frame===end||frame===start)halt();
+    note((tracking?'Tracking':'Tracked to')+' frame '+frame+'.');update();
+  }
+  timer=setInterval(step,70);step();
+}
+for(const [id,d] of [['back',-1],['minus',-1],['plus',1],['forward',1]])$(id).onclick=()=>run(d,id==='minus'||id==='plus');
+$('cancel').onclick=()=>{halt();points=restore.points;frame=restore.frame;note('Cancelled. Points restored.');update()};
+$('fix').onclick=()=>{frameChange(lost);mode='raw';note('Click or drag each hollow marker to set its position.');update()};
+$('reset').onclick=reset;
+$('play').onclick=()=>{
+  if(timer){halt();return}
+  const [lo,hi]=(mode!=='raw'&&span())||[start,end];if(frame>=hi||frame<lo)frame=lo;
+  $('play').textContent='Ⅱ';timer=setInterval(()=>{frame++;if(frame>=hi)halt();update()},1000/24);
+};
+$('seek').oninput=()=>frameChange(+$('seek').value);
+$('ref').onclick=()=>frameChange(reference);
+$('setRef').onclick=()=>{reference=frame;mode='raw';note('New resting pose at '+frame+'.');update()};
+$('add').onclick=()=>{halt();mode='raw';placing=!placing;lost=null;note(placing?'Click a corner of the sign. Esc cancels.':'Placement cancelled.');update()};
+$('four').onclick=()=>{halt();mode='raw';reference=frame;number=0;selected=0;placing=false;lost=null;points=corners.map(v=>point(move(v,shift(frame)),frame));note('Four corners seeded. Track in either direction.');update()};
+$('remove').onclick=()=>{halt();points.splice(selected,1);selected=Math.max(0,selected-1);mode='raw';note('Point removed.');update()};
+for(const id of ['before','after'])$(id).onclick=()=>{halt();const p=points[selected];for(const f of keys(p))if(id==='before'?f<frame:f>frame)delete p.keys[f];mode='raw';note('Kept frame '+frame+'.');update()};
+for(const [id,target] of Object.entries({raw:'raw',attach:'attach',steady:'steady',title:'attach',pin:'pin',stabilize:'steady',roto:'roto'})){
+  $(id).onclick=()=>{halt();mode=target;placing=false;note(mode==='raw'?'Drag a marker to correct it.':'Press play or scrub the preview.');update()};
+}
+for(const id of ['pattern','search','min'])$(id).oninput=update;
+$('occlude').onchange=()=>{const on=$('occlude').checked;if(on){reset();$('occlude').checked=true;note('Track forward to try recovery at 1022.')}update()};
+function position(e){const r=canvas.getBoundingClientRect(),scale=Math.min(r.width/1280,r.height/720);return [(e.clientX-r.left-r.width/2)/scale+640,(e.clientY-r.top-r.height/2)/scale+360]}
+canvas.onpointerdown=e=>{
+  if(tracking||mode!=='raw')return;
+  halt();const xy=position(e);
+  if(placing){if(!points.length)reference=frame;points.push(point(xy,frame));selected=points.length-1;placing=false;note('Manual point placed.');update();return}
+  const i=points.findIndex(p=>p.on&&Math.hypot(...move(nearest(p,frame).xy,xy,-1))<23);
+  if(i<0)return;selected=i;drag=i;canvas.setPointerCapture(e.pointerId);update();
+};
+canvas.onpointermove=e=>{if(drag===null)return;const [x,y]=position(e);points[drag].keys[frame]={xy:[Math.max(0,Math.min(1279,x)),Math.max(0,Math.min(719,y))],score:null};update()};
+canvas.onpointerup=e=>{if(drag===null)return;if(!points[drag].keys[frame])canvas.onpointermove(e);drag=null;note('Manual point at '+frame+'. Track to continue.');update()};
+canvas.onpointercancel=()=>{drag=null};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(tracking)$('cancel').click();else if(placing)$('add').click();else halt()}});
+reset();
+</script>
+</html>

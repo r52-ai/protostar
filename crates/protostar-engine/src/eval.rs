@@ -482,7 +482,11 @@ impl Engine {
             }
             stats.tiles_cached += held[step].len();
             stats.tiles_rendered += todo[step].len();
-            let missing = todo[step].iter().fold(Rect::EMPTY, |r, id| r.union(&id.rect())).intersect(&need);
+            // Cache entries are whole tiles. Even a one-pixel Viewer probe
+            // must supply enough input to fill the rest of each missing tile.
+            // Otherwise a later hit can return the plate in place of a title.
+            let missing =
+                todo[step].iter().fold(Rect::EMPTY, |r, id| r.union(&id.rect())).intersect(&prep.info.data_window);
             if missing.is_empty() {
                 continue;
             }

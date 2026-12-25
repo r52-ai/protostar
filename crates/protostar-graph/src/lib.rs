@@ -23,6 +23,7 @@ pub mod port;
 pub mod recipe;
 pub mod registry;
 pub mod shape;
+pub mod tracking;
 pub mod value;
 
 pub use comp::{Comp, Level, Ports, Settings, UpdateMode, Viewer, knob_fits, output_port};

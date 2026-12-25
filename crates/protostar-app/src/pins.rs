@@ -11,6 +11,9 @@
 //! Both nodes keep their places in pixels, y down, as the viewer does, so
 //! there is nothing to turn over.
 
+mod text;
+pub(crate) use text::TextHandles;
+
 use egui::{Color32, CursorIcon, Pos2, Sense, Stroke, Ui, Vec2};
 use protostar_graph::{Id, Node, ParamValue, Plain};
 use serde_json::{Value as Json, json};

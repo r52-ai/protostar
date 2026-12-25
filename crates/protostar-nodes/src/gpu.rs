@@ -36,7 +36,7 @@ pub fn kernel(folder: &str) -> Option<Arc<dyn Kernel>> {
         "noise" => Arc::new(Noise),
         "shape" => Arc::new(Shape),
         "corner-pin" => Arc::new(CornerPin),
-        "time-offset" | "frame-hold" => Arc::new(PassThrough),
+        "time-offset" | "frame-hold" | "tracker-2d" => Arc::new(PassThrough),
         "copy-matte" => Arc::new(CopyMatte),
         "despill" => Arc::new(Despill),
         "erode" => Arc::new(Erode),

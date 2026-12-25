@@ -4,9 +4,9 @@
 
 ProtoStar is a node-based 2D compositor for artists, students and educators. Follow a signal through the graph, change a setting and compare the result in the viewer. Lessons sit beside the image so you can try each idea as you read.
 
-**M2 development · Windows first.** Build the desktop app and command-line tools from this repository. The preview is pre-beta. Use a copy of your shot and a separate render folder.
+**M3 development · Windows first.** Build the desktop app and command-line tools from this repository. The preview is pre-beta. Use a copy of your shot and a separate render folder.
 
-[Read the changelog](CHANGELOG.md) for playback improvements, the optional EXR disk cache and the redesigned Write panel.
+[Track a moving sign](examples/track-a-sign/guide.md) with Tracker2D and position a title directly over the shot. The example generates all 41 frames locally. See the [tracking guide](docs/m3-tracking.md) and [changelog](CHANGELOG.md).
 
 Try the [M2 colour workflow](docs/m2-colour.md) to grade a shot with Curves and HueCorrect, compare [display LUTs](docs/display-lut.md) and read the Viewer scopes. Use [Media & relink](docs/m2-media.md) to find missing frames, preview a folder move and undo it in one step. Follow the [roadmap](docs/roadmap.md) for upcoming work.
 
@@ -29,6 +29,14 @@ cargo run --locked --release -p protostar-app
 ```
 
 Open **Learn** for a built-in exercise or choose **File → Open an example** to explore a graph. The [Creator walkthrough](docs/creator-release.md) covers green screen, titles, playback and delivery.
+
+## Attach a title to a moving sign
+
+1. Choose **File → Open an example → Track a moving sign**. At frame 1001, select **Follow**, click **Add point** and click the top left corner of the cyan border. Click **Track forward**.
+2. Choose **Title** under **Insert**, then click **Match move**. Connect the new Transform to input A of a Merge and **Plate** to B.
+3. View the Merge and pause at frame 1022. Select **Title** in the graph. Drag the gold box to move TRANSIT or drag a corner to resize it. Hold **Shift** while moving to lock one axis. Scrub to see the title follow the sign.
+
+![Four points tracked on the generated sign in ProtoStar](docs/images/tracker-2d.png)
 
 ## Try the timing map
 

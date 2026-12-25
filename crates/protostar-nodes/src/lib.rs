@@ -86,6 +86,8 @@ pub mod text;
 pub mod time_offset;
 #[path = "../../../nodes/time-warp/reference.rs"]
 pub mod time_warp;
+#[path = "../../../nodes/tracker-2d/reference.rs"]
+pub mod tracker;
 #[path = "../../../nodes/transform/reference.rs"]
 pub mod transform;
 #[path = "../../../nodes/write/reference.rs"]
@@ -335,6 +337,12 @@ pub const BUILTINS: &[Builtin] = &[
         manifest: include_str!("../../../nodes/time-warp/node.toml"),
         lesson: include_str!("../../../nodes/time-warp/lesson.md"),
         op: || Arc::new(time_warp::TimeWarp),
+    },
+    Builtin {
+        folder: "tracker-2d",
+        manifest: include_str!("../../../nodes/tracker-2d/node.toml"),
+        lesson: include_str!("../../../nodes/tracker-2d/lesson.md"),
+        op: || Arc::new(tracker::Tracker2D),
     },
     Builtin {
         folder: "transform",

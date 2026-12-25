@@ -57,6 +57,84 @@ fn fitted_titles_reflow_and_ease_without_fading_twice() {
 }
 
 #[test]
+fn probing_a_plate_before_a_moved_title_does_not_erase_letters_from_the_cached_tile() {
+    let mut b = Bench::new();
+    b.comp.settings.format.width = 1280;
+    b.comp.settings.format.height = 720;
+    let plate = b.add("protostar.constant@1", None);
+    let title = b.add("protostar.text@1", None);
+    b.set(title, "text", Plain::from("TRANSIT")).unwrap();
+    b.set(title, "size", Plain::Float(78.)).unwrap();
+    b.set(title, "position", Plain::floats([0., -12.])).unwrap();
+    let moving = b.add("protostar.transform@1", Some(title));
+    b.set(moving, "translate", Plain::floats([-160., 0.])).unwrap();
+    let composite = b.add("protostar.merge@1", Some(plate));
+    b.connect(composite, "a", moving);
+
+    // Both points lie in the same output tile. A probe under the type
+    // needs no glyph pixels by itself. The rest of that tile still does.
+    let sample = |x, y| at(&b.render(composite, Some(Rect::new(x, y, x + 1, y + 1))).unwrap(), x, y);
+    let full = b.render(composite, None).unwrap();
+    let letter = at(&full, 333, 343);
+    let background = at(&full, 400, 440);
+    assert!(letter[0] > 0.9 && background[0] < 0.2);
+    for first in [(400, 440), (333, 343)] {
+        b.engine.clear_cache();
+        sample(first.0, first.1);
+        assert_eq!(sample(333, 343), letter);
+        assert_eq!(sample(400, 440), background);
+        // The transform also needs both input tiles across x=512.
+        let tile = Rect::new(256, 256, 512, 512);
+        let warm = b.render(composite, Some(tile)).unwrap();
+        assert!(warm.pixels("rgba", tile) == full.pixels("rgba", tile));
+    }
+}
+
+#[test]
+fn title_handles_use_full_outlines_through_templates_motion_and_clipping() {
+    let mut b = Bench::new();
+    let id = b.add("protostar.text@1", None);
+    b.comp.settings.frames.first = 1001;
+    b.comp.settings.format.width = 1280;
+    b.comp.settings.format.height = 720;
+    b.set(id, "text", Plain::from("A wide title\nSecond line")).unwrap();
+    b.set(id, "tracking", Plain::Float(0.15)).unwrap();
+    b.set(id, "align", Plain::from("right")).unwrap();
+    b.set(id, "typeface", Plain::from("mono")).unwrap();
+    b.set(id, "ease", Plain::Int(8)).unwrap();
+    let measured = |b: &Bench, frame| {
+        let req = b.request(id, frame, None);
+        let plan = b.engine.plan(&req).unwrap();
+        let shape = protostar_nodes::text::placement(&plan.ctx(plan.top.unwrap())).unwrap();
+        (plan.info.data_window, shape)
+    };
+    for layout in ["lower", "bug", "card"] {
+        b.set(id, "layout", Plain::from(layout)).unwrap();
+        let (drawn, shape) = measured(&b, 1010.);
+        let block = shape.unwrap();
+        assert_eq!(drawn, block.ink.expand(block.padding, block.padding));
+        assert!(block.fit_size.is_finite() && block.fit_size > 0.);
+    }
+    b.set(id, "motion", Plain::from("reveal")).unwrap();
+    let (half, half_box) = measured(&b, 1005.);
+    let (full, full_box) = measured(&b, 1010.);
+    assert_eq!(half_box, full_box);
+    assert!(half.width() < full.width());
+    b.set(id, "motion", Plain::from("slide")).unwrap();
+    let (moving, moving_box) = measured(&b, 1005.);
+    let moving_box = moving_box.unwrap();
+    assert!(moving.x0 < full.x0);
+    assert_eq!(moving_box.ink.x0 - moving_box.padding, moving.x0);
+    b.set(id, "layout", Plain::from("free")).unwrap();
+    b.set(id, "position", Plain::floats([-450., 0.])).unwrap();
+    let (clipped, whole) = measured(&b, 1010.);
+    assert_eq!(clipped.x0, 0);
+    assert!(whole.unwrap().ink.x0 < 0);
+    b.set(id, "text", Plain::from("  ")).unwrap();
+    assert!(measured(&b, 1010.).1.is_none());
+}
+
+#[test]
 fn resizing_moves_cached_titles_and_shapes_like_a_cold_render() {
     use protostar_engine::Proxy;
     for ty in ["protostar.shape@1", "protostar.text@1"] {

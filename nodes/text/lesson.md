@@ -10,6 +10,25 @@ line breaks and spaces. Choose **Apply** or press Ctrl+Enter to commit the
 whole title in one undo step. Escape cancels the draft. The compact field
 marks line breaks with ↵.
 
+### Place a title in the Viewer
+
+Pause on a frame where the words are visible. View the Merge and select
+the **Text** node in the graph. Drag anywhere inside the gold box to move
+the title. Hold **Shift** to move it horizontally or vertically. Drag any
+corner to change **Size** proportionally while keeping the opposite corner
+in place. Undo once to reverse a whole drag.
+
+For a tracked sign, keep the Merge in the Viewer and select the original
+Text upstream of the match move. Position the words against the plate.
+The tracked Transform keeps its keys. If Position or Size already has
+keys, editing that control updates it at the playhead. Otherwise the
+change applies across the shot.
+
+If you cannot see the box, select Text and press **2** to view it directly
+in slot 2. This also works before a CornerPin or a retime. A Position
+expression locks placement. A Size expression leaves movement available
+and hides the corners. Use a separate **Transform** to rotate the lettering.
+
 **Layout** fits a lower third, a corner text bug or an end card to the
 current format. **Position** nudges the fitted block. **Title** contains
 the background colour, a viewer-only 10% guide, and a choice of fade,
@@ -29,7 +48,7 @@ clears the file and uses the selected built-in font in one undoable edit.
 | Font | font | One of ProtoStar's own fonts. |
 | Font file | font file | A font of yours instead. Under More. |
 | Size | size | How big the type is, in pixels. |
-| Position | translate | Where its middle is, from the middle of the frame. |
+| Position | translate | Offset in pixels from the frame centre or the fitted layout. Right and down are positive. |
 | Align | justify | Which side of Position the lines sit on. |
 | Tracking | tracking | Extra space between letters. |
 | Line spacing | leading | The distance from line to line. |

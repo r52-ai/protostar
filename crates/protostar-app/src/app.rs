@@ -230,6 +230,7 @@ pub struct App {
     /// Bumped each time the session is replaced (New, Open).
     generation: u64,
     media: crate::media::Media,
+    tracking: crate::tracker::Jobs,
     pub(crate) registry: Arc<Registry>,
     pub keys: Keys,
     pub layout: Layout,
@@ -359,6 +360,7 @@ impl App {
             session,
             generation: 0,
             media: crate::media::Media::new(&cc.egui_ctx),
+            tracking: crate::tracker::Jobs::default(),
             registry,
             keys: Keys::default(),
             layout,
@@ -522,6 +524,12 @@ impl App {
         let [a, b] = self.range.unwrap_or([f.first, f.last]);
         let a = a.clamp(f.first, f.last);
         [a, b.clamp(a, f.last)]
+    }
+
+    /// Whether analysis of a Tracker2D node is pending.
+    #[must_use]
+    pub fn tracking(&self) -> bool {
+        self.tracking.running()
     }
 
     /// Whether the viewer is playing.
@@ -937,6 +945,25 @@ impl App {
                 Ask::SampleSource(id) => {
                     self.turn_wipe_off();
                     self.viewer.sample_source(id, self.session.comp(), self.session.registry());
+                }
+                Ask::ShowTracker(id) => {
+                    self.playing = None;
+                    self.answer(vec![Ask::Select(vec![id]), Ask::View(id)], ctx);
+                }
+                Ask::Track { node, end } => self.track(ctx, node, end),
+                Ask::CancelTrack => self.tracking.cancel(ctx),
+                Ask::ExportTracks { node, request } => {
+                    if let Some(result) = self.send(request)
+                        && let Ok(id) = serde_json::from_value::<Id>(result["id"].clone())
+                        && let Some(n) = self.session.comp().node(id)
+                    {
+                        let next = if n.inputs.get("in").is_some_and(Option::is_some) {
+                            "Select it and press 1 to view the result."
+                        } else {
+                            "Connect the insert to its image input."
+                        };
+                        crate::tracker::notify(ctx, node, format!("Created {}. {next}", n.name), false);
+                    }
                 }
                 Ask::View(id) => {
                     self.viewer.stop_peek();
@@ -2434,7 +2461,46 @@ impl App {
         }
     }
 
+    fn track_stamp(&self) -> Option<crate::tracker::Stamp> {
+        if self.playing.is_some() || self.session.in_transaction() {
+            return None;
+        }
+        Some(crate::tracker::Stamp {
+            node: self.selected()?,
+            doc: (self.generation, self.session.rev()),
+            frame: self.frame,
+        })
+    }
+
+    fn track(&mut self, ctx: &egui::Context, node: Id, end: i64) {
+        self.playing = None;
+        self.answer(vec![Ask::Select(vec![node])], ctx);
+        let Some(stamp) = self.track_stamp() else {
+            return;
+        };
+        let comp = self.session.comp();
+        match self.viewer.colour(&comp.settings.colour.config) {
+            Ok(colour) => {
+                let with =
+                    crate::images::With { engine: self.viewer.engine().0, registry: self.registry.clone(), colour };
+                self.tracking.start(ctx, stamp, end, comp.clone(), with);
+            }
+            Err(e) => crate::tracker::notify(ctx, node, e, true),
+        }
+    }
+
+    fn finish_tracking(&mut self, ctx: &egui::Context) {
+        if let Some((id, last, request)) = self.tracking.poll(ctx, self.track_stamp()) {
+            if self.send(request).is_some() {
+                self.frame = last as f64;
+            } else {
+                crate::tracker::notify(ctx, id, "Couldn't save the run. Your points are unchanged.".into(), true);
+            }
+        }
+    }
+
     fn refresh_media(&mut self) {
+        self.tracking.invalidate();
         self.playing = None;
         self.viewer.update_now();
         self.viewer.forget_files();
@@ -2495,6 +2561,7 @@ impl App {
         }
         self.refresh_changes();
         self.refresh_screen();
+        self.finish_tracking(&ctx);
         let typing = std::mem::replace(&mut self.typing, ctx.egui_wants_keyboard_input()) || self.typing;
         let helped = self.studio.as_ref().is_some_and(|s| s.help.on());
         let over = self.library.on || self.library.dialog.is_some() || helped || self.media.open;

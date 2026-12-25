@@ -36,7 +36,7 @@ use crate::handles::{BoxScene, TransformBox};
 use crate::keys::Action;
 use crate::overlay::View;
 use crate::peek::{self, Part, Peek};
-use crate::pins::{PinScene, Pins};
+use crate::pins::{PinScene, Pins, TextHandles};
 use crate::play::{AHEAD, KEEP, Kept, Lead, Player, Playing};
 use crate::roto::{RotoScene, RotoTool};
 use crate::theme::{self, token};
@@ -275,6 +275,7 @@ pub struct ViewerPanel {
     handles: TransformBox,
     /// A CornerPin's or a Shape's handles.
     pins: Pins,
+    text_handles: TextHandles,
     /// The frame the Transform box is on, and what it was worked out for.
     box_size: Option<(BoxKey, [f64; 2])>,
     /// Where the image sits, for the overlays.
@@ -361,6 +362,7 @@ impl ViewerPanel {
             roto: RotoTool::default(),
             handles: TransformBox::default(),
             pins: Pins::default(),
+            text_handles: TextHandles::default(),
             box_size: None,
             view_at: None,
             files: Thumbs::new({
@@ -1934,7 +1936,7 @@ impl ViewerPanel {
     }
 
     /// The selected node's overlay: a Roto's shapes, a Transform's box, or
-    /// a CornerPin's or Shape's handles.
+    /// a CornerPin's, Shape's or Text's handles.
     #[allow(clippy::too_many_arguments)]
     fn overlay(
         &mut self,
@@ -1946,9 +1948,47 @@ impl ViewerPanel {
         (snap_key, snap): ((u64, u64), &Comp),
         asks: &mut Asks,
     ) {
-        let Some((id, node)) = scene.selection.last().and_then(|id| Some((*id, scene.comp.node(*id)?))) else { return };
+        let selected = scene.selection.last().and_then(|id| Some((*id, scene.comp.node(*id)?)));
         let editable = scene.playing.is_none();
+        let text_target = selected.filter(|(_, n)| {
+            n.ty.is("protostar.text")
+                && !n.disabled
+                && editable
+                && !scene.comp.viewer.wipe.on
+                && scene.preview.is_none()
+                && self.peek.is_none()
+        });
+        if let Some((id, _)) = text_target
+            && let Some(output) = self.slot(scene.comp).1
+            && let Ok(colour) = self.colour(&scene.comp.settings.colour.config)
+        {
+            asks.panel.extend(self.text_handles.show(ui, view, scene, &colour, id, output));
+        } else {
+            self.text_handles.cancel();
+        }
+        let Some((id, node)) = selected else { return };
         match node.ty.id.as_str() {
+            "protostar.tracker-2d"
+                if !node.disabled
+                    && self.slot(scene.comp).1 == Some(id)
+                    && !scene.comp.viewer.wipe.on
+                    && self.peek.is_none() =>
+            {
+                let ready = self.current.as_ref().is_some_and(|f| {
+                    self.submitted.as_ref() == Some(&f.key) && f.a.is_some() && f.key.staged.is_none()
+                });
+                let key = (snap_key, id, frame);
+                let size = match self.box_size {
+                    Some((k, s)) if k == key => s,
+                    _ => {
+                        let s = self.input_size(snap, id, frame, scene.registry);
+                        self.box_size = Some((key, s));
+                        s
+                    }
+                };
+                let on = PinScene { id, node, frame, size, editable: editable && ready };
+                asks.panel.extend(crate::tracker::overlay(ui, painter, view, &on));
+            }
             "protostar.text"
                 if node.params.get("guides").and_then(|v| v.at(frame)).is_some_and(|p| p.as_bool() == Some(true)) =>
             {

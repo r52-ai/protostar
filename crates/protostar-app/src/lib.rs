@@ -79,6 +79,7 @@ pub mod teach;
 pub mod theme;
 pub mod thumbs;
 pub mod time;
+mod tracker;
 pub mod tracks;
 pub mod viewer;
 pub mod wheels;

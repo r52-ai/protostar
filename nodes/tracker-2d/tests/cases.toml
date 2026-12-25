@@ -1,0 +1,11 @@
+# Analysis must never affect image evaluation on either backend.
+[[case]]
+name = "raw-image-is-unchanged"
+input = "ramp:300x40"
+expect = "input"
+
+[[case]]
+name = "small-search-preserves-hdr"
+input = "ramp:128x96"
+params = { pattern = 4, search = 8, threshold = 0.95 }
+expect = "input"

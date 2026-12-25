@@ -217,6 +217,48 @@ struct Title {
     bounds: Rect,
     background: [f32; 4],
     opacity: f32,
+    pad: i32,
+    fit: f64,
+    slide: f64,
+}
+
+const UNCLIPPED: Rect = Rect::new(-100000000, -100000000, 100000000, 100000000);
+
+/// The complete, moving title before a reveal or the frame trims it.
+/// Padding stays fixed in pixels as the lettering scales about `anchor`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placement {
+    pub ink: Rect,
+    pub padding: i32,
+    pub anchor: [f64; 2],
+    /// Largest type size that fits a template. Free titles have no layout limit.
+    pub fit_size: f64,
+}
+
+/// Measure with the renderer's font, spacing, alignment and animation, without
+/// rasterizing any tiles. An empty title has no handles.
+///
+/// # Errors
+/// Returns the same font or parameter error as rendering the title.
+pub fn placement(ctx: &Ctx<'_>) -> Result<Option<Placement>> {
+    let laid = title(ctx)?;
+    let ink = window(&laid.paths, UNCLIPPED);
+    if ink.is_empty() {
+        return Ok(None);
+    }
+    let position = ctx.numbers("position")?;
+    let mut anchor = [f64::from(ctx.format.width) * 0.5, f64::from(ctx.format.height) * 0.5];
+    // Fitted layouts grow from the corner or centre used in title().
+    match ctx.str("layout")? {
+        "bug" => anchor = [f64::from(ink.x1), f64::from(ink.y0)],
+        "lower" => anchor = [f64::from(ink.x0), f64::from(ink.y1)],
+        "card" => anchor = [f64::from(ink.x0 + ink.x1) * 0.5, f64::from(ink.y0 + ink.y1) * 0.5],
+        _ => {
+            anchor[0] += position.first().copied().unwrap_or_default() - laid.slide;
+            anchor[1] += position.get(1).copied().unwrap_or_default();
+        }
+    }
+    Ok(Some(Placement { ink, padding: laid.pad, anchor, fit_size: ctx.f64("size")? * laid.fit }))
 }
 
 fn progress(ctx: &Ctx<'_>) -> Result<f64> {
@@ -252,15 +294,17 @@ fn title(ctx: &Ctx<'_>) -> Result<Title> {
     let opacity = if motion == "reveal" { 1.0 } else { t as f32 };
     let mut background = [0.0; 4];
     let mut pad = 0;
+    let mut fit = f64::INFINITY;
     if !paths.is_empty() && layout != "free" {
-        let raw = window(&paths, Rect::new(-100000000, -100000000, 100000000, 100000000));
+        let raw = window(&paths, UNCLIPPED);
         let (iw, ih) = (f64::from(raw.width().max(1)), f64::from(raw.height().max(1)));
         let (width, height) = match layout {
             "bug" => (0.22, 0.08),
             "lower" => (0.74, 0.17),
             _ => (0.74, 0.55),
         };
-        let scale = (width * w / iw).min(height * h / ih).min(1.0);
+        fit = (width * w / iw).min(height * h / ih);
+        let scale = fit.min(1.0);
         let offset = ctx.numbers("position")?;
         let (x, y) = match layout {
             "bug" => (w * 0.87 - iw * scale, h * 0.13),
@@ -274,9 +318,10 @@ fn title(ctx: &Ctx<'_>) -> Result<Title> {
         background = ctx.rgba("backplate")?;
         pad = (w.min(h) * 0.02).round() as i32;
     }
-    if motion == "slide" {
+    let slide = if motion == "slide" { w * 0.08 * (1.0 - t) } else { 0.0 };
+    if slide != 0.0 {
         for p in paths.iter_mut().flatten() {
-            p[0] -= w * 0.08 * (1.0 - t);
+            p[0] -= slide;
         }
     }
     let mut bounds = window(&paths, format);
@@ -289,7 +334,7 @@ fn title(ctx: &Ctx<'_>) -> Result<Title> {
     if t == 0.0 {
         bounds = Rect::EMPTY;
     }
-    Ok(Title { paths, bounds, background, opacity })
+    Ok(Title { paths, bounds, background, opacity, pad, fit, slide })
 }
 
 impl Op for Text {
@@ -315,7 +360,7 @@ impl Op for Text {
     fn render(&self, ctx: &Ctx<'_>, _: &ImageInfo, tile: TileId, _: &[Option<Input>]) -> Result<Tile> {
         let colour = ctx.rgba("colour")?;
         let r = tile.rect();
-        let Title { paths, bounds, background: bg, opacity } = title(ctx)?;
+        let Title { paths, bounds, background: bg, opacity, .. } = title(ctx)?;
         let cover = cover(&paths, r);
         let mut plane = Plane::zero();
         for y in r.y0..r.y1 {

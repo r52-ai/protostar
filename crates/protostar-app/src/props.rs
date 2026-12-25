@@ -294,6 +294,22 @@ pub fn summary(comp: &Comp, registry: &Registry, recipes: &Library, id: Id, fram
         return format!("{n} node{}", if n == 1 { "" } else { "s" });
     }
     let Some(m) = registry.get(&node.ty) else { return format!("{} isn't in this build", node.ty.id) };
+    if node.ty.is("protostar.tracker-2d")
+        && let Some(ParamValue::Const(v)) = node.params.get("tracks")
+        && let Some(points) = v.get("points").and_then(Plain::as_list)
+    {
+        let enabled = points.iter().filter(|p| p.get("enabled").and_then(Plain::as_bool) == Some(true)).count();
+        let total = points.len();
+        return if total == 0 {
+            "Add a point".into()
+        } else if enabled != total {
+            format!("{enabled}/{total} enabled")
+        } else if total == 1 {
+            "1 point".into()
+        } else {
+            format!("{total} points")
+        };
+    }
     let Some(template) = &m.summary else { return m.label.clone() };
     let mut out = String::new();
     let mut rest = template.as_str();
@@ -1078,6 +1094,10 @@ fn control(
             });
             fields.show_error(ui, &key);
         }
+        ParamType::Tracks => {
+            let n = value.get("points").and_then(Plain::as_list).map_or(0, <[Plain]>::len);
+            ui.label(format!("{n} tracks"));
+        }
         ParamType::Curve | ParamType::HueCurve => {
             let n = value.as_list().map_or(0, <[Plain]>::len);
             ui.label(RichText::new(format!("{n} points")).color(token::MUTED));
@@ -1374,6 +1394,7 @@ impl Properties {
         let ty = manifest.map_or_else(|| node.ty.id.clone(), |m| m.label.clone());
         let mut rows = rows(scene, id);
         let write = node.ty.is("protostar.write");
+        let tracker = node.ty.is("protostar.tracker-2d");
         if write {
             write::prepare(scene.comp, node, &mut rows);
         }
@@ -1412,7 +1433,7 @@ impl Properties {
                 ui.label(RichText::new(&ty).color(token::MUTED));
             }
             // In a wide pane the filter goes here, for a row more of settings.
-            filter_here = !write && !compact_filter && !rows.is_empty() && ui.available_width() > 420.0;
+            filter_here = !write && !tracker && !compact_filter && !rows.is_empty() && ui.available_width() > 420.0;
             if filter_here {
                 ui.add_space(12.0);
                 filter_field(ui, &mut self.filter, 180.0);
@@ -1472,6 +1493,12 @@ impl Properties {
         }
         if node.is_group() {
             group(ui, scene, id, asks);
+        }
+        if tracker {
+            self.rect = Some(ui.available_rect_before_wrap());
+            fields.hovered = None;
+            crate::tracker::panel(ui, scene, id, node, &rows, fields, asks);
+            return;
         }
         if write {
             self.rect = Some(ui.available_rect_before_wrap());
@@ -1533,6 +1560,21 @@ impl Properties {
                     ));
                 }
             }
+        }
+        if node.ty.is("protostar.text") && self.filter.is_empty() {
+            let driven = |name| node.params.get(name).is_some_and(protostar_graph::ParamValue::has_expr);
+            let tip = if node.disabled {
+                "Enable Text to place it in the Viewer."
+            } else if driven("position") {
+                "An expression controls Position. Edit the expression to move the title."
+            } else if driven("size") {
+                "Drag the title to move it. An expression controls Size."
+            } else {
+                "Drag the title to move  ·  Shift locks an axis  ·  Drag a corner to resize"
+            };
+            ui.label(RichText::new(tip).small().color(token::MUTED)).on_hover_text(
+                "View the composite or select Text and press 1 to see the title on its own. Pause playback to edit.",
+            );
         }
         if node.ty.is("protostar.text")
             && node

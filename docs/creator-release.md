@@ -1,6 +1,6 @@
 # ProtoStar Creator walkthrough
 
-**Windows source preview · 22 December 2026**
+**Windows source preview · 25 December 2026**
 
 Use a copy of your project and a separate render folder. For a first pass, make a 24 fps, 1920 × 1080 project. Keep a copy of any original movie and any external sound mix. Movie I/O needs **ffmpeg** and **ffprobe**. Audio audition also needs **ffplay**. No network account or AI service is required.
 
@@ -47,6 +47,9 @@ To shift a branch after the Read, leave the Read unplaced. Connect [TimeOffset](
 5. For an independent matte branch, grade Keyer **matte** with **MatteGrade**. Measure coverage at key frames. Adjust black and white points before gamma and softness. Reapply it to a despilled, straight foreground with **CopyMatte** and Premultiply enabled. Multiplying an already associated foreground again darkens edges.
 
 ## 3. Add titles and effects
+
+- Pause with the Merge in the Viewer and select **Text**. Drag the gold box to move the lettering. Hold **Shift** to move along one axis or drag a corner to resize around the opposite corner. A drag is one Undo step.
+- To attach a title to a moving object, try [Tracker2D](m3-tracking.md) with the [moving sign example](../examples/track-a-sign/guide.md). Adjust the original Text to leave the match move intact. For a CornerPin or retime, select Text and press **2** to edit it directly.
 
 - Use **Text → Layout** to choose Lower third, Corner bug or End card. Enter the name and role on separate lines. Set Align to Left for a nameplate. Under **Title**, choose Slide and fade, set Duration to 96 and Ease frames to 12. At 24 fps this gives a four-second title with half-second transitions. Set the background alpha to zero to remove the panel.
 - Try **Masked reveal** and **Fade**. Choose **Title guides** to see a 10% margin while editing. Change the project format to 1080 × 1920 on a copy, reframe the subject and check the lettering. The layouts fit text. Use a transparent Read plus Transform for a graphic logo.

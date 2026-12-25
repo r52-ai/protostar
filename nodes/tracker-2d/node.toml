@@ -1,0 +1,61 @@
+[node]
+id = "protostar.tracker-2d"
+version = 1
+category = "transform"
+label = "Tracker2D"
+summary = "point tracking"
+quick = []
+aka = ["Tracker", "Point Tracker", "Motion tracking", "Track", "Match Move", "Stabilize", "Tracker 2D"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.tracks]
+type = "tracks"
+default = { version = 1, reference = 1, points = [] }
+animatable = false
+label = "Tracks"
+term = "motion"
+tip = "Place points on distinct features in the Viewer. Track to the play range limits, then export editable animation."
+
+[params.pattern]
+type = "int"
+default = 8
+min = 3
+max = 24
+range = [3, 24]
+unit = "px"
+animatable = false
+label = "Pattern radius"
+term = "pattern"
+tip = "Radius of the reference patch in full-resolution pixels. Include edges in two directions."
+
+[params.search]
+type = "int"
+default = 24
+min = 1
+max = 80
+range = [1, 80]
+unit = "px"
+animatable = false
+label = "Search radius"
+term = "search"
+tip = "Largest movement to search per frame in each direction, in full-resolution pixels. A wider search costs more."
+
+[params.threshold]
+type = "float"
+default = 0.75
+min = 0.1
+max = 1.0
+range = [0.1, 1.0]
+animatable = false
+label = "Min. match"
+term = "confidence"
+tip = "Stop before accepting a match below this correlation. Repetitive or flat patches can also stop a track."
+
+[kernel]
+roi = "code"

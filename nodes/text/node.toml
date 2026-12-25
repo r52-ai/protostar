@@ -47,7 +47,7 @@ max = 4000.0
 unit = "px"
 label = "Size"
 term = "size"
-tip = "The size of the type, in pixels. Capitals are about 0.7 of it tall."
+tip = "Type size in pixels. Drag a corner in the Viewer to resize proportionally. Fitted layouts limit how large the title can grow."
 
 [params.position]
 type = "vec2"
@@ -56,7 +56,7 @@ range = [-960.0, 960.0]
 unit = "px"
 label = "Position"
 term = "translate"
-tip = "Where the text's middle is, in pixels from the middle of the frame: right, and down."
+tip = "Drag inside the title box in the Viewer. Shift locks one axis. Positive values move right and down from the centre or fitted layout."
 
 [params.align]
 type = "enum"
