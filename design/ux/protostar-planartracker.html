@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProtoStar · PlanarTracker motion lab</title>
+<style>
+:root{color-scheme:dark;--accent:#ffb454;--cyan:#79daca;--bg:#161719;--panel:#252629;--border:#3c3d42;--dim:#afb2ba;--ink:#f3f3f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.48 "Segoe UI",system-ui,sans-serif}
+main{max-width:1600px;margin:auto;padding:0 2.4vw}header,.row,.tabs,.status,footer,.rail{display:flex;align-items:center;gap:10px}
+header{height:76px;justify-content:space-between}.brand{font-weight:650;font-size:20px}.brand svg{width:25px;fill:var(--accent)}
+.brand span{padding-left:18px;border-left:1px solid var(--border);margin-left:12px;font-size:14px;font-weight:400}
+small,.sub,footer,.brand span{color:var(--dim)}small{font-size:12px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,29%);gap:5px;background:#0e0f11;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+article,aside{background:var(--panel);min-width:0}article{display:flex;flex-direction:column}
+button,select{font:inherit;font-size:13px;line-height:1.3;color:var(--ink);background:#383a3f;border:1px solid #46484e;border-radius:5px;padding:6px 10px;cursor:pointer}
+button:hover:enabled{background:#484a51}button:disabled{opacity:.48;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.primary{color:#251905;background:var(--accent);border-color:transparent;font-weight:650}
+button.primary:hover:enabled{background:#ffc881}
+.tabs{height:46px;padding:0 14px;border-bottom:1px solid var(--border);gap:4px}.tabs strong{font-weight:600;margin-right:10px}
+.tab{background:transparent;color:var(--dim);border-color:transparent}.tab[aria-pressed=true]{background:#494b52;color:white}
+.spacer{flex:1}.stage{position:relative;display:grid;place-items:center;background:#101113;flex:1;overflow:hidden}
+#stage{position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;background:radial-gradient(ellipse at 84% 10%,#345369,#0a1c2b 80%)}
+#stage:before{content:'';position:absolute;inset:0;background:linear-gradient(169deg,#151d29 0 12%,#5d737f 12.1% 12.3%,transparent 12.5% 81%,#122834 81.2% 83%,#10202f 83.2%),repeating-linear-gradient(95deg,#02152752 0 18px,transparent 19px 181px);opacity:.65}
+.card{position:absolute;left:0;top:0;transform-origin:0 0;width:960px;height:540px;display:grid;align-content:center;text-align:center;line-height:1.16;font-weight:650;font-size:98px;letter-spacing:.08em;color:#e4ffff;background:radial-gradient(#437583 1.5px,transparent 2px) 0 0 / 7px 7px,linear-gradient(135deg,#19435b,#01636a);border:7px solid #41c9c3;box-shadow:0 0 0 15px #0d1b25,0 0 0 19px #516675,0 24px 50px 19px #03111c99}
+.card small{font:24px Consolas,monospace;letter-spacing:.16em;color:#bae6ef;margin-top:26px}
+#art{color:#fff7f0;background:linear-gradient(135deg,#0c2453,#10828b);letter-spacing:0;box-shadow:none;border:0;padding:0 78px}
+#art small{border-top:6px solid #65f2e1;margin-top:22px;padding-top:26px;color:#ffc87c}
+#view{position:absolute;inset:0;display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none;cursor:crosshair}
+.status{min-height:38px;padding:6px 16px;border-bottom:1px solid var(--border);font-size:12px;gap:18px;flex-wrap:wrap}
+.legend{display:flex;align-items:center;gap:7px}.dot{width:9px;height:9px;display:inline-block;background:var(--cyan);border-radius:2px}
+.dot.ref{background:var(--accent)}.dot.excl{background:#efa0cf;border-radius:50%}
+.mono,output{font:13px Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}.rail{padding:12px 14px 14px}#frame{background:#17181b;padding:8px 10px;border-radius:4px;font-size:15px}
+#play{border-radius:50%;background:#eee;color:#111;height:32px;width:32px;border:0;padding:0}
+.track{flex:1;display:grid;gap:4px}.ruler{display:flex;justify-content:space-between;font:11px Consolas,monospace;color:var(--dim)}input[type=range]{margin:0;width:100%;accent-color:var(--accent);height:11px}
+#keys{display:flex;gap:1px;height:4px}#keys b{flex:1;background:#42444b}
+h1,h2,p{margin:0}h1{font-size:17px}h2{font-size:14px;font-weight:600}
+aside .tabs strong{border-bottom:2px solid var(--accent);height:100%;display:grid;align-items:center}
+section{padding:15px 16px;border-bottom:1px solid var(--border)}section:last-child{border:0}
+.icon{background:#324644;color:var(--cyan);width:31px;height:31px;border-radius:7px;display:grid;place-items:center}.icon svg{width:22px}
+.group{flex-wrap:wrap;gap:7px}.space{justify-content:space-between}.mt{margin-top:12px}
+.accent,#coverage{color:var(--cyan)}label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}input[type=checkbox]{accent-color:var(--cyan);margin:0;width:15px;height:15px}
+#support{display:grid;grid-template-columns:1fr auto;gap:9px;background:#1c1d20;border-radius:5px;padding:10px 12px;align-items:center;font-size:13px}
+.meter{grid-column:1/3;height:3px;background:var(--border);overflow:hidden}.meter i{display:block;background:var(--cyan);height:100%}
+#read{font-size:14px;color:var(--cyan)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}.actions button{padding:8px 2px}
+#message{min-height:42px;font-size:13px;margin-top:11px;color:#ced1d7}#message.warn{color:var(--accent)}
+#export .row button{flex:1}
+footer{padding:15px 1px;justify-content:space-between;flex-wrap:wrap;font-size:12px}
+kbd{font:12px system-ui;border:1px solid #52545a;border-radius:4px;padding:2px 6px}
+[hidden]{display:none!important}
+@media(max-width:980px){.workspace{grid-template-columns:1fr}main{padding:0 12px}header{height:58px}.hide{display:none}.brand span{font-size:13px;margin-left:3px;padding-left:10px}section{padding:11px 15px}}
+@media(max-width:610px){.tabs button{padding:6px}.rail{padding:12px 8px}.brand{font-size:16px}.tabs strong{margin-right:2px}.status{gap:10px}.tabs{padding:0 8px}.brand svg{width:19px}}
+</style></head><body>
+<main>
+<header><div class="row brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.2 9L24 12l-9.8 2.2L12 24l-2.2-9.8L0 12l9.8-3z"/></svg>ProtoStar <span>Motion lab <span class="hide" style="border:0;margin:0;padding:0"> / PlanarTracker</span></span></div>
+<div class="row"><small class="hide">Interactive prototype</small><button id="reset">Reset demo</button></div></header>
+<div class="workspace">
+<article>
+<div class="tabs"><strong>Viewer</strong><button class="tab" id="raw">Plate</button><button class="tab" id="after">Replacement</button><button class="tab" id="steady">Stabilized</button><div class="spacer"></div><small class="hide">960 × 540 &nbsp; · &nbsp; 24 fps</small></div>
+<div class="stage"><div id="stage"><div id="panel" class="card">STANDBY<small>TRANSIT &nbsp; / &nbsp; CONCOURSE</small></div><div class="card" id="art" hidden>NORTHBOUND<small>LINE 08 &nbsp; / &nbsp; PLATFORM 4 &nbsp; / &nbsp; 18:42</small></div><canvas id="view" width="1920" height="1080" aria-label="Transit screen. Drag the four handles or the body to adjust the plane."></canvas></div></div>
+<div class="status"><span class="legend"><i class="dot ref"></i>First corner</span><span class="legend"><i class="dot"></i>Surface</span><span class="legend"><i class="dot excl"></i>Excluded</span><div class="spacer"></div><small class="mono" id="coverage"></small></div>
+<div class="rail"><button id="play" aria-label="Play or pause">▶</button><output id="frame">1001</output><div class="track"><div class="ruler"><span>1001</span><span>1011</span><span>1021</span><span>1031</span><span>1041</span></div><input id="seek" aria-label="Frame" type="range" min="1001" max="1041" value="1001"><div id="keys"></div></div></div>
+</article>
+<aside>
+<div class="tabs"><strong>Properties</strong><small>PlanarTracker</small></div>
+<section>
+<div class="row"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4l17 3-2 14L4 19zM11 6l-1 13M4 11l15 3"/></svg></div><h1>Surface</h1><span class="sub">PlanarTracker</span></div>
+<div class="row group mt"><button id="draw">Redraw here</button><button id="ref">Ref 1001</button><button id="setref">Set reference</button></div>
+<div class="row space mt"><label><input type="checkbox" id="grid" checked>Grid</label><label><input type="checkbox" id="exclude" checked>Show exclusion matte</label></div>
+<div class="mt" id="support"><span id="quality">Surface support</span><output id="read"></output><div class="meter"><i id="fill"></i></div></div>
+</section>
+<section><div class="row space"><h2>Track surface</h2><small>In 1001 &nbsp; Out 1041</small></div>
+<div class="actions mt"><button id="prev">Step back</button><button id="next">Step forward</button><button id="back">Track back</button><button id="run" class="primary">Track forward</button></div>
+<p id="message" role="status"></p>
+<div class="row group"><button id="stop" hidden>Cancel tracking</button><button id="correct" hidden>Use nearest pose</button></div>
+</section>
+<section id="export"><div class="row space"><h2>Export motion</h2><small class="mono" id="span"></small></div>
+<div class="row mt"><button id="pin">CornerPin</button><button id="stab">Stabilize plate</button></div>
+<p class="mt"><small>Preview the insert or hold the display at the reference pose. Exports in the desktop app create editable keys.</small></p></section>
+</aside>
+</div>
+<footer><span>Simulation · Motion and support are illustrative. The desktop node measures plate pixels.</span><span><kbd>Space</kbd> Play &nbsp; <kbd>Esc</kbd> Cancel</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), c=$('view').getContext('2d');
+const poses=[[[168,124],[704,124],[704,424],[168,424]],[[184,82],[776,136],[732,430],[164,412]],[[270,104],[802,54],[838,422],[293,390]]];
+const names=['top left','top right','bottom right','bottom left'];
+let f,ref,mode,keys,manual,draft,drag,timer,run,preview,info;
+const copy=q=>q.map(p=>p.slice());
+function plate(t){
+  const i=t>1021?1:0, a=(t-1001-20*i)/20;
+  return poses[i].map((p,k)=>p.map((v,j)=>v*(1-a)+a*poses[i+1][k][j]));
+}
+function matrix(q){
+  const [a,b,e,d]=q;
+  const s=a.map((v,i)=>v-b[i]+e[i]-d[i]), p=b.map((v,i)=>v-e[i]), r=d.map((v,i)=>v-e[i]);
+  const det=p[0]*r[1]-r[0]*p[1],g=(s[0]*r[1]-r[0]*s[1])/det,h=(p[0]*s[1]-s[0]*p[1])/det;
+  return [b[0]-a[0]+g*b[0],d[0]-a[0]+h*d[0],a[0],b[1]-a[1]+g*b[1],d[1]-a[1]+h*d[1],a[1],g,h,1];
+}
+function inverse(m){
+  const co=(i,j)=>m[(i+1)%3*3+(j+1)%3]*m[(i+2)%3*3+(j+2)%3]-m[(i+1)%3*3+(j+2)%3]*m[(i+2)%3*3+(j+1)%3];
+  const det=m[0]*co(0,0)+m[1]*co(0,1)+m[2]*co(0,2);
+  return m.map((_,i)=>co(i%3,Math.floor(i/3))/det);
+}
+function map(m,[x,y]){
+  const w=m[6]*x+m[7]*y+m[8];
+  return [(m[0]*x+m[1]*y+m[2])/w,(m[3]*x+m[4]*y+m[5])/w];
+}
+function warp(id,q){
+  const [a,b,x,d,e,y,g,h]=matrix(q),k=$('stage').clientWidth/960;
+  $(id).style.transform='matrix3d('+[k*a/960,k*d/960,0,g/960,k*b/540,k*e/540,0,h/540,0,0,1,0,k*x,k*y,0,1].join(',')+')';
+}
+function inside(q,p){
+  return q.every(([x,y],i)=>{
+    const [u,v]=q[(i+1)%4];
+    return (u-x)*(p[1]-y)-(v-y)*(p[0]-x)>=0;
+  });
+}
+function valid(q){
+  return q.every(([x,y],i)=>{
+    const [u,v]=q[(i+1)%4],[s,t]=q[(i+2)%4];
+    return (u-x)*(t-y)-(v-y)*(s-x)>120;
+  });
+}
+function path(q,colour,width,close=false,fill=null){
+  c.beginPath();q.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+  if(close)c.closePath();if(fill){c.fillStyle=fill;c.fill()}
+  c.strokeStyle=colour;c.lineWidth=width;c.stroke();
+}
+const nearest=()=>[...keys.keys()].sort((a,b)=>Math.abs(a-f)-Math.abs(b-f))[0];
+function redraw(){
+  const src=plate(f),on=keys.has(f),pose=drag?.value||keys.get(nearest());
+  const pin=mode==='after',steady=mode==='steady';
+  const hold=steady?inverse(matrix(pose)):null, base=matrix(keys.get(ref));
+  const transform=p=>steady?map(base,map(hold,p)):p;
+  const actual=src.map(transform);
+  warp('panel',actual);
+  $('art').hidden=!pin;
+  if(pin)warp('art',pose);
+  c.setTransform(2,0,0,2,0,0);
+  c.clearRect(0,0,960,540);
+  const x=1050-28.5*(f-1001);
+  const post=[[x-16,0],[x+82,0],[x+16,540],[x-82,540]].map(transform);
+  const glow=c.createLinearGradient(x-50,270,x+50,270);
+  glow.addColorStop(0,'#111a25');glow.addColorStop(.15,'#223346');glow.addColorStop(1,'#080f19');
+  path(post,'#09131d',3,true,glow);
+  path([[x-5,0],[x-71,540]].map(transform),'#ffb453',3);
+  if(mode==='raw'){
+    if($('exclude').checked)path(post,'#f29ac2',1.6,true,'#f394c02f');
+    const q=draft||pose;
+    if(q.length===4&&$('grid').checked){
+      const m=matrix(q);
+      for(let i=1;i<6;i++){
+        const t=i/6;
+        for(const line of [[[0,t],[1,t]],[[t,0],[t,1]]])path(line.map(p=>map(m,p)),'#91e9e9a8',1.1);
+      }
+    }
+    if(q.length>1){
+      path(q,'#061726c0',4,q.length===4);
+      path(q,on?'#7ae1d6':'#ffb454',1.7,q.length===4);
+    }
+    q.forEach(([x,y],i)=>{
+      c.fillStyle=on?(i?'#80f1e2':'#ffb454'):'#141921';
+      c.strokeStyle=on?'#111':'#ffb454';c.lineWidth=2;
+      c.fillRect(x-6,y-6,12,12);c.strokeRect(x-6,y-6,12,12);
+    });
+  }
+  const support=manual.has(f)?100:Math.round(94-37*Math.exp(-((f-1021)**2)/60));
+  $('read').textContent=on?(manual.has(f)?'Manual':support+'%'):'No sample';
+  $('fill').style.width=(on?support:0)+'%';
+  $('quality').textContent=manual.has(f)?'Anchor frame':'Surface support';
+  $('coverage').textContent=keys.size+' / 41 frames';$('seek').value=$('frame').textContent=f;
+  $('ref').textContent='Ref '+ref;
+  const frames=[...keys.keys()],lo=Math.min(...frames),hi=Math.max(...frames);
+  $('span').textContent=keys.size>1?lo+'–'+hi:'No motion yet';
+  [...$('keys').children].forEach((tick,i)=>tick.style.background=manual.has(1001+i)?'#ffb454':keys.has(1001+i)?'#79daca':'#42444b');
+  for(const k of ['raw','after','steady'])$(k).setAttribute('aria-pressed',k===mode);
+  const busy=!!run||!!draft;
+  const ok=frames.length>1&&frames.length===hi-lo+1;
+  for(const k of ['after','steady','pin','stab'])$(k).disabled=!ok||busy;
+  for(const k of ['next','run'])$(k).disabled=busy||!on||f===1041;
+  for(const k of ['prev','back'])$(k).disabled=busy||!on||f===1001;
+  $('stop').hidden=!run;$('correct').hidden=on||busy;
+  $('ref').disabled=$('seek').disabled=$('play').disabled=busy;
+  $('setref').disabled=busy||!on||f===ref;
+  $('draw').disabled=!!run;$('draw').textContent=draft?'Cancel placement':'Redraw here';
+  $('message').textContent=draft?'Click '+names[draft.length]+' · '+(draft.length+1)+' of 4. Esc cancels.':run?'Tracking to '+run.end+'…':!on?'No measurement at '+f+'. Use the nearest pose, adjust it and track again.':info;
+  $('message').className=!on&&!run?'warn':'';
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='▶'}
+function cancel(){
+  pause();
+  if(run){keys=run.old;f=run.start;info='Tracking cancelled. The previous keys are intact.'}
+  draft=drag=run=null;redraw();
+}
+function reset(){
+  pause();f=ref=1001;keys=new Map([[f,plate(f)]]);manual=new Set([f]);
+  mode='raw';draft=drag=run=null;$('grid').checked=$('exclude').checked=true;
+  info='The screen is outlined. Track forward, then compare the replacement with the plate.';redraw();
+}
+function track(end){
+  pause();mode='raw';const dir=Math.sign(end-f);
+  run={end,start:f,old:new Map(keys),anchor:f};
+  function advance(){
+    f+=dir;
+    if(manual.has(f))run.anchor=f;
+    const source=inverse(matrix(plate(run.anchor))),dest=matrix(plate(f));
+    keys.set(f,keys.get(run.anchor).map(p=>map(dest,map(source,p))));
+    if(f===end){pause();run=null;info='Tracked to '+f+'. Inspect the grid near 1021 or preview CornerPin.'}
+    redraw();
+  }
+  if(Math.abs(end-f)===1)advance();else{timer=setInterval(advance,75);redraw()}
+}
+function show(which){
+  pause();mode=which;
+  if(!keys.has(f)&&mode!=='raw')f=nearest();
+  info=mode==='after'?'Artwork fills the surface. The column passes in front of it.':mode==='steady'?'The screen holds its pose from frame '+ref+'. Scrub to check the edges.':'Drag the handles to correct the plane. Retrack from the corrected frame.';redraw();
+}
+function position(e){
+  const r=$('view').getBoundingClientRect();return [(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height];
+}
+function put(q){
+  if(valid(q)){manual.add(f);keys.set(f,q);info='Manual pose at '+f+'. Track from this frame to update the motion.'}
+  else info='The outline crossed or collapsed. The previous pose was kept.';
+  draft=drag=null;redraw();
+}
+$('view').onpointerdown=e=>{
+  if(run||mode!=='raw'||e.button!==0)return;
+  pause();const p=position(e);
+  if(draft){draft.push(p);if(draft.length===4)put(draft);else redraw();return}
+  const q=keys.get(nearest()),i=q.findIndex(([x,y])=>Math.hypot(x-p[0],y-p[1])<15);
+  if(i<0&&!inside(q,p))return;
+  drag={p,i,q,value:q};$('view').setPointerCapture(e.pointerId);
+};
+$('view').onpointermove=e=>{
+  if(!drag)return;
+  const p=position(e);
+  drag.value=drag.q.map((v,i)=>drag.i<0||drag.i===i?v.map((n,k)=>n+p[k]-drag.p[k]):v);redraw();
+};
+$('view').onpointerup=()=>{if(drag)put(drag.value)};
+$('view').onpointercancel=cancel;
+$('seek').oninput=e=>{pause();f=+e.target.value;if(!keys.has(f))mode='raw';redraw()};
+$('play').onclick=()=>{
+  if(timer){pause();return}
+  $('play').textContent='Ⅱ';
+  timer=setInterval(()=>{const all=[...keys.keys()],lo=mode==='raw'?1001:Math.min(...all),hi=mode==='raw'?1041:Math.max(...all);f=f===hi?lo:f+1;redraw()},1000/24);
+};
+$('draw').onclick=()=>{if(draft){cancel();return}pause();mode='raw';draft=[];redraw()};
+$('correct').onclick=()=>put(copy(keys.get(nearest())));
+$('ref').onclick=()=>{pause();f=ref;redraw()};$('setref').onclick=()=>{ref=f;redraw()};
+$('run').onclick=()=>track(1041);$('back').onclick=()=>track(1001);$('next').onclick=()=>track(f+1);$('prev').onclick=()=>track(f-1);
+$('grid').onchange=$('exclude').onchange=redraw;
+$('reset').onclick=reset;$('stop').onclick=cancel;
+$('raw').onclick=()=>{if(run)cancel();show('raw')};
+$('pin').onclick=$('after').onclick=()=>show('after');
+$('stab').onclick=$('steady').onclick=()=>show('steady');
+document.onkeydown=e=>{
+  if(e.key==='Escape')cancel();
+  if(e.code==='Space'&&!e.repeat&&!e.target.matches('input,button')){e.preventDefault();$('play').click()}
+};
+$('keys').innerHTML='<b></b>'.repeat(41);
+reset();new ResizeObserver(redraw).observe($('stage'));
+</script></body></html>

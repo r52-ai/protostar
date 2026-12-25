@@ -50,6 +50,7 @@ To shift a branch after the Read, leave the Read unplaced. Connect [TimeOffset](
 
 - Pause with the Merge in the Viewer and select **Text**. Drag the gold box to move the lettering. Hold **Shift** to move along one axis or drag a corner to resize around the opposite corner. A drag is one Undo step.
 - To attach a title to a moving object, try [Tracker2D](m3-tracking.md) with the [moving sign example](../examples/track-a-sign/guide.md). Adjust the original Text to leave the match move intact. For a CornerPin or retime, select Text and press **2** to edit it directly.
+- To replace a screen, use [PlanarTracker](m3-planar-tracking.md). Choose **File → Open an example → Track a moving screen**. Track the teal display, select **Artwork** under **Insert** and export a **CornerPin**. Merge the foreground over the pinned graphic so the column crosses in front of it.
 
 - Use **Text → Layout** to choose Lower third, Corner bug or End card. Enter the name and role on separate lines. Set Align to Left for a nameplate. Under **Title**, choose Slide and fade, set Duration to 96 and Ease frames to 12. At 24 fps this gives a four-second title with half-second transitions. Set the background alpha to zero to remove the panel.
 - Try **Masked reveal** and **Fade**. Choose **Title guides** to see a 10% margin while editing. Change the project format to 1080 × 1920 on a copy, reframe the subject and check the lettering. The layouts fit text. Use a transparent Read plus Transform for a graphic logo.

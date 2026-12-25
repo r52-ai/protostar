@@ -1968,7 +1968,7 @@ impl ViewerPanel {
         }
         let Some((id, node)) = selected else { return };
         match node.ty.id.as_str() {
-            "protostar.tracker-2d"
+            "protostar.tracker-2d" | "protostar.planar-tracker"
                 if !node.disabled
                     && self.slot(scene.comp).1 == Some(id)
                     && !scene.comp.viewer.wipe.on

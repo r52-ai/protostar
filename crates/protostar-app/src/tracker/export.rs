@@ -15,6 +15,7 @@ use crate::overlay::{P, add, sub};
 pub(super) enum Output {
     Match,
     Stabilize,
+    StabilizePlane,
     Pin,
     Roto(Id),
 }
@@ -148,6 +149,30 @@ impl<'a> Motion<'a> {
         Ok(params)
     }
 
+    fn steady_pin(&self, [w, h]: P) -> Result<Json, String> {
+        use protostar_nodes::planar::{Projection, Quad};
+        let pose = |f| -> Result<Quad, String> {
+            self.positions(f).try_into().map_err(|_| "A surface requires four corners.".into())
+        };
+        let reference = pose(self.reference)?;
+        let format = [[0., 0.], [w, 0.], [w, h], [0., h]];
+        let mut corners: [Vec<Json>; 4] = std::array::from_fn(|_| vec![]);
+        for frame in self.first..=self.last {
+            let dest =
+                Projection::between(pose(frame)?, reference).and_then(|warp| warp.quad(format)).ok_or_else(|| {
+                    format!("Cannot stabilize the whole image at {frame}. Check the surface and reference.")
+                })?;
+            for (keys, p) in corners.iter_mut().zip(dest) {
+                keys.push(key(frame, p));
+            }
+        }
+        let mut params = json!({});
+        for (name, keys) in ["top_left", "top_right", "bottom_right", "bottom_left"].into_iter().zip(corners) {
+            params[name] = json!({"keys":keys});
+        }
+        Ok(params)
+    }
+
     fn transform(&self, size: P, stabilize: bool) -> Result<Json, String> {
         let mut translate = vec![];
         let mut scale = vec![];
@@ -207,6 +232,7 @@ impl<'a> Motion<'a> {
             Level::In(g) => Some(g),
         };
         let (ty, source, params) = match output {
+            Output::StabilizePlane => ("corner-pin", Some(id), self.steady_pin(size)?),
             Output::Stabilize => ("transform", Some(id), self.transform(size, true)?),
             Output::Match => ("transform", insert, self.transform(size, false)?),
             Output::Pin => ("corner-pin", insert, self.pin()?),

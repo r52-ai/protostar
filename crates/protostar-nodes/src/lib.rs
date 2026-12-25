@@ -61,6 +61,8 @@ pub mod merge;
 pub mod multiply;
 #[path = "../../../nodes/noise/reference.rs"]
 pub mod noise;
+#[path = "../../../nodes/planar-tracker/reference.rs"]
+pub mod planar;
 #[path = "../../../nodes/premult/reference.rs"]
 pub mod premult;
 pub mod proxy_store;
@@ -271,6 +273,12 @@ pub const BUILTINS: &[Builtin] = &[
         manifest: include_str!("../../../nodes/noise/node.toml"),
         lesson: include_str!("../../../nodes/noise/lesson.md"),
         op: || Arc::new(noise::Noise),
+    },
+    Builtin {
+        folder: "planar-tracker",
+        manifest: include_str!("../../../nodes/planar-tracker/node.toml"),
+        lesson: include_str!("../../../nodes/planar-tracker/lesson.md"),
+        op: || Arc::new(planar::PlanarTracker),
     },
     Builtin {
         folder: "premult",

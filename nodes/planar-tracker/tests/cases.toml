@@ -1,0 +1,5 @@
+# Tracking never changes the viewer or render pixels.
+[[case]]
+name = "surface-is-pass-through"
+input = "ramp:300x40"
+expect = "input"

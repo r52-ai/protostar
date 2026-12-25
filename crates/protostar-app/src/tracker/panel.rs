@@ -36,6 +36,15 @@ pub(crate) fn panel(
             return;
         }
     };
+    let planar = node.ty.is("protostar.planar-tracker");
+    if planar && let Err(e) = protostar_nodes::planar::verify(&data) {
+        ui.colored_label(token::WARN, e);
+        if ui.button("Clear surface").clicked() {
+            data.points.clear();
+            asks.push(Ask::send(set(id, &data)));
+        }
+        return;
+    }
     let mut state = State::load(ui.ctx(), id);
     state.selected = state.selected.min(data.points.len().saturating_sub(1));
     let f = scene.frame.round() as i64;
@@ -57,14 +66,22 @@ pub(crate) fn panel(
         if !connected {
             ui.colored_label(token::WARN, "Connect a plate to the image input.");
         } else if node.disabled {
-            ui.colored_label(token::WARN, "Turn on Tracker2D to place and track points.");
+            ui.colored_label(token::WARN, "Enable this node to track.");
         } else if scene.frame.fract() != 0. {
             ui.colored_label(token::WARN, "Choose a whole frame to track.");
         }
         ui.add_enabled_ui(state.progress.is_none(), |ui| {
             let ready = connected && !node.disabled && scene.frame.fract() == 0.;
             ui.horizontal_wrapped(|ui| {
-                let label = if state.placing { "Cancel placement" } else { "Add point" };
+                let label = if state.placing {
+                    "Cancel placement"
+                } else if !planar {
+                    "Add point"
+                } else if data.points.is_empty() {
+                    "Draw surface"
+                } else {
+                    "Redraw here"
+                };
                 if ui
                     .add_enabled(
                         ready && data.points.len() < MAX_POINTS,
@@ -74,10 +91,16 @@ pub(crate) fn panel(
                             Button::new(label)
                         },
                     )
-                    .on_hover_text("Click a textured corner in the Viewer. Escape cancels placement.")
+                    .on_hover_text(if planar {
+                        "Click four corners clockwise from the top left. Esc cancels."
+                    } else {
+                        "Click a textured corner in the Viewer. Escape cancels placement."
+                    })
                     .clicked()
                 {
                     state.placing = !state.placing;
+                    state.surface.corners.clear();
+                    state.surface.started = None;
                     state.message = None;
                     if state.placing {
                         asks.push(Ask::ShowTracker(id));
@@ -100,7 +123,12 @@ pub(crate) fn panel(
                         asks.push(Ask::Frame(data.reference as f64));
                     }
                     if ui
-                        .add_enabled(f != data.reference && scene.frame.fract() == 0., Button::new("Set reference"))
+                        .add_enabled(
+                            f != data.reference
+                                && scene.frame.fract() == 0.
+                                && (!planar || data.points[0].sample(f).is_some()),
+                            Button::new("Set reference"),
+                        )
                         .on_hover_text("Use this frame as the resting pose for motion exports")
                         .clicked()
                     {
@@ -109,20 +137,24 @@ pub(crate) fn panel(
                     }
                 }
             });
-            if state.placing {
+            if planar {
+                changed |= super::surface::controls(ui, scene, id, &mut state, &mut data, ready);
+            } else if state.placing {
                 ui.colored_label(token::STAGED, "Click a distinct corner in the Viewer. Esc cancels.");
             } else if data.points.is_empty() && connected {
                 ui.label("Add a point on a sharp corner. Track it, then export editable keys.");
             }
             if !data.points.is_empty() {
-                changed |= points(ui, &mut data, &mut state, f);
+                if !planar {
+                    changed |= points(ui, &mut data, &mut state, f);
+                }
                 let enabled = data.points.iter().filter(|p| p.enabled).count();
                 let missing = data.points.iter().find(|p| p.enabled && p.sample(f).is_none());
                 let can =
                     ready && !state.placing && enabled > 0 && missing.is_none() && (range[0]..=range[1]).contains(&f);
                 ui.separator();
                 ui.horizontal_wrapped(|ui| {
-                    ui.strong("Track points");
+                    ui.strong(if planar { "Track surface" } else { "Track points" });
                     ui.colored_label(token::MUTED, format!("In {}    Out {}", range[0], range[1]));
                 });
                 let columns = if ui.available_width() >= 360. {
@@ -133,10 +165,10 @@ pub(crate) fn panel(
                     1
                 };
                 let actions = [
-                    ("Track back", range[0], "Track enabled points to In"),
+                    ("Track back", range[0], "Track to In"),
                     ("Step back", f - 1, "Track one frame backward"),
                     ("Step forward", f + 1, "Track one frame forward"),
-                    ("Track forward", range[1], "Track enabled points to Out"),
+                    ("Track forward", range[1], "Track to Out"),
                 ];
                 for group in actions.chunks(columns) {
                     ui.horizontal(|ui| {
@@ -160,7 +192,9 @@ pub(crate) fn panel(
                         }
                     });
                 }
-                if let Some(p) = missing {
+                if let Some(p) = missing
+                    && !planar
+                {
                     ui.colored_label(
                         token::WARN,
                         format!(
@@ -184,21 +218,28 @@ pub(crate) fn panel(
                 }
             }
             let s = Settings::read(node);
-            egui::CollapsingHeader::new(format!(
-                "Match settings   ·   Pattern {} px    Search {} px    Min {:.0}%",
-                s.pattern,
-                s.search,
-                s.threshold * 100.
-            ))
-            .id_salt(("match settings", id))
-            .show(ui, |ui| {
+            let settings = if planar {
+                format!("Match settings   ·   Search {} px    Min {:.0}%", s.search, s.threshold * 100.)
+            } else {
+                format!(
+                    "Match settings   ·   Pattern {} px    Search {} px    Min {:.0}%",
+                    s.pattern,
+                    s.search,
+                    s.threshold * 100.
+                )
+            };
+            egui::CollapsingHeader::new(settings).id_salt(("match settings", id)).show(ui, |ui| {
                 for row in rows.iter().filter(|r| r.param != "tracks") {
                     props::row(ui, PANEL, scene, row, fields, asks);
                 }
                 ui.label(
-                    RichText::new("Inner box = pattern. Outer box = search area. A larger search takes longer.")
-                        .small()
-                        .color(token::MUTED),
+                    RichText::new(if planar {
+                        "Min. match tests individual texture patches. The grid shows the fitted perspective."
+                    } else {
+                        "Inner box = pattern. Outer box = search area. A larger search takes longer."
+                    })
+                    .small()
+                    .color(token::MUTED),
                 );
             });
             if !data.points.is_empty() {
@@ -282,16 +323,26 @@ fn points(ui: &mut Ui, data: &mut Tracks, state: &mut State, f: i64) -> bool {
 
 fn export_controls(ui: &mut Ui, scene: &PropScene<'_>, id: Id, data: &Tracks, state: &mut State, asks: &mut Vec<Ask>) {
     let count = data.points.iter().filter(|p| p.enabled).count();
+    let planar = scene.comp.node(id).is_some_and(|n| n.ty.is("protostar.planar-tracker"));
     let motion = Motion::new(data);
     ui.horizontal_wrapped(|ui| {
         ui.strong("Export motion");
         match &motion {
             Ok(m) => {
-                let model = if count == 1 { "Translation" } else { "Translation, rotation and scale" };
+                let model = if planar {
+                    "Perspective"
+                } else if count == 1 {
+                    "Translation"
+                } else {
+                    "Translation, rotation and scale"
+                };
                 ui.colored_label(token::STAGED, format!("{model}   ·   {}–{}", m.first, m.last));
             }
             Err(e) => {
-                ui.colored_label(token::MUTED, e);
+                ui.colored_label(
+                    token::MUTED,
+                    if planar && data.points[0].keys.len() == 1 { "Track two or more frames." } else { e },
+                );
             }
         }
     });
@@ -329,26 +380,39 @@ fn export_controls(ui: &mut Ui, scene: &PropScene<'_>, id: Id, data: &Tracks, st
         ui.horizontal_wrapped(|ui| {
             ui.label("Insert");
             options(false, &mut state.insert, ui);
-            if ui
-                .button("Match move")
-                .on_hover_text("New Transform for a graphic aligned on the reference frame")
-                .clicked()
+            if !planar
+                && ui
+                    .button("Match move")
+                    .on_hover_text("New Transform for a graphic aligned on the reference frame")
+                    .clicked()
             {
                 action = Some(Output::Match);
             }
             if ui
                 .add_enabled(count == 4, Button::new("CornerPin"))
-                .on_hover_text("Place four points clockwise from top left to pin an insert")
+                .on_hover_text(if planar {
+                    "Fit the entire insert to the measured surface"
+                } else {
+                    "Place four points clockwise from top left to pin an insert"
+                })
                 .clicked()
             {
                 action = Some(Output::Pin);
             }
         });
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Stabilize plate").on_hover_text("New inverse Transform connected to Tracker2D").clicked() {
-                action = Some(Output::Stabilize);
+            if ui
+                .button("Stabilize plate")
+                .on_hover_text(if planar {
+                    "New inverse CornerPin holds the surface still at its reference pose"
+                } else {
+                    "New inverse Transform connected to Tracker2D"
+                })
+                .clicked()
+            {
+                action = Some(if planar { Output::StabilizePlane } else { Output::Stabilize });
             }
-            if graph.nodes.values().any(|n| n.ty.is("protostar.roto")) {
+            if !planar && graph.nodes.values().any(|n| n.ty.is("protostar.roto")) {
                 options(true, &mut state.roto, ui);
                 if ui
                     .add_enabled(state.roto.is_some(), Button::new("Track Roto copy"))
@@ -360,14 +424,14 @@ fn export_controls(ui: &mut Ui, scene: &PropScene<'_>, id: Id, data: &Tracks, st
             }
         });
     });
-    if count == 4 {
+    if count == 4 && !planar {
         ui.small("CornerPin order   Top left → top right → bottom right → bottom left");
     }
     if let (Some(action), Ok(m)) = (action, motion) {
         let format = scene.comp.settings.format;
         let input_size = match action {
             Output::Match if state.insert.is_some() => insert_size,
-            Output::Stabilize => plate_size,
+            Output::Stabilize | Output::StabilizePlane => plate_size,
             _ => Some([format.width, format.height]),
         };
         if count > 1 && input_size.is_none() {

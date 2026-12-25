@@ -6,6 +6,8 @@ ProtoStar is a node-based 2D compositor for artists, students and educators. Fol
 
 **M3 development · Windows first.** Build the desktop app and command-line tools from this repository. The preview is pre-beta. Use a copy of your shot and a separate render folder.
 
+[Replace a moving screen](examples/track-a-screen/guide.md) with PlanarTracker. Track the display behind a passing column, pin new artwork to it and stabilize the original shot. The [planar tracking guide](docs/m3-planar-tracking.md) explains the grid, support reading and corrections.
+
 [Track a moving sign](examples/track-a-sign/guide.md) with Tracker2D and position a title directly over the shot. The example generates all 41 frames locally. See the [tracking guide](docs/m3-tracking.md) and [changelog](CHANGELOG.md).
 
 Try the [M2 colour workflow](docs/m2-colour.md) to grade a shot with Curves and HueCorrect, compare [display LUTs](docs/display-lut.md) and read the Viewer scopes. Use [Media & relink](docs/m2-media.md) to find missing frames, preview a folder move and undo it in one step. Follow the [roadmap](docs/roadmap.md) for upcoming work.

@@ -526,7 +526,7 @@ impl App {
         [a, b.clamp(a, f.last)]
     }
 
-    /// Whether analysis of a Tracker2D node is pending.
+    /// Whether point or planar tracking is pending.
     #[must_use]
     pub fn tracking(&self) -> bool {
         self.tracking.running()
@@ -2494,7 +2494,7 @@ impl App {
             if self.send(request).is_some() {
                 self.frame = last as f64;
             } else {
-                crate::tracker::notify(ctx, id, "Couldn't save the run. Your points are unchanged.".into(), true);
+                crate::tracker::notify(ctx, id, "Couldn't save the run. Your track is unchanged.".into(), true);
             }
         }
     }

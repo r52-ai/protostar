@@ -37,7 +37,7 @@ type M = [[f64; 3]; 3];
 
 /// The map taking the unit square's corners, clockwise from the top left,
 /// to `c`; `None` when three of them are in line.
-fn from_square(c: [[f64; 2]; 4]) -> Option<M> {
+pub(crate) fn from_square(c: [[f64; 2]; 4]) -> Option<M> {
     let [a, b, e, d] = c;
     let s = [a[0] - b[0] + e[0] - d[0], a[1] - b[1] + e[1] - d[1]];
     let p = [b[0] - e[0], b[1] - e[1]];
@@ -55,7 +55,7 @@ fn from_square(c: [[f64; 2]; 4]) -> Option<M> {
     ])
 }
 
-fn inverse(m: &M) -> Option<M> {
+pub(crate) fn inverse(m: &M) -> Option<M> {
     let c = |r: usize, k: usize| {
         let (r1, r2, k1, k2) = ((r + 1) % 3, (r + 2) % 3, (k + 1) % 3, (k + 2) % 3);
         m[r1][k1] * m[r2][k2] - m[r1][k2] * m[r2][k1]

@@ -14,6 +14,9 @@ use crate::{
 };
 
 pub(crate) fn overlay(ui: &Ui, painter: &Painter, view: &View, scene: &PinScene<'_>) -> Vec<Ask> {
+    if scene.node.ty.is("protostar.planar-tracker") {
+        return super::surface::overlay(ui, painter, view, scene);
+    }
     let PinScene { id, node, frame, size, editable } = *scene;
     let Ok(mut tracks) = Tracks::from_node(node) else { return vec![] };
     let mut state = State::load(ui.ctx(), id);

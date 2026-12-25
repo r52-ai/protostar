@@ -254,7 +254,7 @@ fn layout(v: &Values, view: &View) -> Layout {
 }
 
 /// Inside a quad that may be turned either way.
-fn inside(quad: &[Pos2; 4], p: Pos2) -> bool {
+pub(crate) fn inside(quad: &[Pos2; 4], p: Pos2) -> bool {
     let side = |a: Pos2, b: Pos2| (b - a).x * (p - a).y - (b - a).y * (p - a).x;
     let s: Vec<f32> = (0..4).map(|k| side(quad[k], quad[(k + 1) % 4])).collect();
     s.iter().all(|v| *v >= 0.0) || s.iter().all(|v| *v <= 0.0)

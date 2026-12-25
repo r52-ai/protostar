@@ -1,5 +1,36 @@
 # ProtoStar changelog
 
+## Unreleased · M3 PlanarTracker and screen replacement
+
+**25 December 2026 · PlanarTracker design accepted and Windows UAT passed**
+
+The artist accepted the desktop [screen replacement workflow](examples/track-a-screen/guide.md).
+Validation on filmed footage remains open.
+
+- Added [PlanarTracker](nodes/planar-tracker/lesson.md) for a single textured
+  plane. Set four clockwise corners, move the outline or reshape it, and
+  check a perspective grid against the plate. Use the optional **Exclude**
+  input for a moving foreground matte. The output preserves the source image.
+- Added bidirectional step and track controls, an adjustable search radius
+  and match threshold, and a live reading of how many anchor patches agree.
+  A weak fit stops at the last reliable pose. **Fix frame** leads to the
+  missing pose for correction. Manual poses survive subsequent passes.
+- Reused the existing track storage, background jobs and Undo. A run applies
+  as one edit. Cancelling or changing the source during analysis discards
+  stale work. Trim keys on either side or clear a surface and start again.
+- **CornerPin** fits a full-frame insert to the measured corners.
+  **Stabilize plate** bakes the inverse motion relative to a chosen frame.
+  Each export has independent editable keys. A corrected track needs a new
+  export. A foreground exclusion still needs a separate foreground merge.
+- Added **File → Open an example → Track a moving screen**, an offline
+  [practice shot](examples/track-a-screen/guide.md) with an animated column,
+  plus an [interactive browser study](design/ux/protostar-planartracker.html).
+- The [native test](docs/m3-planar-tracking.md#verification-and-next-work)
+  measured 0.2077 px median and 0.9511 px maximum error over 164 corner
+  comparisons on the generated 960 × 540 display. Verified both exports,
+  masked loss, recovery, cancellation, Undo and reopening. Full occlusion
+  needs manual intervention.
+
 ## Unreleased · M3 point tracking and tracked titles
 
 **25 December 2026 · Windows source preview**

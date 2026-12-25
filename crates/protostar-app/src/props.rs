@@ -294,6 +294,15 @@ pub fn summary(comp: &Comp, registry: &Registry, recipes: &Library, id: Id, fram
         return format!("{n} node{}", if n == 1 { "" } else { "s" });
     }
     let Some(m) = registry.get(&node.ty) else { return format!("{} isn't in this build", node.ty.id) };
+    if node.ty.is("protostar.planar-tracker")
+        && let Some(ParamValue::Const(v)) = node.params.get("tracks")
+        && let Some(points) = v.get("points").and_then(Plain::as_list)
+    {
+        return points
+            .first()
+            .and_then(|p| p.get("keys")?.as_list())
+            .map_or_else(|| "Draw surface".into(), |keys| format!("Surface · {}f", keys.len()));
+    }
     if node.ty.is("protostar.tracker-2d")
         && let Some(ParamValue::Const(v)) = node.params.get("tracks")
         && let Some(points) = v.get("points").and_then(Plain::as_list)
@@ -1394,7 +1403,7 @@ impl Properties {
         let ty = manifest.map_or_else(|| node.ty.id.clone(), |m| m.label.clone());
         let mut rows = rows(scene, id);
         let write = node.ty.is("protostar.write");
-        let tracker = node.ty.is("protostar.tracker-2d");
+        let tracker = node.ty.is("protostar.tracker-2d") || node.ty.is("protostar.planar-tracker");
         if write {
             write::prepare(scene.comp, node, &mut rows);
         }

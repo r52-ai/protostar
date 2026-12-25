@@ -1,0 +1,36 @@
+{
+  "label": "Track a moving screen",
+  "summary": "Select Surface and draw the four corners clockwise from the top left. Track through the passing column and pin Artwork.",
+  "settings": {"format":{"width":960,"height":540,"aspect":1},"frames":{"first":1001,"last":1041}},
+  "nodes": [
+    {"name":"Fibre","type":"noise","pos":[280,0],"params":{"size":24,"octaves":3,"contrast":1.18,"dark_colour":[0.007,0.035,0.063,1],"bright_colour":[0.026,0.135,0.177,1]}},
+    {"name":"Edge","type":"shape","pos":[40,156],"params":{"size":[948,528],"border":8,"colour":[0.27,1,0.91,1]}},
+    {"name":"Rim","type":"merge","pos":[280,156],"inputs":{"b":"Fibre","a":"Edge"}},
+    {"name":"Standby","type":"text","pos":[40,312],"params":{"text":"STANDBY","size":98,"tracking":0.08,"colour":[0.93,1.1,1.1,1]}},
+    {"name":"Face","type":"merge","pos":[280,312],"inputs":{"b":"Rim","a":"Standby"}},
+    {"name":"DisplayMotion","type":"corner-pin","pos":[280,468],"params":{"top_left":{"keys":[{"frame":1001,"value":[168,124]},{"frame":1021,"value":[184,82]},{"frame":1041,"value":[270,104]}]},"top_right":{"keys":[{"frame":1001,"value":[704,124]},{"frame":1021,"value":[776,136]},{"frame":1041,"value":[802,54]}]},"bottom_right":{"keys":[{"frame":1001,"value":[704,424]},{"frame":1021,"value":[732,430]},{"frame":1041,"value":[838,422]}]},"bottom_left":{"keys":[{"frame":1001,"value":[168,424]},{"frame":1021,"value":[164,412]},{"frame":1041,"value":[293,390]}]}},"inputs":{"in":"Face"}},
+    {"name":"Concourse","type":"ramp","pos":[40,624],"params":{"shape":"radial","start":[760,36],"end":[208,540],"start_colour":[0.054,0.094,0.17,1],"end_colour":[0.004,0.008,0.019,1]}},
+    {"name":"Background","type":"merge","pos":[280,624],"inputs":{"b":"Concourse","a":"DisplayMotion"}},
+    {"name":"Column","type":"shape","pos":[566,470],"params":{"size":[98,700],"rotate":-7,"softness":2,"colour":[0.003,0.006,0.013,1]}},
+    {"name":"Light","type":"shape","pos":[806,626],"params":{"position":[-37,0],"size":[4,700],"rotate":-7,"softness":1,"colour":[0.81,0.3,0.043,1]}},
+    {"name":"Post","type":"merge","pos":[566,626],"inputs":{"b":"Column","a":"Light"}},
+    {"name":"Foreground","type":"transform","pos":[566,782],"params":{"translate":{"keys":[{"frame":1001,"value":[570,0]},{"frame":1021,"value":[0,0]},{"frame":1041,"value":[-570,0]}]}},"inputs":{"in":"Post"}},
+    {"name":"Plate","type":"merge","pos":[280,848],"inputs":{"b":"Background","a":"Foreground"}},
+    {"name":"Surface","type":"planar-tracker","pos":[280,1014],"inputs":{"in":"Plate","exclude":"Foreground"}},
+    {"name":"Dusk","type":"ramp","pos":[-260,176],"params":{"start":[35,520],"end":[896,50],"start_colour":[0.009,0.022,0.084,1],"end_colour":[0.055,0.24,0.35,1]}},
+    {"name":"Line","type":"shape","pos":[-500,332],"params":{"position":[0,57],"size":[792,7],"colour":[0.22,0.94,0.89,1]}},
+    {"name":"Route","type":"merge","pos":[-260,332],"inputs":{"b":"Dusk","a":"Line"}},
+    {"name":"North","type":"text","pos":[-500,488],"params":{"text":"NORTHBOUND","size":102,"position":[0,-31],"colour":[1.14,1.13,1.07,1]}},
+    {"name":"Destination","type":"merge","pos":[-260,488],"inputs":{"b":"Route","a":"North"}},
+    {"name":"Departure","type":"text","pos":[-500,644],"params":{"text":"LINE  08     /     PLATFORM  4     /     18:42","typeface":"mono","position":[0,121],"size":29,"colour":[0.97,0.59,0.2,1]}},
+    {"name":"Artwork","type":"merge","pos":[-260,644],"inputs":{"b":"Destination","a":"Departure"}}
+  ],
+  "notes": [
+    {"label":"1. Moving display","colour":"#35536b","nodes":["Fibre","Edge","Rim","Standby","Face","DisplayMotion","Concourse","Background"]},
+    {"label":"2. Foreground","colour":"#5b4665","nodes":["Column","Light","Post","Foreground"]},
+    {"label":"3. Track","colour":"#225450","nodes":["Plate","Surface"]},
+    {"label":"4. Artwork","colour":"#684933","nodes":["Dusk","Line","Route","North","Destination","Departure","Artwork"]}
+  ],
+  "view": ["Surface", "Artwork"],
+  "frame": 1001
+}

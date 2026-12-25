@@ -29,7 +29,7 @@ macro_rules! examples {
 
 /// In the order to learn them.
 pub const EXAMPLES: &[Example] =
-    examples!["title-over-a-plate", "sitting-in-the-light", "screen-replacement", "track-a-sign"];
+    examples!["title-over-a-plate", "sitting-in-the-light", "screen-replacement", "track-a-sign", "track-a-screen"];
 
 /// What `example.json` holds.
 #[derive(Clone, Debug, Deserialize)]

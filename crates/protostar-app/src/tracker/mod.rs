@@ -5,6 +5,7 @@
 mod export;
 mod overlay;
 mod panel;
+mod surface;
 
 use std::sync::{
     Arc,
@@ -25,6 +26,7 @@ pub(crate) use panel::panel;
 
 #[derive(Default, Clone)]
 struct State {
+    surface: surface::Tools,
     selected: usize,
     placing: bool,
     message: Option<(String, bool)>,
@@ -107,7 +109,12 @@ impl Jobs {
                 stop: Some(stop),
                 proxy: Proxy::Full,
             };
-            analyse(&with.engine, &req, end, |f| progress.store(f, Ordering::Relaxed))
+            let update = |f| progress.store(f, Ordering::Relaxed);
+            if comp.node(stamp.node).is_some_and(|n| n.ty.is("protostar.planar-tracker")) {
+                protostar_nodes::planar::analyse(&with.engine, &req, end, update)
+            } else {
+                analyse(&with.engine, &req, end, update)
+            }
         });
         self.active = Some(Run { stamp, end, current, job });
         ctx.request_repaint();
@@ -118,7 +125,7 @@ impl Jobs {
             if let Some(w) = &self.worker {
                 w.discard();
             }
-            notify(ctx, run.stamp.node, "Tracking cancelled. Your points are unchanged.".into(), false);
+            notify(ctx, run.stamp.node, "Tracking cancelled. Your track is unchanged.".into(), false);
         }
     }
 
@@ -155,7 +162,7 @@ impl Jobs {
                 let warning = lost.is_some();
                 let text = lost.map_or_else(
                     || format!("Tracked {} frames to {last}.", (frame as i64).abs_diff(last)),
-                    |reason| format!("{reason} Stopped at {last}. Correct the markers and resume."),
+                    |reason| format!("{reason} Stopped at {last}. Correct the track and resume."),
                 );
                 let mut state = State::load(ctx, node);
                 state.show(text, warning);

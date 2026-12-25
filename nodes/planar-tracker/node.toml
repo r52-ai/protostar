@@ -1,0 +1,54 @@
+[node]
+id = "protostar.planar-tracker"
+version = 1
+category = "transform"
+label = "PlanarTracker"
+summary = "Planar surface"
+quick = []
+aka = ["Planar Tracker", "Surface Track", "Perspective tracking", "Screen tracking"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+exclude = "mask?"
+
+[ports.roles]
+in = "Plate"
+exclude = "Exclude"
+
+[ports.outputs]
+out = "image"
+
+[params.tracks]
+type = "tracks"
+default = { version = 1, reference = 1, points = [] }
+animatable = false
+label = "Surface"
+term = "plane"
+tip = "One plane per node. The corners describe the boundary. The tracker follows texture inside it."
+
+[params.search]
+type = "int"
+default = 20
+min = 3
+max = 48
+range = [3, 48]
+unit = "px"
+animatable = false
+label = "Search radius"
+term = "search"
+tip = "Largest displacement per feature between frames in full-resolution pixels. Increase for faster motion."
+
+[params.threshold]
+type = "float"
+default = 0.75
+min = 0.4
+max = 1.0
+range = [0.4, 1.0]
+animatable = false
+label = "Min. match"
+term = "confidence"
+tip = "Minimum correlation of each texture patch before testing agreement with the rest of the surface."
+
+[kernel]
+roi = "code"
