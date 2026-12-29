@@ -229,6 +229,7 @@ pub struct ViewerPanel {
     /// A look at one of the images a node puts together, in place of it.
     pub peek: Option<Peek>,
     picking_screen: Option<Id>,
+    pub(crate) grain: crate::grain::Sampler,
     /// Screen pixels per format pixel; `None` fits the format.
     pub zoom: Option<f32>,
     /// The format point at the viewer's centre; `None` is the format's.
@@ -332,6 +333,7 @@ impl ViewerPanel {
             shown: 1,
             peek: None,
             picking_screen: None,
+            grain: crate::grain::Sampler::default(),
             zoom: None,
             centre: None,
             looking: None,
@@ -401,6 +403,7 @@ impl ViewerPanel {
 
     /// The session was replaced: start again from its comp.
     pub fn reset(&mut self) {
+        self.grain.arm(None);
         self.worker.discard();
         self.scopes.clear();
         self.refresh = true;
@@ -1156,6 +1159,7 @@ impl ViewerPanel {
             if let Some(p) = pointer
                 && self.probe_from.is_none()
                 && self.probe_box.is_none()
+                && !self.grain.picking()
                 && scene.playing.is_none()
                 && !ui.input(|i| i.pointer.any_down())
             {
@@ -1456,7 +1460,32 @@ impl ViewerPanel {
 
         let view = View { rect, ppp, vp };
         self.view_at = Some(view);
-        self.overlay(ui, &painter, &view, scene, frame, (snap_key, &snap), asks);
+        if self.grain.picking() {
+            let problem = if wipe.on || self.peek.is_some() {
+                Some("Show a single Viewer slot before sampling.")
+            } else if a.is_none() {
+                Some("Choose a Viewer slot with a plate.")
+            } else if self.waiting(scene.comp) {
+                Some("Press U to update the image first.")
+            } else if self.error.is_some() || !drew[0] || !self.settled() || scene.dragging {
+                Some("Waiting for the current frame…")
+            } else {
+                None
+            };
+            if let Some(area) = self.grain.point(ui, &view, &response, problem)
+                && let (Some(source), Some(colour)) =
+                    (a.clone(), self.colours.get(&snap.settings.colour.config).cloned())
+            {
+                let with = crate::images::With {
+                    engine: Arc::clone(&self.engine),
+                    registry: Arc::clone(scene.registry),
+                    colour,
+                };
+                self.grain.start(&ctx, with, snap.clone(), scene.rev, frame, source, self.layer.clone(), area);
+            }
+        } else {
+            self.overlay(ui, &painter, &view, scene, frame, (snap_key, &snap), asks);
+        }
 
         if (ui.rect_contains_pointer(rect) || held.is_some()) && scene.playing.is_none() {
             self.reading(&painter, rect);
@@ -1968,7 +1997,10 @@ impl ViewerPanel {
         }
         let Some((id, node)) = selected else { return };
         match node.ty.id.as_str() {
-            "protostar.tracker-2d" | "protostar.planar-tracker"
+            "protostar.tracker-2d"
+            | "protostar.planar-tracker"
+            | "protostar.clone-paint"
+            | "protostar.lens-distortion"
                 if !node.disabled
                     && self.slot(scene.comp).1 == Some(id)
                     && !scene.comp.viewer.wipe.on
@@ -1987,7 +2019,15 @@ impl ViewerPanel {
                     }
                 };
                 let on = PinScene { id, node, frame, size, editable: editable && ready };
-                asks.panel.extend(crate::tracker::overlay(ui, painter, view, &on));
+                if node.ty.is("protostar.lens-distortion") {
+                    if on.editable {
+                        crate::lens::guides(ui, painter, view, id, size);
+                    }
+                } else if node.ty.is("protostar.clone-paint") {
+                    asks.panel.extend(crate::paint::overlay(ui, painter, view, &on));
+                } else {
+                    asks.panel.extend(crate::tracker::overlay(ui, painter, view, &on));
+                }
             }
             "protostar.text"
                 if node.params.get("guides").and_then(|v| v.at(frame)).is_some_and(|p| p.as_bool() == Some(true)) =>
@@ -2113,6 +2153,7 @@ impl ViewerPanel {
 
     /// Lets the footage picker's pictures go.
     pub fn forget_files(&mut self) {
+        self.grain.arm(None);
         self.files.clear(&self.render_state);
     }
 

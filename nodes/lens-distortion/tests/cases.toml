@@ -1,0 +1,28 @@
+[[case]]
+name = "neutral-is-identity"
+input = "ramp:270x60"
+expect = "input"
+
+[[case]]
+name = "barrel-centre"
+input = "ramp:61x41"
+params = { k1 = -0.17, k2 = 0.02 }
+samples = [{ at = [30, 20], value = [0.5, 0.5, 0.5, 1.0] }]
+
+[[case]]
+name = "inverse-and-overscan"
+input = "ramp:61x41"
+params = { direction = "redistort", k1 = 0.15, k2 = 0.03, filter = "cubic", overscan = 4 }
+samples = [{ at = [30, 20], value = [0.5, 0.5, 0.5, 1.0] }]
+
+[[case]]
+name = "identity-coordinates"
+input = "ramp:10x10"
+params = { output = "stmap" }
+samples = [{ at = [0, 0], value = [0.05, 0.95, 0.0, 1.0] }]
+
+[[case]]
+name = "support"
+input = "ramp:15x15"
+params = { output = "valid", k1 = 0.2 }
+samples = [{ at = [7, 7], value = [1.0, 1.0, 1.0, 1.0] }, { at = [0, 0], value = [0.0, 0.0, 0.0, 1.0] }]

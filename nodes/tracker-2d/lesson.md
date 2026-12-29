@@ -18,11 +18,15 @@ the measured motion when you want to move a graphic or steady the plate.
    and track again.
 4. Set the reference on the frame where you aligned your insert.
    Export a match move for the insert or a stabilization for the plate.
-   Exports are independent animation keys. Repeat the export after edits.
+   These create independent animation keys. Export again after edits.
 5. One enabled point gives translation. Two or more also fit rotation and
    uniform scale. Match move needs an insert aligned on the reference.
    For CornerPin place four points clockwise from top left. Choose an
    existing Roto to animate a fresh copy of the reference shapes.
+6. For a moving repair, choose **Clone Paint** under **Export motion**.
+   Pick clean texture and click the marker to stamp it out. The new
+   node keeps a copy of the measured motion. Export again after a
+   correction. Outside the tracked span the plate passes through.
 
 ## The ideas {#ideas}
 

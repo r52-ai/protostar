@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProtoStar · Grain and optical defocus</title>
+<style>
+:root{color-scheme:dark;--text:#f3f3f1;--muted:#b4b7be;--line:#36393e;--gold:#ffb356;--cyan:#7cdad5}
+*{box-sizing:border-box}
+body{margin:0;background:#141517;color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:1rem;padding:14px 4%;background:#1d1e21;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px}
+header strong{color:white;border-right:1px solid #555;padding-right:18px;font-size:17px}
+header small{margin-left:auto}
+main{margin:22px auto;padding:0 4vw;max-width:1440px}
+nav,.options{display:flex;flex-wrap:wrap;gap:8px}
+button,input{font:inherit;cursor:pointer;touch-action:pan-y}
+button{color:inherit;background:#292b30;border:1px solid #46484e;border-radius:4px;padding:5px 12px}
+button:hover{border-color:#878991}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+nav{border-bottom:1px solid var(--line);margin-bottom:24px;gap:18px}
+nav button{padding:7px 3px 10px;border-radius:0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted)}
+nav button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.options button[aria-pressed=true]{background:#353b40;color:var(--cyan);border-color:#62958e}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 282px;gap:26px}
+section{min-width:0}
+figure{margin:0;background:#0f1011;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+figcaption,.strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;font-size:14px;background:#242529}
+figcaption span::before{content:"";display:inline-block;margin-right:8px;width:7px;height:7px;border-radius:50%;vertical-align:middle;background:var(--gold)}
+figcaption span+span::before{background:var(--cyan)}
+#screen{position:relative;aspect-ratio:960/540;touch-action:none;cursor:ew-resize;user-select:none}
+img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#edge{position:absolute;width:1px;top:0;bottom:0;background:#fff;box-shadow:0 0 4px #050505;pointer-events:none}
+#edge::after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);background:#222529;border:1px solid #d8dadc;border-radius:50%;width:28px;height:28px;display:grid;place-items:center}
+.strip{gap:16px}
+.strip button{padding:4px 10px;font-size:13px;min-width:67px}
+input{accent-color:var(--gold);flex:1;width:0;min-width:44px}
+p{color:var(--muted);margin:0 0 16px}
+h1{font-size:26px;line-height:1.22;letter-spacing:-.6px;margin:0 0 13px}
+h2{font-size:15px;margin:0 0 9px}
+small,.caption{color:var(--muted);font:13px/1.55 "Segoe UI",sans-serif}
+.caption{margin:10px 0}
+.options{margin-bottom:22px}
+ol{margin:0 0 18px;padding-left:1.25rem}
+li{margin:6px 0}
+li::marker{color:var(--gold)}
+aside{padding:3px 0}
+aside>div:last-child{border-top:1px solid var(--line);padding-top:14px}
+#example{color:var(--cyan)}
+@media(max-width:910px){.grid{display:block}main{margin:12px auto}nav{margin-bottom:14px}h1{font-size:23px}aside{margin-top:14px}}
+@media(max-width:550px){header small{display:none}nav{gap:11px}nav button{font-size:14px}.strip{gap:8px;padding:8px}figcaption{font-size:12px}.strip button{font-size:12px;min-width:50px;padding:3px 6px}}
+</style>
+</head>
+<body>
+<header><strong>ProtoStar</strong> M3 &nbsp;/&nbsp; Finishing <small>Windows preview &nbsp; · &nbsp; Native GPU renders</small></header>
+<main>
+<nav aria-label="Exercise"><button>01 &nbsp; Grain</button><button>02 &nbsp; Aperture</button><button>03 &nbsp; Focus pull</button></nav>
+<div class="grid">
+<section aria-label="Image comparison">
+<figure>
+<figcaption><span id="left"></span><span id="right"></span></figcaption>
+<div id="screen"><img id="b" alt=""><img id="a" alt=""><div id="edge"></div></div>
+<div class="strip"><button id="showA">All A</button><input id="amount" aria-label="Position of comparison" type="range" min="0" max="100" value="72"><button id="split">Split</button><button id="showB">All B</button></div>
+</figure>
+<p class="caption" id="caption"></p>
+</section>
+<aside>
+<h1 id="title"></h1>
+<p id="goal"></p>
+<div class="options" id="choices"></div>
+<h2>In ProtoStar</h2>
+<ol id="steps"></ol>
+<div><small>File → Open an example</small><div id="example"></div></div>
+</aside>
+</div>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const data=[
+ {title:"Find the repair",example:"Match grain on a repair",goal:"Drag the divider across the amber panel. A smooth rectangle gives the repair away. Matching the grain helps the patch blend into its surroundings.",
+ steps:["Select Match with 1 Result showing.","Choose Sample Viewer. Click inside the left teal panel.","Compare the swatches. Apply match and play 1001–1024."],
+ a:["before","Before"],choices:[["after","Matched"]],initial:0,split:72,caption:"Frame 1001 · The A and B images use the same plate. The new grain uses a different seed."},
+ {title:"Shape the highlights",example:"Shape out-of-focus lights",goal:"Compare both sides of a lamp. Watch the outline change as you switch the aperture. All four shapes have a 19 px long radius.",
+ steps:["Show 1 Iris and select Iris.","Try Pentagon, Hexagon and Anamorphic.","Choose Blades. Rotate the iris or increase Roundness."],
+ a:["round","Round"],choices:[["iris","Hexagon"],["pentagon","Pentagon"],["oval","Anamorphic"]],initial:0,split:33,caption:"Frame 1001 · Drag across a single highlight or use All B for an unobstructed view."},
+ {title:"Follow the focus",example:"Shape out-of-focus lights",goal:"Start with All B. Step through the three frames to see the amber lamps soften and the blue lamps sharpen. All A shows the original lights.",
+ steps:["Show 4 FocusPull and select FocusPull.","Play the shot. The amber lamps are sharp at 1001.","The blue lamps are sharp from 1018 to 1024. Focus returns at 1041."],
+ a:["sharp","Lights"],choices:[["near","1001"],["middle","1009"],["far","1018"]],initial:0,split:0,caption:"Three frames from a 41-frame focus pull · Depth runs from 2 on the left to 4 on the right."}
+];
+const tabs=[...document.querySelectorAll("nav button")],range=get("amount"),screenArea=get("screen");
+let index=0;
+function split(v){
+ range.value=v;
+ const pos=Number(range.value);
+ get("a").style.clipPath="inset(0 "+(100-pos)+"% 0 0)";
+ get("edge").style.left=pos+"%";
+ get("edge").hidden=pos===0||pos===100;
+ range.setAttribute("aria-valuetext",pos+" percent A, "+(100-pos)+" percent B");
+}
+function picture(id,[name,label]){
+ get(id).src="../../docs/images/finishing/"+name+".png";
+ get(id).alt=label;
+ get(id==="a"?"left":"right").textContent=id.toUpperCase()+" · "+label;
+}
+function choose(i){
+ picture("b",data[index].choices[i]);
+ [...get("choices").children].forEach((el,k)=>el.setAttribute("aria-pressed",i===k));
+}
+function openTab(i){
+ index=i;
+ const item=data[i];
+ for(const key of ["title","goal","example","caption"])get(key).textContent=item[key];
+ tabs.forEach((el,k)=>el.setAttribute("aria-pressed",i===k));
+ get("steps").replaceChildren(...item.steps.map(s=>{const li=document.createElement("li");li.textContent=s;return li}));
+ const options=item.choices.length===1?[]:item.choices;
+ get("choices").replaceChildren(...options.map(([name,label],k)=>{const b=document.createElement("button");b.textContent=label;b.onclick=()=>choose(k);return b}));
+ screenArea.style.aspectRatio=i===0?"960/540":"720/404";
+ picture("a",item.a);choose(item.initial);split(item.split);
+}
+function move(e){
+ const r=screenArea.getBoundingClientRect();
+ split(Math.round((e.clientX-r.left)*100/r.width));
+}
+screenArea.onpointerdown=e=>{screenArea.setPointerCapture(e.pointerId);move(e)};
+screenArea.onpointermove=e=>{if(screenArea.hasPointerCapture(e.pointerId))move(e)};
+get("showA").onclick=()=>split(100);get("showB").onclick=()=>split(0);
+get("split").onclick=()=>split(data[index].split||50);
+range.oninput=()=>split(range.value);
+tabs.forEach((t,i)=>t.onclick=()=>openTab(i));
+openTab(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+{
+  "label": "Match grain on a repair",
+  "summary": "Select Match and choose Sample Viewer. Click the middle of the left panel. Review the proposed grain before applying it to the repair.",
+  "settings": {
+    "format": {
+      "width": 960,
+      "height": 540,
+      "aspect": 1
+    },
+    "frames": {
+      "first": 1001,
+      "last": 1024
+    }
+  },
+  "nodes": [
+    {"name":"Steel","type":"constant","pos":[0,-160],"params":{"colour":[0.016,0.028,0.042,1]}},
+    {"name":"Panel","type":"shape","pos":[-250,0],"params":{"size":[900,326],"position":[0,2],"colour":[0.1,0.207,0.255,1],"border":0}},
+    {"name":"AddPanel","type":"merge","pos":[0,0],"inputs":{"a":"Panel","b":"Steel"}},
+    {"name":"Rim","type":"shape","pos":[-250,149],"params":{"size":[900,326],"position":[0,2],"colour":[0.33,0.55,0.61,1],"border":2}},
+    {"name":"AddRim","type":"merge","pos":[0,149],"inputs":{"a":"Rim","b":"AddPanel"}},
+    {"name":"Rail","type":"shape","pos":[-250,298],"params":{"size":[900,6],"position":[0,-147],"colour":[0.016,0.028,0.042,1],"border":0}},
+    {"name":"AddRail","type":"merge","pos":[0,298],"inputs":{"a":"Rail","b":"AddRim"}},
+    {"name":"Foot","type":"shape","pos":[-250,447],"params":{"size":[900,6],"position":[0,151],"colour":[0.016,0.028,0.042,1],"border":0}},
+    {"name":"AddFoot","type":"merge","pos":[0,447],"inputs":{"a":"Foot","b":"AddRail"}},
+    {"name":"Split","type":"shape","pos":[-250,596],"params":{"size":[3,290],"position":[0,2],"colour":[0.016,0.028,0.042,1],"border":0}},
+    {"name":"AddSplit","type":"merge","pos":[0,596],"inputs":{"a":"Split","b":"AddFoot"}},
+    {"name":"Stripe","type":"shape","pos":[-250,745],"params":{"size":[18,47],"position":[-434,-209],"colour":[1.18,0.41,0.055,1],"border":0}},
+    {"name":"AddStripe","type":"merge","pos":[0,745],"inputs":{"a":"Stripe","b":"AddSplit"}},
+    {"name":"Bay","type":"text","pos":[-250,894],"params":{"text":"BAY  07","size":47,"position":[-307,-209],"colour":[0.79,0.93,0.97,1],"typeface":"semibold"}},
+    {"name":"AddBay","type":"merge","pos":[0,894],"inputs":{"a":"Bay","b":"AddStripe"}},
+    {"name":"Series","type":"text","pos":[-250,1043],"params":{"text":"SURFACE   /   TEST  03","size":22,"position":[288,-208],"colour":[0.33,0.55,0.61,1],"typeface":"mono"}},
+    {"name":"AddSeries","type":"merge","pos":[0,1043],"inputs":{"a":"Series","b":"AddBay"}},
+    {"name":"Band0","type":"shape","pos":[-250,1192],"params":{"size":[304,268],"position":[-216,0],"colour":[0.031,0.68,0.65,1],"border":2}},
+    {"name":"AddBand0","type":"merge","pos":[0,1192],"inputs":{"a":"Band0","b":"AddSeries"}},
+    {"name":"Pin00","type":"shape","pos":[-250,1341],"params":{"size":[15,15],"position":[-399,0],"colour":[0.016,0.028,0.042,1],"border":0,"shape":"ellipse"}},
+    {"name":"AddPin00","type":"merge","pos":[0,1341],"inputs":{"a":"Pin00","b":"AddBand0"}},
+    {"name":"Screw00","type":"shape","pos":[-250,1490],"params":{"size":[8,8],"position":[-399,0],"colour":[0.33,0.55,0.61,1],"border":0,"shape":"ellipse"}},
+    {"name":"AddScrew00","type":"merge","pos":[0,1490],"inputs":{"a":"Screw00","b":"AddPin00"}},
+    {"name":"Pin01","type":"shape","pos":[-250,1639],"params":{"size":[15,15],"position":[-33,0],"colour":[0.016,0.028,0.042,1],"border":0,"shape":"ellipse"}},
+    {"name":"AddPin01","type":"merge","pos":[0,1639],"inputs":{"a":"Pin01","b":"AddScrew00"}},
+    {"name":"Screw01","type":"shape","pos":[-250,1788],"params":{"size":[8,8],"position":[-33,0],"colour":[0.33,0.55,0.61,1],"border":0,"shape":"ellipse"}},
+    {"name":"AddScrew01","type":"merge","pos":[0,1788],"inputs":{"a":"Screw01","b":"AddPin01"}},
+    {"name":"Status0","type":"shape","pos":[-250,1937],"params":{"size":[20,20],"position":[-353,213],"colour":[0.031,0.68,0.65,1],"border":0}},
+    {"name":"AddStatus0","type":"merge","pos":[0,1937],"inputs":{"a":"Status0","b":"AddScrew01"}},
+    {"name":"Readout0","type":"text","pos":[-250,2086],"params":{"text":"01    PLATE","size":26,"position":[-200,213],"colour":[0.79,0.93,0.97,1],"typeface":"mono"}},
+    {"name":"AddReadout0","type":"merge","pos":[0,2086],"inputs":{"a":"Readout0","b":"AddStatus0"}},
+    {"name":"Band1","type":"shape","pos":[-250,2235],"params":{"size":[304,268],"position":[216,0],"colour":[1.18,0.41,0.055,1],"border":2}},
+    {"name":"AddBand1","type":"merge","pos":[0,2235],"inputs":{"a":"Band1","b":"AddReadout0"}},
+    {"name":"Pin10","type":"shape","pos":[-250,2384],"params":{"size":[15,15],"position":[33,0],"colour":[0.016,0.028,0.042,1],"border":0,"shape":"ellipse"}},
+    {"name":"AddPin10","type":"merge","pos":[0,2384],"inputs":{"a":"Pin10","b":"AddBand1"}},
+    {"name":"Screw10","type":"shape","pos":[-250,2533],"params":{"size":[8,8],"position":[33,0],"colour":[0.33,0.55,0.61,1],"border":0,"shape":"ellipse"}},
+    {"name":"AddScrew10","type":"merge","pos":[0,2533],"inputs":{"a":"Screw10","b":"AddPin10"}},
+    {"name":"Pin11","type":"shape","pos":[-250,2682],"params":{"size":[15,15],"position":[399,0],"colour":[0.016,0.028,0.042,1],"border":0,"shape":"ellipse"}},
+    {"name":"AddPin11","type":"merge","pos":[0,2682],"inputs":{"a":"Pin11","b":"AddScrew10"}},
+    {"name":"Screw11","type":"shape","pos":[-250,2831],"params":{"size":[8,8],"position":[399,0],"colour":[0.33,0.55,0.61,1],"border":0,"shape":"ellipse"}},
+    {"name":"AddScrew11","type":"merge","pos":[0,2831],"inputs":{"a":"Screw11","b":"AddPin11"}},
+    {"name":"Status1","type":"shape","pos":[-250,2980],"params":{"size":[20,20],"position":[79,213],"colour":[1.18,0.41,0.055,1],"border":0}},
+    {"name":"AddStatus1","type":"merge","pos":[0,2980],"inputs":{"a":"Status1","b":"AddScrew11"}},
+    {"name":"Readout1","type":"text","pos":[-250,3129],"params":{"text":"02    REPAIR","size":26,"position":[232,213],"colour":[0.79,0.93,0.97,1],"typeface":"mono"}},
+    {"name":"AddReadout1","type":"merge","pos":[0,3129],"inputs":{"a":"Readout1","b":"AddStatus1"}},
+    {"name":"PanelArea","type":"shape","pos":[840,110],"params":{"size":[894,292],"position":[0,2],"colour":[1,1,1,1]}},
+    {"name":"Plate","type":"grain","pos":[530,110],"params":{"seed":51,"black":[0.089,0.081,0.074],"intensity":[0,0,0],"size":[3.6,3.4,3.2],"shared_grain":0.74},"inputs":{"in":"AddReadout1","mask":"PanelArea"}},
+    {"name":"Patch","type":"shape","pos":[-90,110],"params":{"size":[262,224],"position":[216,0],"colour":[0.1,0.207,0.255,1]}},
+    {"name":"Match","type":"grain","pos":[-90,505],"params":{"seed":731,"amount":0},"inputs":{"in":"Patch"}},
+    {"name":"Result","type":"merge","pos":[555,610],"inputs":{"a":"Match","b":"Plate"}},
+    {"name":"Before","type":"merge","pos":[242,300],"inputs":{"a":"Patch","b":"Plate"}}
+  ],
+  "groups": [
+    {
+      "name": "Cabin",
+      "nodes": [
+        "Steel",
+        "Panel",
+        "AddPanel",
+        "Rim",
+        "AddRim",
+        "Rail",
+        "AddRail",
+        "Foot",
+        "AddFoot",
+        "Split",
+        "AddSplit",
+        "Stripe",
+        "AddStripe",
+        "Bay",
+        "AddBay",
+        "Series",
+        "AddSeries",
+        "Band0",
+        "AddBand0",
+        "Pin00",
+        "AddPin00",
+        "Screw00",
+        "AddScrew00",
+        "Pin01",
+        "AddPin01",
+        "Screw01",
+        "AddScrew01",
+        "Status0",
+        "AddStatus0",
+        "Readout0",
+        "AddReadout0",
+        "Band1",
+        "AddBand1",
+        "Pin10",
+        "AddPin10",
+        "Screw10",
+        "AddScrew10",
+        "Pin11",
+        "AddPin11",
+        "Screw11",
+        "AddScrew11",
+        "Status1",
+        "AddStatus1",
+        "Readout1",
+        "AddReadout1"
+      ],
+      "pos": [
+        530,
+        -58
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "label": "1. Reference",
+      "colour": "#315654",
+      "nodes": [
+        "Cabin",
+        "Plate",
+        "PanelArea"
+      ]
+    },
+    {
+      "label": "2. Repair",
+      "colour": "#645039",
+      "nodes": [
+        "Patch",
+        "Match"
+      ]
+    }
+  ],
+  "view": [
+    "Result",
+    "Before",
+    "Plate",
+    "Match"
+  ],
+  "frame": 1001
+}

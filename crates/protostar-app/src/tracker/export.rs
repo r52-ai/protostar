@@ -18,6 +18,7 @@ pub(super) enum Output {
     StabilizePlane,
     Pin,
     Roto(Id),
+    Paint,
 }
 
 pub(super) struct Motion<'a> {
@@ -200,6 +201,29 @@ impl<'a> Motion<'a> {
         Ok(params)
     }
 
+    fn paint(&self, planar: bool) -> Result<Json, String> {
+        use protostar_graph::paint::{MAX_POSES, Paint, Pose};
+        if (self.last - self.first + 1) as usize > MAX_POSES {
+            return Err("Trim the track before exporting paint.".into());
+        }
+        let reference = self.positions(self.reference);
+        let mut data = Paint::default();
+        for frame in self.first..=self.last {
+            let current = self.positions(frame);
+            let corners = if planar {
+                current.try_into().map_err(|_| "A surface needs four tracked corners.".to_string())?
+            } else {
+                let motion = Similarity::fit(&reference, &current)?;
+                // A fixed basis encodes the point fit without inferring
+                // perspective from four independently tracked features.
+                [[0., 0.], [1024., 0.], [1024., 1024.], [0., 1024.]].map(|p| motion.apply(p))
+            };
+            data.motion.push(Pose { frame, corners });
+        }
+        data.validate()?;
+        Ok(json!({"paint":{"const":data}}))
+    }
+
     fn roto(&self, comp: &Comp, source: Id) -> Result<Json, String> {
         let plain = comp
             .node(source)
@@ -232,6 +256,7 @@ impl<'a> Motion<'a> {
             Level::In(g) => Some(g),
         };
         let (ty, source, params) = match output {
+            Output::Paint => ("clone-paint", Some(id), self.paint(graph.nodes[&id].ty.is("protostar.planar-tracker"))?),
             Output::StabilizePlane => ("corner-pin", Some(id), self.steady_pin(size)?),
             Output::Stabilize => ("transform", Some(id), self.transform(size, true)?),
             Output::Match => ("transform", insert, self.transform(size, false)?),

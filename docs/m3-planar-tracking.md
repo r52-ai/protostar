@@ -108,10 +108,10 @@ Implementation lives in the [node](../nodes/planar-tracker/reference.rs),
 
 ## Editable exports
 
-Both actions require two or more consecutive poses with no gaps across
-the range and a reference inside that range. Each creates an ordinary
-CornerPin with independent editable keys. Re-export after correcting
-measurements. Existing exports retain their edits.
+All three actions require two or more consecutive poses with no gaps
+and a reference inside the range. CornerPin and Stabilize plate create
+ordinary CornerPin nodes with independent editable keys. Re-export
+after correcting measurements. Existing exports retain their edits.
 
 - **CornerPin** sends the full graphic rectangle to the four measured
   positions on each frame. The source can be connected later.
@@ -119,6 +119,9 @@ measurements. Existing exports retain their edits.
   applies that mapping to the full image rectangle and keys those four
   destinations. If a projective horizon crosses the format, the export
   stops. Check overscan and crop as needed.
+- **[Clone Paint](m3-clone-paint.md)** copies the measured poses into a new
+  paint node. Strokes follow the plane in perspective. Connect a mask
+  separately to protect passing foreground objects during the repair.
 
 ## Verification and next work
 

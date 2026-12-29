@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProtoStar · Clone Paint</title>
+<style>
+:root{color-scheme:dark;--a:#ffb454;--c:#6fd3e6;--f:#f1f0ee;--m:#b0b0b9;--p:#26262a;--e:#414147}
+*{box-sizing:border-box}body{margin:0;background:#111114;color:var(--f);font:14px/1.5 Inter,"Segoe UI",sans-serif}
+header,nav,.line,.bar,.transport,.num,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#1c1c1f;height:64px;border-bottom:1px solid #36363c;padding:0 3vw}
+header strong{font-size:19px;letter-spacing:-.45px;margin-right:14px}header span{color:var(--m)}
+header svg{color:var(--c)}.push{margin-left:auto}
+main{max-width:1560px;margin:auto;padding:clamp(18px,3.5vh,46px) 3vw}
+h1{font-size:clamp(23px,2.2vw,32px);letter-spacing:-.9px;margin:0 0 4px}
+p{margin:0;color:var(--m)}.board{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(334px,28%);border:1px solid var(--e);border-radius:9px;overflow:hidden;background:var(--p)}
+section{display:flex;flex-direction:column;min-width:0}
+aside{padding:0 16px 18px;border-left:4px solid #161619;min-width:0}
+button,input{font:inherit;color:inherit}
+button{border:1px solid transparent;cursor:pointer;background:#39393e;padding:4px 10px;border-radius:5px;min-height:29px}
+button:hover:not(:disabled){background:#505055}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+button[aria-pressed=true]{background:#505055;color:white}button:disabled{opacity:.38;cursor:default}
+#pick,.action{background:var(--a);color:#18130b;font-weight:650}
+#pick:hover,.action:hover{background:#ffca85}
+button.sub{background:transparent;border-color:var(--e)}
+nav{padding:10px 14px;border-bottom:1px solid #161619}nav strong{margin-right:8px}
+nav button,.pair button{color:var(--m);background:transparent}
+.pair{display:inline-flex;gap:2px;background:#1e1e21;padding:3px;border-radius:6px}
+.pair button{font-size:13px;min-height:25px;padding:2px 9px}.pair button[aria-pressed=true]{background:#404047}
+#stage{background:#171719;display:grid;align-content:center;flex:1;padding:12px}
+canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none;outline:1px solid #55555b}
+.transport{padding:12px 14px;flex-wrap:nowrap}.transport input{flex:1;min-width:26px;accent-color:var(--a);height:4px}#frame{white-space:nowrap}
+output,.mono,input[type=number]{font:13px/1.5 Consolas,monospace;font-variant-numeric:tabular-nums}
+output{background:#1a1a1c;border-radius:4px;padding:5px 8px}
+#status{padding:10px 15px;border-top:1px solid var(--e);font-size:13px;color:var(--c)}
+h2{font-size:14px;display:inline-block;margin:0;padding:11px 0 9px;border-bottom:2px solid var(--a)}
+h3{font-size:14px;margin:0 0 9px}.group{border-top:1px solid var(--e);padding:13px 0 11px}.line{gap:8px}.line+.line,.line+.num,.num+.num{margin-top:8px}
+.line>label,.num>label{min-width:70px;color:#d0cfd4}.num{flex-wrap:nowrap}
+.num input{width:100%;min-width:34px;height:4px;accent-color:var(--c)}.num output{min-width:60px;text-align:right}
+input[type=number]{background:#18181b;padding:3px 4px;width:68px;border:1px solid var(--e);border-radius:4px}
+small{color:var(--m);font-size:12px}#coord,.accent{color:var(--c)}#tip{font-size:13px;margin-top:8px}
+#list{max-height:142px;overflow:auto}#list .line{font-size:13px;gap:6px;padding:3px 0}#list button{font-size:12px}#list input{accent-color:var(--a)}
+footer{margin-top:17px;gap:8px;font-size:13px;color:var(--m)}.chip{border:1px solid var(--e);border-radius:5px;padding:3px 9px;color:var(--f)}.chip.on{border-color:var(--a);color:var(--a)}
+[hidden]{display:none!important}
+@media(max-width:950px){.board{grid-template-columns:1fr}aside{border:0;border-top:4px solid #19191c}header{height:auto;min-height:54px}header span{display:none}.num input{max-width:260px}#stage{padding:4px}.transport{gap:5px;padding:8px}.transport button{padding:3px 7px}.transport small{display:none}footer{font-size:12px}}
+</style>
+</head><body>
+<header><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path fill="currentColor" d="M12 0l2 9 10 3-10 2-2 10-2-10-10-2 10-3z"/></svg><strong>ProtoStar</strong><span>Motion lab　 /　 Clone Paint</span><button class="push sub" id="reset">Reset demo</button></header>
+<main>
+<h1>Remove a moving marker</h1>
+<p>Sample the teal surface to the left of the red dot. Stamp over the dot, then play the shot to check the repair.</p>
+<div class="board">
+<section>
+<nav><strong>Viewer</strong><button id="after" aria-pressed="true">1　Cleanup</button><button id="before" aria-pressed="false">2　Plate</button><small class="push">960 × 540</small></nav>
+<div id="stage"><canvas width="960" height="540" id="view" tabindex="0" aria-label="Moving panel. Pick clean texture, then click or drag over the red marker."></canvas></div>
+<div class="transport"><button id="home" title="First frame">|◀</button><button id="play" title="Play or pause">▶</button><output id="frame">1001</output><input aria-label="Frame" type="range" min="1001" max="1041" value="1001" id="seek"><small>1041　 24 fps</small><button id="undo" disabled>Undo</button></div>
+<div id="status" role="status"></div>
+</section>
+<aside>
+<h2>Properties</h2>
+<div class="group"><div class="line"><b>Cleanup</b><small>ClonePaint</small><small class="push accent">Tracked 1001–1041</small></div>
+<div class="line"><button id="pick">Pick source</button><span class="mono" id="coord">No sample yet</span></div><p id="tip">Click clean texture or Alt-click to resample.</p></div>
+<div class="group"><h3>New stroke</h3>
+<div class="line"><label>Sample</label><div class="pair" id="sample"><button aria-pressed="true">Current</button><button aria-pressed="false">Hold</button></div><input id="hold" aria-label="Held frame" type="number" min="1001" max="1041" value="1041" hidden></div>
+<div class="line"><label>Lifetime</label><div class="pair" id="life"><button aria-pressed="false">Frame</button><button aria-pressed="true">All</button><button aria-pressed="false">Range</button></div></div>
+<div id="limits" class="line" hidden><label>In / Out</label><input id="first" aria-label="First frame" type="number" min="1001" max="1041" value="1001"> – <input id="last" aria-label="Last frame" type="number" min="1001" max="1041" value="1039"></div>
+<div class="num"><label for="radius">Radius</label><input id="radius" type="range" min="3" max="75" value="24"><output id="rad">24 px</output></div>
+<div class="num"><label for="soft">Softness</label><input id="soft" type="range" min="0" max="100" value="35"><output id="sft">35%</output></div>
+<div class="num"><label for="opacity">Opacity</label><input id="opacity" type="range" min="1" max="100" value="100"><output id="opa">100%</output></div>
+</div>
+<div class="group"><h3>Strokes　<span id="count">0</span></h3><div id="list"></div></div>
+<div class="group"><button id="demo" class="sub">Try the clean frame</button><p id="tip2" style="margin-top:8px;font-size:13px">The dot disappears at 1040. Use frame 1041 to replace it for frames 1001–1039.</p></div>
+</aside></div>
+<footer><span class="chip">Plate</span> → <span class="chip">Tracker2D</span> → <span class="chip on">ClonePaint</span><span class="push">Interactive study · Simulated motion · Works offline</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('view'),ctx=canvas.getContext('2d'),W=960,H=540;
+const layer=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c.getContext('2d')};
+const panel=layer(),base=layer(),ink=layer(),matte=layer();
+let seed=73;
+const tex=panel.createImageData(640,360);
+for(let i=0;i<tex.data.length;i+=4){seed=seed*16807%2147483647;let b=seed/2147483647;tex.data.set([3+8*b,54+28*b,64+30*b,255],i)}
+panel.putImageData(tex,80,112);panel.lineWidth=7;panel.strokeStyle='#0be0cf';panel.strokeRect(91.5,123.5,617,337);
+panel.fillStyle='#fffef6';panel.font='bold 80px Segoe UI, sans-serif';panel.fillText('RELAY',143,314);
+panel.fillStyle='#ffaf39';panel.fillRect(136,353,528,4);panel.fillStyle='#b7edea';panel.font='bold 16px monospace';panel.fillText('SECTOR   07     /     SERVICE   PANEL',144,402);
+const bg=base.createLinearGradient(0,H,W,0);bg.addColorStop(0,'#0d1b2a');bg.addColorStop(1,'#4d6475');
+let frame=1001,src=null,mode=0,life=1,picking=true,raw=false,draft=null,mouse=null,timer=0,strokes=[],stack=[];
+const offset=f=>[4*(f-1001),1001-f];
+function plate(f){
+ const [x,y]=offset(f);base.fillStyle=bg;base.fillRect(0,0,W,H);base.drawImage(panel.canvas,x,y);
+ if(f<1040){base.fillStyle='#ff1642';base.beginPath();base.arc(592+x,292+y,12,0,2*Math.PI);base.fill()}
+ return base.canvas
+}
+function repair(s){
+ if(!s.on||frame<s.a||frame>s.b)return;
+ const [x,y]=offset(frame),[sx,sy]=offset(s.hold||frame);
+ ink.clearRect(0,0,W,H);ink.drawImage(plate(s.hold||frame),x-sx+s.path[0][0]-s.source[0],y-sy+s.path[0][1]-s.source[1]);
+ const r=s.r;
+ matte.clearRect(0,0,W,H);matte.lineWidth=2*r*(1-s.soft*.5);matte.lineCap='round';matte.lineJoin='round';matte.strokeStyle='white';matte.beginPath();
+ s.path.forEach(([u,v],i)=>{if(i)matte.lineTo(u+x,v+y);else matte.moveTo(u+x,v+y)});
+ if(s.path.length===1)matte.lineTo(s.path[0][0]+x+.01,s.path[0][1]+y);matte.stroke();
+ ink.save();ink.globalCompositeOperation='destination-in';ink.filter='blur('+r*s.soft*.27+'px)';ink.drawImage(matte.canvas,0,0);ink.restore();
+ ctx.globalAlpha=s.opacity;ctx.drawImage(ink.canvas,0,0);ctx.globalAlpha=1
+}
+function draw(){
+ ctx.drawImage(plate(frame),0,0);
+ if(!raw){strokes.forEach(repair);if(draft)repair(draft)}
+ if(!timer&&!raw){
+  const [x,y]=offset(frame);
+  if(src){let [a,b]=src;if(draft){a+=draft.path.at(-1)[0]-draft.path[0][0];b+=draft.path.at(-1)[1]-draft.path[0][1]}
+   a+=x;b+=y;ctx.strokeStyle='#76efff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a,b,10,0,2*Math.PI);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(a-15,b);ctx.lineTo(a+15,b);ctx.moveTo(a,b-15);ctx.lineTo(a,b+15);ctx.stroke()}
+  if(mouse){ctx.beginPath();ctx.arc(...mouse,picking?9:+$('radius').value,0,Math.PI*2);ctx.strokeStyle=picking?'#70edfb':'#ffbd62';ctx.lineWidth=2;ctx.stroke()}
+ }
+ $('seek').value=frame;$('frame').value=frame;
+ $('status').textContent=raw?'Original plate · Select Cleanup to paint.':draft?'Release to apply · Esc cancels':timer?'Playing the tracked shot':picking?'1   Pick a source on the teal panel':strokes.length?'Repair applied · Compare Plate and Cleanup, or scrub to check motion.':'2   Click the red marker or drag across it';
+ $('coord').textContent=src?('Source  '+src.map((q,i)=>Math.round(q+offset(frame)[i])).join(', ')):'No sample yet';
+ $('pick').textContent=picking&&src?'Cancel pick':'Pick source';
+ $('tip').textContent=picking?'Click to pick clean texture.':'Alt-click to resample. Esc cancels a stroke.';
+ $('after').setAttribute('aria-pressed',!raw);$('before').setAttribute('aria-pressed',raw);
+}
+function remember(){stack.push(structuredClone(strokes));if(stack.length>60)stack.shift()}
+function update(){
+ $('count').textContent=strokes.length;$('undo').disabled=!stack.length;$('list').replaceChildren();
+ if(!strokes.length)$('list').innerHTML='<small>Click to stamp or drag to paint.</small>';
+ strokes.forEach((s,i)=>{
+  const row=document.createElement('div');row.className='line';const eye=document.createElement('input');eye.type='checkbox';eye.checked=s.on;eye.setAttribute('aria-label','Enable stroke '+(i+1));eye.onchange=()=>{remember();s.on=eye.checked;update()};
+  const remove=document.createElement('button');remove.textContent='Remove';remove.className='push';remove.onclick=()=>{remember();strokes.splice(i,1);update()};
+  row.append(eye,'Stroke '+(i+1)+'  ·  '+s.a+'–'+s.b+'  ·  '+(s.hold||'Current'),remove);$('list').prepend(row)
+ });draw()
+}
+function choose(id,n){Array.from($(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',i===n));
+ if(id==='sample'){mode=n;$('hold').hidden=!n}else{life=n;$('limits').hidden=n!==2}}
+for(const id of ['sample','life'])Array.from($(id).children).forEach((e,i)=>e.onclick=()=>choose(id,i));
+for(const [id,k,unit] of [['radius','rad',' px'],['soft','sft','%'],['opacity','opa','%']])$(id).oninput=()=>{$(k).value=$(id).value+unit;draw()};
+function stop(){clearInterval(timer);timer=0;$('play').textContent='▶';draft=null}
+$('play').onclick=()=>{if(timer){stop();draw();return}draft=null;$('play').textContent='Ⅱ';timer=setInterval(()=>{frame=frame===1041?1001:frame+1;draw()},1000/24)};
+$('home').onclick=()=>{stop();frame=1001;draw()};$('seek').oninput=e=>{stop();frame=+e.target.value;draw()};
+$('before').onclick=()=>{draft=null;raw=true;draw()};$('after').onclick=()=>{raw=false;draw()};
+$('undo').onclick=()=>{stop();if(stack.length)strokes=stack.pop();update()};
+$('pick').onclick=()=>{stop();picking=!src||!picking;raw=false;draw()};
+function marker(){return {path:[[592,292]],source:[592,292],hold:1041,a:1001,b:1039,r:24,soft:.35,opacity:1,on:true}}
+$('demo').onclick=()=>{stop();remember();frame=1001;raw=false;src=[592,292];picking=false;choose('sample',1);choose('life',2);$('hold').value=1041;$('first').value=1001;$('last').value=1039;strokes.push(marker());update()};
+$('reset').onclick=()=>location.reload();
+const pos=e=>{let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+const ref=p=>p.map((v,i)=>v-offset(frame)[i]);
+const num=id=>Math.max(1001,Math.min(1041,Math.round(+$(id).value)));
+canvas.onpointerdown=e=>{
+ if(e.button||raw||timer)return;
+ mouse=pos(e);canvas.setPointerCapture(e.pointerId);
+ if(e.altKey||picking||!src){src=ref(mouse);picking=false;draw();return}
+ const [a,b]=life===0?[frame,frame]:life===1?[1001,1041]:[num('first'),num('last')];
+ if(frame<a||frame>b){$('status').textContent='Move inside the stroke range first.';return}
+ draft={source:src.slice(),path:[ref(mouse)],a,b,r:+$('radius').value,soft:$('soft').value/100,opacity:$('opacity').value/100,hold:mode?num('hold'):null,on:true};draw()
+};
+canvas.onpointermove=e=>{mouse=pos(e);if(draft)draft.path.push(ref(mouse));draw()};
+canvas.onpointerup=()=>{if(draft){remember();strokes.push(draft);draft=null;update()}};
+canvas.onpointercancel=()=>{draft=null;draw()};canvas.onpointerleave=()=>{mouse=null;draw()};
+document.onkeydown=e=>{if(e.key==='Escape'){draft=null;picking=!src;draw()}if(e.target.tagName!=='INPUT'){if(e.key==='1')$('after').click();if(e.key==='2')$('before').click();if(e.ctrlKey&&e.key==='z')$('undo').click()}};
+update();
+</script>
+</body></html>

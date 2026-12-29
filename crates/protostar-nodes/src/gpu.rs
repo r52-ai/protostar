@@ -36,6 +36,8 @@ pub fn kernel(folder: &str) -> Option<Arc<dyn Kernel>> {
         "noise" => Arc::new(Noise),
         "shape" => Arc::new(Shape),
         "corner-pin" => Arc::new(CornerPin),
+        "lens-distortion" => Arc::new(LensDistortion),
+        "st-map" => Arc::new(STMap),
         "time-offset" | "frame-hold" | "tracker-2d" | "planar-tracker" => Arc::new(PassThrough),
         "copy-matte" => Arc::new(CopyMatte),
         "despill" => Arc::new(Despill),
@@ -309,10 +311,12 @@ impl Kernel for Defocus {
             depth = Some(Read::input(from, name));
         }
         let mut job = Job::new(layer, vec![Some(Read::input(0, layer)), depth]);
+        let kernel = defocus::Aperture::from_ctx(ctx)?.kernel(p);
         job.extra = vec![
-            [p.reach() as f32, f32::from(u8::from(p.by_depth)), slot as f32, 0.0],
+            [kernel.taps.len() as f32, f32::from(u8::from(p.by_depth)), slot as f32, kernel.area],
             [p.size, p.focus, p.maximum, 0.0],
         ];
+        job.data = kernel.taps.into_iter().map(|t| [t.dx as f32, t.dy as f32, t.d, t.weight]).collect();
         Ok(vec![job])
     }
 
@@ -440,6 +444,74 @@ impl Kernel for Shape {
         let mut job = Job::new("rgba", Vec::new());
         job.extra = shape::ShapeParams::from_ctx(ctx)?.packed();
         Ok(vec![job])
+    }
+}
+
+/// Both geometry nodes share one reconstruction filter implementation.
+const MAP_FILTER: &str = include_str!("../../../nodes/st-map/sample.wgsl");
+struct LensDistortion;
+impl Kernel for LensDistortion {
+    fn reads(&self) -> &[&str] {
+        &["in"]
+    }
+    fn source(&self, _: &Ctx<'_>, _: &[Option<&ImageInfo>]) -> Result<Source> {
+        Ok(Source::new(&format!("{MAP_FILTER}\n{}", include_str!("../../../nodes/lens-distortion/kernel.wgsl"))))
+    }
+    fn jobs(&self, ctx: &Ctx<'_>, info: &ImageInfo, inputs: &[Option<&ImageInfo>]) -> Result<Vec<Job>> {
+        let src = inputs[0].ok_or_else(|| ctx.error("Connect an image to define the lens format."))?;
+        let lens = crate::lens_distortion::Lens::new(ctx, src)?;
+        let image = ctx.str("output")? == "image";
+        let w = src.data_window;
+        Ok(info
+            .layers
+            .iter()
+            .map(|l| {
+                let mut job = Job::new(&l.name, vec![image.then(|| Read::input(0, &l.name))]);
+                job.extra = vec![
+                    [lens.center[0], lens.center[1], lens.unit[0], lens.unit[1]].map(|v| v as f32),
+                    [info.format.width as f32, info.format.height as f32, lens.limit as f32, 0.],
+                    [w.x0, w.y0, w.x1, w.y1].map(|v| v as f32),
+                ];
+                job
+            })
+            .collect())
+    }
+    fn taps(&self, ctx: &Ctx<'_>, _: u32) -> f64 {
+        if matches!(ctx.str("output"), Ok("image")) { map_taps(ctx) } else { 1. }
+    }
+}
+
+fn map_taps(ctx: &Ctx<'_>) -> f64 {
+    crate::st_map::sample::Filter::from_ctx(ctx).map_or(4., crate::st_map::sample::Filter::taps)
+}
+
+struct STMap;
+impl Kernel for STMap {
+    fn reads(&self) -> &[&str] {
+        &["in", "map"]
+    }
+    fn source(&self, _: &Ctx<'_>, _: &[Option<&ImageInfo>]) -> Result<Source> {
+        Ok(Source::new(&format!("{MAP_FILTER}\n{}", include_str!("../../../nodes/st-map/kernel.wgsl"))))
+    }
+    fn jobs(&self, ctx: &Ctx<'_>, info: &ImageInfo, inputs: &[Option<&ImageInfo>]) -> Result<Vec<Job>> {
+        let src = inputs[0].ok_or_else(|| ctx.error("Connect Source."))?;
+        let map = inputs[1].ok_or_else(|| ctx.error("Connect Map."))?;
+        let uv = crate::st_map::Mapping::new(ctx, src, map)?;
+        Ok(info
+            .layers
+            .iter()
+            .map(|l| {
+                let mut job = Job::new(&l.name, vec![Some(Read::input(0, &l.name)), Some(Read::input(1, uv.layer))]);
+                job.extra = vec![
+                    [uv.slots[0] as f32, uv.slots[1] as f32, uv.alpha.map_or(-1., |v| v as f32), 0.],
+                    [uv.scale[0], uv.scale[1], uv.bias[0], uv.bias[1]],
+                ];
+                job
+            })
+            .collect())
+    }
+    fn taps(&self, ctx: &Ctx<'_>, _: u32) -> f64 {
+        1. + map_taps(ctx)
     }
 }
 
@@ -729,6 +801,8 @@ impl Kernel for Grain {
             job.extra.push([c.origin[0], c.origin[1], c.origin[2], 0.0]);
             job.extra.push([c.intensity, c.black, c.minimum, 0.0]);
         }
+        let [own, shared] = grain::mixing(ctx.f32("shared_grain")?);
+        job.extra.push([own, shared, 0., 0.]);
         Ok(vec![job])
     }
 }

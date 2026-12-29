@@ -1,0 +1,18 @@
+[[case]]
+name = "identity-top-left"
+input = "checker:80x40"
+inputs = { map = "ramp:80x40" }
+params = { origin = "top", filter = "nearest" }
+expect = "input"
+
+[[case]]
+name = "centre-from-RG"
+input = "ramp:80x40"
+inputs = { map = "constant:80x40:0.5,0.5,0,1" }
+samples = [{ at = [40, 20], value = [0.5,0.5,0.5,1.0] }]
+
+[[case]]
+name = "black-alpha"
+input = "ramp:80x40"
+inputs = { map = "constant:80x40:0.5,0.5,0,0" }
+samples = [{ at = [4, 9], value = [0.0,0.0,0.0,0.0] }]

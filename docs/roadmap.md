@@ -30,4 +30,8 @@ The [Write panel](creator-release.md#4-listen-and-deliver) now shows three movie
 
 **PlanarTracker passed Windows user testing on 25 December 2026.** The [moving screen exercise](../examples/track-a-screen/guide.md) demonstrates a foreground exclusion, a CornerPin insert and perspective stabilization. See the [guide and measured results](m3-planar-tracking.md#verification-and-next-work) for the 41-frame shot.
 
-**Clone Paint is next.** Start with a tracked cleanup, source frame selection, stroke lifetime and per-stroke Undo. Lens tools follow. Production checks for tracking still include filmed plates, fast moves, repeated texture, motion blur, occlusion and longer sequences.
+**Clone Paint passed Windows user testing on 25 December 2026.** Try both repairs in [Clean a moving panel](../examples/clean-a-panel/guide.md). See the [guide and measured results](m3-clone-paint.md#verification).
+
+**LensDistortion, STMap, grain matching and optical defocus are ready for user testing.** Try [Check a lens](../examples/check-a-lens/guide.md), [Match grain on a repair](../examples/match-grain/guide.md) and [Shape out-of-focus lights](../examples/shape-bokeh/guide.md). The [lens](m3-lens.md#verification) and [finishing](m3-finishing.md#verification) checks use generated images.
+
+Production checks for M3 still include filmed plates, lens charts and point lights, fast moves, repeated texture, motion blur, occlusion and longer sequences.

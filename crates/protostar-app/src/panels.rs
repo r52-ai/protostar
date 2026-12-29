@@ -111,6 +111,7 @@ impl App {
                 self.offset_viewer(ui, id, asks);
                 let target = self.active();
                 let scene = PropScene {
+                    grain: Some(&self.viewer.grain),
                     comp: self.session.comp(),
                     registry: &self.registry,
                     recipes: self.session.recipes(),

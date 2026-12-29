@@ -39,10 +39,12 @@ pub enum ParamType {
     HueCurve,
     /// Versioned point observations for explicit motion analysis.
     Tracks,
+    /// Ordered clone strokes with optional baked tracking poses.
+    Paint,
 }
 
 impl ParamType {
-    const ALL: [ParamType; 14] = [
+    const ALL: [ParamType; 15] = [
         ParamType::Float,
         ParamType::Int,
         ParamType::Bool,
@@ -57,6 +59,7 @@ impl ParamType {
         ParamType::Curve,
         ParamType::HueCurve,
         ParamType::Tracks,
+        ParamType::Paint,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -75,6 +78,7 @@ impl ParamType {
             ParamType::Curve => "curve",
             ParamType::HueCurve => "huecurve",
             ParamType::Tracks => "tracks",
+            ParamType::Paint => "paint",
         }
     }
 
@@ -93,7 +97,8 @@ impl ParamType {
             | ParamType::Shapes
             | ParamType::Curve
             | ParamType::HueCurve
-            | ParamType::Tracks => None,
+            | ParamType::Tracks
+            | ParamType::Paint => None,
         }
     }
 
@@ -246,6 +251,7 @@ impl ParamSpec {
             }
             ParamType::String | ParamType::Path => v.as_str().map(|_| v.clone()).ok_or_else(wrong),
             ParamType::Shapes => crate::shape::check(v).map_err(invalid),
+            ParamType::Paint => crate::paint::Paint::parse(v).map(|_| v.clone()).map_err(invalid),
             ParamType::Tracks => crate::tracking::Tracks::parse(v).map(|_| v.clone()).map_err(invalid),
             ParamType::HueCurve => {
                 let points = crate::curve::points(v).map_err(invalid)?;
@@ -353,6 +359,7 @@ impl ParamSpec {
             ParamType::Path => "a path".into(),
             ParamType::Shapes => "a list of shapes".into(),
             ParamType::Tracks => "versioned point tracks".into(),
+            ParamType::Paint => "versioned clone strokes".into(),
             ParamType::Curve => "ordered [input, output] pairs".into(),
             ParamType::HueCurve => "ordered [hue in degrees, adjustment] pairs".into(),
             t => format!("{} numbers", t.components().unwrap_or(0)),
@@ -716,7 +723,7 @@ fn parse_param(name: &str, mut p: Table) -> Result<ParamSpec, String> {
         Some(Toml::Boolean(b)) => b,
         Some(_) => return Err(format!("{} is true or false", at("animatable"))),
     };
-    if ty == ParamType::Tracks && spec.animatable {
+    if matches!(ty, ParamType::Tracks | ParamType::Paint) && spec.animatable {
         return Err(format!("params.{name} holds its own observations and needs animatable = false"));
     }
     if matches!(ty, ParamType::Curve | ParamType::HueCurve) && spec.animatable {

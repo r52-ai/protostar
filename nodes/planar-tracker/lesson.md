@@ -18,8 +18,11 @@ Use this to replace a moving screen or hold a painted sign steady.
    composite. The exclusion input affects analysis only.
 5. For cleanup choose **Stabilize plate**. This makes a second CornerPin
    that brings the plane back to the reference pose. Check the outer edges.
-   Each export is an independent set of editable keys. Export again after
-   changing the track.
+   Both CornerPin exports use independent editable keys.
+6. To repair the moving surface directly, choose **Clone Paint** under
+   **Export motion**. Pick a source on the same plane, then paint the
+   defect. The stroke follows the measured perspective. Protect passing
+   objects with the paint node's mask. Export again after a correction.
 
 ## The ideas {#ideas}
 

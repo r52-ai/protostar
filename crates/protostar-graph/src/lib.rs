@@ -19,6 +19,7 @@ pub mod id;
 pub mod links;
 pub mod manifest;
 pub mod name;
+pub mod paint;
 pub mod port;
 pub mod recipe;
 pub mod registry;

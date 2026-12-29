@@ -1,0 +1,34 @@
+[node]
+id = "protostar.clone-paint"
+version = 1
+category = "generate"
+label = "ClonePaint"
+summary = "Clone strokes"
+quick = []
+aka = ["Clone Paint", "Paint", "Clone stamp", "Cleanup", "Wire removal", "Retouch", "RotoPaint"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+clean = "image?"
+
+[ports.roles]
+in = "Plate"
+clean = "Clean"
+
+[ports.outputs]
+out = "image"
+
+[params.paint]
+type = "paint"
+default = { version = 1, strokes = [] }
+animatable = false
+label = "Strokes"
+term = "paint"
+tip = "Pick a clean source in the Viewer, then paint the repair. Each stroke keeps its own settings."
+
+[shared]
+scope = true
+
+[kernel]
+roi = "code"

@@ -28,8 +28,17 @@ macro_rules! examples {
 }
 
 /// In the order to learn them.
-pub const EXAMPLES: &[Example] =
-    examples!["title-over-a-plate", "sitting-in-the-light", "screen-replacement", "track-a-sign", "track-a-screen"];
+pub const EXAMPLES: &[Example] = examples![
+    "title-over-a-plate",
+    "sitting-in-the-light",
+    "screen-replacement",
+    "track-a-sign",
+    "track-a-screen",
+    "clean-a-panel",
+    "check-a-lens",
+    "match-grain",
+    "shape-bokeh"
+];
 
 /// What `example.json` holds.
 #[derive(Clone, Debug, Deserialize)]
@@ -40,12 +49,23 @@ pub struct Content {
     pub settings: CompSetSettings,
     /// As graph.build takes them.
     pub nodes: Json,
+    /// Fold construction detail into ordinary editable groups in a built-in example.
+    #[serde(default)]
+    pub groups: Vec<ExampleGroup>,
     /// Backdrops that say what each part does.
     pub notes: Vec<Note>,
     /// The nodes in the viewer's slots, from slot 1.
     pub view: Vec<String>,
     /// The frame to look at first.
     pub frame: i64,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExampleGroup {
+    pub name: String,
+    pub nodes: Vec<String>,
+    pub pos: [f64; 2],
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -99,6 +119,13 @@ pub(crate) fn build_content(what: &str, c: &Content, reg: &Registry, comp: &mut 
                 ModelError::new(ErrorCode::UnknownNode, format!("The comp of {} has no node {name}.", what))
             })
         };
+    for group in &c.groups {
+        let members = group.nodes.iter().map(|n| id(comp, n)).collect::<Result<Vec<_>>>()?;
+        let group_id = comp.group_nodes(reg, &members, Some(&group.name))?;
+        if let Some(n) = comp.node_mut(group_id) {
+            n.pos = group.pos;
+        }
+    }
     for note in &c.notes {
         let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
         for name in &note.nodes {

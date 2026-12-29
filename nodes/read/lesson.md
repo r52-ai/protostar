@@ -43,6 +43,11 @@ that would fall outside it. This action leaves their frame numbers intact.
 If you replace a plate outside ProtoStar, press **U** to refresh held
 frames, including files whose size and modification time stayed the same.
 
+For an ST map, enable **Raw data** on its own Read. This preserves the
+numbers in the file, bypasses colour conversion and skips multiplication
+by alpha. Use a 32-bit float EXR. A half-float file has already lost
+precision and a display LUT can change the look of a map in the Viewer.
+
 ## The ideas {#ideas}
 
 ### Channels become layers

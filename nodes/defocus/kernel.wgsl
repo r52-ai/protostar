@@ -1,5 +1,5 @@
-// Defocus's kernel: reference.rs, gathering every pixel in reach.
-// sys.extra[0] is (reach, 1 by depth, the depth's slot, 0) and [1] (size,
+// Defocus's kernel: reference.rs, gathering the precomputed aperture.
+// sys.extra[0] is (tap count, 1 by depth, depth slot, unit iris area) and [1] (size,
 // focus, maximum, 0).
 
 const FAR: f32 = 1e30;
@@ -40,26 +40,27 @@ fn main_pixel(p: vec2<i32>) -> vec4<f32> {
     let dwin = window_depth();
     let slot = vec4<f32>(0.0, 1.0, 2.0, 3.0) == vec4<f32>(sys.extra[0].z);
     let hot = select(vec4<f32>(0.0), vec4<f32>(1.0), slot);
-    let reach = i32(sys.extra[0].x);
+    let count = i32(sys.extra[0].x);
     let zp = distance_at(p, dwin, hot);
     let rp = radius(zp);
     var sum = vec4<f32>(0.0);
     var total = 0.0;
-    for (var dy = -reach; dy <= reach; dy = dy + 1) {
-        for (var dx = -reach; dx <= reach; dx = dx + 1) {
-            let o = vec2<i32>(dx, dy);
-            let zq = distance_at(p + o, dwin, hot);
+    for (var i = 0; i < count; i += 1) {
+        // Offset, distance to the centre in iris units, even-mode weight.
+        let tap = job_data[i];
+        let q = p + vec2<i32>(tap.xy);
+        var v = tap.w;
+        if (sys.extra[0].y != 0.0) {
+            let zq = distance_at(q, dwin, hot);
             var r = radius(zq);
             if (zq > zp) {
                 r = min(r, rp);
             }
-            let d = sqrt(f32(dx * dx + dy * dy));
-            if (d < r + 0.5) {
-                let v = clamp(r - d + 0.5, 0.0, 1.0) / max(r + 0.5, 3.14159265 * (r * r + 1.0 / 12.0));
-                sum = sum + v * read_in(rep(p + o, win));
-                total = total + v;
-            }
+            if (tap.z >= r + 0.5) { continue; }
+            v = clamp(r - tap.z + 0.5, 0.0, 1.0) / max(r + 0.5, sys.extra[0].w * (r * r + 1.0 / 12.0));
         }
+        sum = sum + v * read_in(rep(q, win));
+        total = total + v;
     }
     return sum / total;
 }

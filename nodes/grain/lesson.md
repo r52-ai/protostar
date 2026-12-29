@@ -8,10 +8,30 @@ the shot's texture.
 
 ## Using it {#using}
 
+### Match a plate
+
+Select the Grain on the repair and show the original plate or a composite
+in the Viewer. Pause, choose **Sample Viewer**, then click a flat, opaque
+area at similar brightness to the repair. The square measures 128 × 128
+full-resolution pixels. Hold Shift for 64 × 64. Escape cancels the pick.
+
+Compare **Plate** and **Proposed**. Both show the grain with equal gain.
+Click **Apply match** to set Amount to 1, Irregularity to 0.6, Intensity
+to zero and use the measured Size, Black and Shared grain. Undo restores
+all six settings. Seed, Through alpha, Minimum, mask and mix stay as set.
+A keyed or linked setting blocks replacement. Clear sample dismisses
+the comparison. The applied settings stay with the comp.
+
+One sample measures a constant level of grain at one exposure. Adjust
+Black and Intensity for a broader range. Detailed patterns, compression
+and sharpening can all mislead a single-frame estimate. Check playback
+at full size. Try **File → Open an example → Match grain on a repair**.
+
 | Setting | Also called | What it does |
 |---|---|---|
 | Amount | grain amount | How strong the grain is overall: 0 none, 1 as the settings below give it. |
 | Size | size | How big the grain is in red, green and blue, in pixels. |
+| Shared grain | RGB grain correlation | 0 keeps independent colour patterns. 1 uses a common texture at each channel's own strength. |
 | Irregularity | irregularity | How uneven the grain is. At 0 a faint grid can show; higher hides it. |
 | Intensity | intensity | How much grain each channel takes, in proportion to its brightness. |
 | Black | black | Grain added everywhere, even in black, on top of Intensity's. |
@@ -54,6 +74,11 @@ depth = frame + k × seed + irregularity / 2        k = 1, 2, 3 for r, g, b
 
 The same frame and seed always give the same grain, whatever part of the
 image is drawn and on any machine.
+
+With Shared grain above zero, a weighted sum of all three fields
+contributes to each channel. The weights preserve the expected variance
+for independent fields of similar strength. Frame and Seed still
+determine the texture.
 
 ### How much
 

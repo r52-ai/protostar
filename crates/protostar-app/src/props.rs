@@ -30,6 +30,7 @@ mod write;
 /// What the rows read.
 #[derive(Clone, Copy, Debug)]
 pub struct PropScene<'a> {
+    pub(crate) grain: Option<&'a crate::grain::Sampler>,
     pub comp: &'a Comp,
     pub registry: &'a Registry,
     pub recipes: &'a Library,
@@ -294,6 +295,14 @@ pub fn summary(comp: &Comp, registry: &Registry, recipes: &Library, id: Id, fram
         return format!("{n} node{}", if n == 1 { "" } else { "s" });
     }
     let Some(m) = registry.get(&node.ty) else { return format!("{} isn't in this build", node.ty.id) };
+    if node.ty.is("protostar.clone-paint")
+        && let Some(ParamValue::Const(v)) = node.params.get("paint")
+    {
+        let n = v.get("strokes").and_then(Plain::as_list).map_or(0, <[Plain]>::len);
+        let tracked =
+            if v.get("motion").and_then(Plain::as_list).is_some_and(|m| !m.is_empty()) { "Tracked · " } else { "" };
+        return format!("{tracked}{n} stroke{}", if n == 1 { "" } else { "s" });
+    }
     if node.ty.is("protostar.planar-tracker")
         && let Some(ParamValue::Const(v)) = node.params.get("tracks")
         && let Some(points) = v.get("points").and_then(Plain::as_list)
@@ -1103,6 +1112,10 @@ fn control(
             });
             fields.show_error(ui, &key);
         }
+        ParamType::Paint => {
+            let n = value.get("strokes").and_then(Plain::as_list).map_or(0, <[Plain]>::len);
+            ui.label(format!("{n} strokes"));
+        }
         ParamType::Tracks => {
             let n = value.get("points").and_then(Plain::as_list).map_or(0, <[Plain]>::len);
             ui.label(format!("{n} tracks"));
@@ -1181,12 +1194,17 @@ fn number_fields(
         _ => 2,
     };
     let is_colour = row.spec.ty == ParamType::Colour;
+    let rgb = count == 3 && scene.comp.node(row.node).is_some_and(|n| n.ty.is("protostar.grain"));
+    let axes = if rgb { ParamType::Colour } else { row.spec.ty };
     let (per, w) = match (panel, many) {
         (false, true) => (count, (width - 2.0 * (count as f32 - 1.0)) / count as f32),
         (false, false) if row.spec.range.is_some() && width > 110.0 * scale(ui) => (1, width * 0.42),
         (false, false) => (1, width),
         // Under a wheel: side by side, however narrow.
         (true, _) if place == TIGHT => (count, (width - 2.0 * (count as f32 - 1.0)) / count as f32),
+        (true, _) if rgb && width >= 3. * 60. + 2. * controls::BETWEEN => {
+            (3, ((width - 2. * controls::BETWEEN) / 3.).min(controls::NUMBER))
+        }
         (true, _) => controls::per_line(width, count),
     };
     let gap = match (panel, many) {
@@ -1200,7 +1218,7 @@ fn number_fields(
             ui.spacing_mut().item_spacing.x = gap;
             for (at, v) in part.iter().enumerate() {
                 let i = line * per + at;
-                let name = if many { format!("{label} {}", component(row.spec.ty, i)) } else { label.to_owned() };
+                let name = if many { format!("{label} {}", component(axes, i)) } else { label.to_owned() };
                 let k = format!("{key}.{i}");
                 let number = Number { value: *v, speed, whole };
                 let expr = row.part_expr(i);
@@ -1213,7 +1231,7 @@ fn number_fields(
                 let shown = if cut { fit_number(*v, shown, letters) } else { shown };
                 let look = match panel {
                     false => Look::Card,
-                    true => Look::Number(many.then(|| component(row.spec.ty, i))),
+                    true => Look::Number(many.then(|| component(axes, i))),
                 };
                 let (out, r) = fields.show(ui, &k, &name, &shown, Face { width: w, look }, number);
                 if offset && width >= w + 14.0 {
@@ -1403,6 +1421,13 @@ impl Properties {
         let ty = manifest.map_or_else(|| node.ty.id.clone(), |m| m.label.clone());
         let mut rows = rows(scene, id);
         let write = node.ty.is("protostar.write");
+        let paint = node.ty.is("protostar.clone-paint");
+        let lens = node.ty.is("protostar.lens-distortion") || node.ty.is("protostar.st-map");
+        if node.ty.is("protostar.read")
+            && node.params.get("raw_data").and_then(|v| v.at(0.)).is_some_and(|v| v.as_bool() == Some(true))
+        {
+            rows.retain(|r| r.param != "colour_space");
+        }
         let tracker = node.ty.is("protostar.tracker-2d") || node.ty.is("protostar.planar-tracker");
         if write {
             write::prepare(scene.comp, node, &mut rows);
@@ -1411,7 +1436,9 @@ impl Properties {
         let mut filter_here = false;
         // Keep the one-control TimeOffset header compact. A filter already
         // in use stays visible when changing the inspected node.
-        let compact_filter = node.ty.is("protostar.time-offset") && ui.available_width() >= 265.0;
+        let compact_filter =
+            (node.ty.is("protostar.time-offset") || node.ty.is("protostar.grain") || node.ty.is("protostar.defocus"))
+                && ui.available_width() >= 265.0;
         let search_id = ui.scope_id().with(("offset search", id));
         let mut search = !self.filter.is_empty() || ui.data(|d| d.get_temp::<bool>(search_id).unwrap_or_default());
         let mut focus_filter = false;
@@ -1442,7 +1469,13 @@ impl Properties {
                 ui.label(RichText::new(&ty).color(token::MUTED));
             }
             // In a wide pane the filter goes here, for a row more of settings.
-            filter_here = !write && !tracker && !compact_filter && !rows.is_empty() && ui.available_width() > 420.0;
+            filter_here = !write
+                && !paint
+                && !tracker
+                && !lens
+                && !compact_filter
+                && !rows.is_empty()
+                && ui.available_width() > 420.0;
             if filter_here {
                 ui.add_space(12.0);
                 filter_field(ui, &mut self.filter, 180.0);
@@ -1503,6 +1536,18 @@ impl Properties {
         if node.is_group() {
             group(ui, scene, id, asks);
         }
+        if lens {
+            self.rect = Some(ui.available_rect_before_wrap());
+            fields.hovered = None;
+            crate::lens::panel(ui, scene, id, node, &rows, fields, asks);
+            return;
+        }
+        if paint {
+            self.rect = Some(ui.available_rect_before_wrap());
+            fields.hovered = None;
+            crate::paint::panel(ui, scene, id, node, &rows, fields, asks);
+            return;
+        }
         if tracker {
             self.rect = Some(ui.available_rect_before_wrap());
             fields.hovered = None;
@@ -1517,6 +1562,20 @@ impl Properties {
         }
         ui.separator();
 
+        if node.ty.is("protostar.defocus") && self.filter.is_empty() {
+            crate::aperture::panel(ui, id, &mut rows, asks);
+        }
+        if node.ty.is("protostar.grain")
+            && self.filter.is_empty()
+            && let Some(grain) = scene.grain
+        {
+            // Keep the proposal and Apply reachable in shallow split panes.
+            egui::ScrollArea::vertical()
+                .id_salt(("grain sampler", id))
+                .auto_shrink([false, true])
+                .max_height((ui.available_height() - 76.).max(86.))
+                .show(ui, |ui| grain.panel(ui, id, node, asks));
+        }
         if node.ty.is("protostar.keyer") {
             let plate = crate::images::connected(scene.comp, id, "in").is_some();
             let clean = node.inputs.get("clean_plate").is_some_and(Option::is_some);

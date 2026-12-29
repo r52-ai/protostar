@@ -5,7 +5,7 @@ category = "filter"
 label = "Grain"
 summary = "amount {amount}"
 quick = ["amount", "size"]
-aka = ["Grain", "Grain2", "Film grain", "Add grain", "Noise"]
+aka = ["Grain", "Grain2", "Film grain", "Add grain", "Noise", "Match grain", "Grain match", "Regrain"]
 lesson = "lesson.md"
 
 [ports.inputs]
@@ -32,6 +32,16 @@ unit = "px"
 label = "Size"
 term = "size"
 tip = "How big the grain is in red, green and blue, in pixels."
+
+[params.shared_grain]
+type = "float"
+default = 0.0
+range = [0.0, 1.0]
+min = 0.0
+max = 1.0
+label = "Shared grain"
+term = "RGB grain correlation"
+tip = "At 0 each colour has its own pattern. At 1 all three use the same texture. Per-channel strengths still apply."
 
 [params.irregularity]
 type = "vec3"

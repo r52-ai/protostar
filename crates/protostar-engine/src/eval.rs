@@ -716,6 +716,9 @@ impl<'c> Walk<'c> {
             info: self.empty(),
             key: 0,
         };
+        if let Some(prepared) = prep.op.prepare_frame(&self.ctx(&prep))? {
+            prep.op = prepared;
+        }
         let mut inputs = Vec::new();
         for (name, spec) in &manifest.inputs {
             let src = node.inputs.get(name).and_then(Option::as_ref);
@@ -737,6 +740,10 @@ impl<'c> Walk<'c> {
             && let Some(frame) = prep.op.adjacent_frame(&self.ctx(&prep))
         {
             units.push(self.source(engine, src, frame)?);
+        }
+        for &(index, time) in prep.op.extra_frames() {
+            let src = inputs.get(index).ok_or_else(|| EngineError::node(&node.name, "invalid sample input"))?;
+            units.push(self.source(engine, *src, time)?);
         }
         prep.inputs = units;
         let infos: Vec<Option<&ImageInfo>> =

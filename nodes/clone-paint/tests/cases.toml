@@ -1,0 +1,4 @@
+[[case]]
+name = "empty-paint-is-transparent-to-the-plate"
+input = "ramp:300x40"
+expect = "input"

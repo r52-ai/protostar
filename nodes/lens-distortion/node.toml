@@ -1,0 +1,100 @@
+[node]
+id = "protostar.lens-distortion"
+version = 1
+category = "transform"
+label = "LensDistortion"
+summary = "{direction} · {output}"
+quick = ["direction", "k1", "k2", "output"]
+aka = ["Lens Distortion", "Undistort", "Redistort", "Barrel", "Pincushion", "ST map generator", "Lens correction"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+
+[ports.outputs]
+out = "image"
+
+[params.direction]
+type = "enum"
+options = ["undistort", "redistort"]
+option_labels = ["Undistort", "Redistort"]
+default = "undistort"
+animatable = false
+label = "Direction"
+term = "direction"
+tip = "Undistort straightens a photographed plate. Redistort puts the lens back after compositing. Keep the same coefficients for both."
+
+[params.output]
+type = "enum"
+options = ["image", "stmap", "valid"]
+option_labels = ["Image", "ST map", "Valid area"]
+default = "image"
+animatable = false
+label = "Output"
+term = "output"
+tip = "Image samples the plate. ST map gives raw bottom-left UV coordinates. Valid area marks pixels supported by the input window."
+
+[params.k1]
+type = "float"
+default = 0.0
+range = [-0.4, 0.4]
+min = -2.0
+max = 2.0
+label = "Distortion K1"
+term = "radial distortion"
+tip = "Negative for barrel distortion, positive for pincushion. Use the same sign to restore the original lens."
+
+[params.k2]
+type = "float"
+default = 0.0
+range = [-0.2, 0.2]
+min = -2.0
+max = 2.0
+label = "Edges K2"
+term = "quartic distortion"
+tip = "Refine the outer part of the image after setting K1. Excessive values can fold the mapping and leave empty areas."
+
+[params.center]
+type = "vec2"
+default = [0.0, 0.0]
+range = [-250.0, 250.0]
+unit = "px"
+label = "Lens centre"
+term = "principal point offset"
+tip = "Offset in pixels from the image centre. Positive values move right and down."
+
+[params.pixel_aspect]
+type = "float"
+default = 0.0
+range = [0.0, 2.0]
+min = 0.0
+max = 10.0
+animatable = false
+label = "Pixel aspect"
+term = "pixel aspect ratio"
+tip = "Zero uses the input format. Set a measured pixel width divided by height to override the lens calculation."
+
+[params.overscan]
+type = "int"
+default = 0
+range = [0, 256]
+min = 0
+max = 2048
+unit = "px"
+animatable = false
+label = "Overscan"
+term = "extra pixels"
+tip = "Extra output pixels on each side. Increase on the first correction to keep edge detail for the return pass. The display size stays fixed."
+
+[params.filter]
+type = "enum"
+options = ["linear", "cubic", "nearest"]
+option_labels = ["Bilinear", "Bicubic", "Nearest"]
+default = "linear"
+animatable = false
+label = "Filter"
+term = "resampling"
+tip = "Bilinear blends adjacent pixels. Bicubic preserves more detail but may overshoot. Nearest copies one pixel."
+
+[kernel]
+roi = "code"

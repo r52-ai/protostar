@@ -123,6 +123,10 @@ pub enum Ask {
     View(Id),
     /// Pause, select and view this tracker for point placement.
     ShowTracker(Id),
+    /// Pause and show a selected clone tool for source picking.
+    ShowPaint(Id),
+    /// Add one linked inverse, coordinate branch or STMap and view the new node.
+    AddLensBranch(Json),
     /// Analyse the selected points to this inclusive frame.
     Track {
         node: Id,
@@ -136,6 +140,8 @@ pub enum Ask {
     },
     /// Pick an upstream colour for Keyer or HueCorrect.
     SampleSource(Id),
+    /// Arm a plate sample for the specified Grain. None dismisses it.
+    PickGrain(Option<Id>),
     /// Measure alpha over the node's actual format once.
     MeasureCoverage(Id),
     /// The same, at one of its image layers.

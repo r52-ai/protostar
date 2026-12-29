@@ -154,6 +154,19 @@ fn wide_filters_match_the_cpu() {
     let glow = [("size", float(140.0)), ("widths", Plain::floats([0.6, 1.0, 1.7])), ("stretch", float(1.6))];
     fails.extend(one(exec, "protostar.glow@1", &glow, false));
     fails.extend(one(exec, "protostar.defocus@1", &[("size", float(24.5))], false));
+    fails.extend(one(
+        exec,
+        "protostar.defocus@1",
+        &[
+            ("aperture", Plain::from("blades")),
+            ("blades", Plain::Int(5)),
+            ("rotation", float(28.)),
+            ("size", float(11.25)),
+            ("aspect", float(0.55)),
+            ("roundness", float(0.22)),
+        ],
+        true,
+    ));
     assert!(fails.is_empty(), "{}", fails.join("\n"));
 }
 
@@ -203,12 +216,25 @@ fn defocus_by_a_files_depth_matches_the_cpu() {
     {
         bench.set(node, k, v).unwrap();
     }
-    let req = bench.request(node, 1001.0, None);
-    let cpu = bench.engine.render(&req).unwrap();
-    let gpu = exec.render(&bench.engine, &req).unwrap();
-    let (g, c) = (gpu.pixels("rgba", cpu.region), cpu.pixels("rgba", cpu.region));
-    let (e, i) = worst(&g, &c);
-    assert!(e <= TOLERANCE, "off by {e:.2e} at pixel {i}: GPU {:?}, CPU {:?}", g[i], c[i]);
+    for shaped in [false, true] {
+        if shaped {
+            for (k, v) in [
+                ("aperture", Plain::from("blades")),
+                ("blades", Plain::Int(7)),
+                ("rotation", float(-33.)),
+                ("aspect", float(1.65)),
+                ("roundness", float(0.15)),
+            ] {
+                bench.set(node, k, v).unwrap();
+            }
+        }
+        let req = bench.request(node, 1001.0, None);
+        let cpu = bench.engine.render(&req).unwrap();
+        let gpu = exec.render(&bench.engine, &req).unwrap();
+        let (g, c) = (gpu.pixels("rgba", cpu.region), cpu.pixels("rgba", cpu.region));
+        let (e, i) = worst(&g, &c);
+        assert!(e <= TOLERANCE, "off by {e:.2e} at pixel {i}: GPU {:?}, CPU {:?}", g[i], c[i]);
+    }
 }
 
 /// One node on a 600 × 300 checker (and a ramp as the mask), GPU against
@@ -754,6 +780,8 @@ fn grain_matches_the_cpu() {
     let settings: Vec<Vec<(&str, Plain)>> = vec![
         vec![],
         vec![("through_alpha", Plain::Bool(false)), ("amount", float(2.0))],
+        vec![("shared_grain", float(0.45))],
+        vec![("shared_grain", float(1.0)), ("size", Plain::floats(vec![0., 2.5, 3.]))],
         vec![("size", Plain::floats(vec![0.3, 1.7, 9.0])), ("irregularity", Plain::floats(vec![0.0, 0.3, 1.0]))],
         vec![("black", Plain::floats(vec![0.05, 0.02, 0.0])), ("minimum", Plain::floats(vec![0.01, 0.0, 0.005]))],
         vec![("seed", Plain::Int(7)), ("intensity", Plain::floats(vec![1.5, 0.2, 2.0]))],

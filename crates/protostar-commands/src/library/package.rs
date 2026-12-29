@@ -743,7 +743,16 @@ impl Look {
         let settings = settings?;
         let range = settings.frames.map(|f| [f.first, f.last])?;
         let frame = self.whole(&o["frame"], "plan.comp.frame", range);
-        let content = Content { label: label?, summary: summary?, settings, nodes, notes, view: view?, frame: frame? };
+        let content = Content {
+            label: label?,
+            summary: summary?,
+            settings,
+            nodes,
+            groups: Vec::new(),
+            notes,
+            view: view?,
+            frame: frame?,
+        };
         if self.found.len() > before {
             return None;
         }

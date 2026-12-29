@@ -54,7 +54,9 @@ Settings apply to the node and stay folded by default. The pattern comes from th
 | CornerPin | Replace a rectangular screen. Enable exactly four points in creation order, top left, top right, bottom right, bottom left. | The four absolute corners drive a new CornerPin on the insert. A crossed or collapsed quad is refused. The whole insert fills the quad. |
 | Track Roto copy | Pick a Roto in the same graph whose shapes align with the plate at the reference. | A new Roto uses the tracker for format. It bakes every reference shape, including handles, feather offsets and feather width. The source Roto stays editable. Pre-existing animation in the original is sampled only at the reference. |
 
-Each export creates independent keys. Select the new node and press **1** to inspect it. Re-export after changing a track. Keys outside the measured span follow the ordinary parameter hold rules. The artist must review any unseen frame. Choose a same-format insert when the alignment is defined in plate coordinates.
+[Clone Paint](m3-clone-paint.md) creates a paint node with a snapshot of the measured motion. Paint follows the track inside the measured span. Outside it the plate passes through.
+
+The other exports create independent keys. Select the new node and press **1** to inspect it. Re-export after changing a track. Keys outside the measured span follow the ordinary parameter hold rules. The artist must review any unseen frame. Choose a same-format insert when the alignment is defined in plate coordinates.
 
 ### Place the tracked title
 

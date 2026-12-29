@@ -77,3 +77,61 @@ fn no_depth_says_so() {
     let e = bench.render(node, None).unwrap_err().to_string();
     assert!(e.contains("needs a depth layer") && e.contains("rgba"), "{e}");
 }
+
+#[test]
+fn aperture_orientation_roundness_and_anamorphic_footprints() {
+    let mut b = Bench::new();
+    let src = b.pattern("point:80x80:40,40");
+    let node = b.add("protostar.defocus@1", Some(src));
+    let render = |b: &Bench| b.render(node, None).unwrap().pixels("rgba", Rect::size(80, 80));
+    let at = |img: &[[f32; 4]], x: i32, y: i32| img[((40 + y) * 80 + 40 + x) as usize][0];
+    b.set(node, "size", Plain::Float(16.)).unwrap();
+    let circle = render(&b);
+    b.set(node, "aperture", Plain::from("blades")).unwrap();
+    b.set(node, "blades", Plain::Int(3)).unwrap();
+    let triangle = render(&b);
+    assert!(at(&triangle, 0, -14) > 0. && at(&triangle, 0, 14) == 0.);
+    b.set(node, "rotation", Plain::Float(90.)).unwrap();
+    let turned = render(&b);
+    assert!(at(&turned, 14, 0) > 0. && at(&turned, -14, 0) == 0.);
+    b.set(node, "roundness", Plain::Float(1.)).unwrap();
+    assert_eq!(render(&b), circle);
+    b.set(node, "aspect", Plain::Float(0.5)).unwrap();
+    let oval = render(&b);
+    assert!(at(&oval, 0, -14) > 0. && at(&oval, 9, 0) == 0.);
+    for img in [triangle, turned, circle, oval] {
+        let sum: f32 = img.iter().map(|p| p[0]).sum();
+        assert!((sum - 1.).abs() < 1e-4, "integral {sum}");
+        assert!(img.iter().all(|p| p[0] == p[3]));
+    }
+}
+
+#[test]
+fn iris_stays_normalized_across_tile_edges_and_different_requests() {
+    let mut b = Bench::new();
+    let src = b.pattern("constant:530x55:0.3,0.4,1.5,0.8");
+    let n = b.add("protostar.defocus@1", Some(src));
+    for (name, v) in [
+        ("aperture", Plain::from("blades")),
+        ("blades", Plain::Int(5)),
+        ("rotation", Plain::Float(-19.)),
+        ("size", Plain::Float(14.5)),
+        ("aspect", Plain::Float(2.4)),
+        ("roundness", Plain::Float(0.35)),
+    ] {
+        b.set(n, name, v).unwrap();
+    }
+    let full = Rect::size(530, 55);
+    for v in b.render(n, None).unwrap().pixels("rgba", full) {
+        for (got, expected) in v.into_iter().zip([0.3, 0.4, 1.5, 0.8]) {
+            assert!((got - expected).abs() < 0.0001, "{got} vs {expected}");
+        }
+    }
+    let r = Rect::new(251, 20, 267, 44);
+    let ramp = b.pattern("ramp:530x55");
+    b.connect(n, "in", ramp);
+    let crop = b.render(n, Some(r)).unwrap().pixels("rgba", r);
+    assert_eq!(crop, b.render(n, None).unwrap().pixels("rgba", r));
+    b.set(n, "size", Plain::Float(0.)).unwrap();
+    assert_eq!(b.render(n, None).unwrap().pixels("rgba", full), b.render(ramp, None).unwrap().pixels("rgba", full));
+}

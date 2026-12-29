@@ -6,13 +6,11 @@
 // [1] 1 in each slot that takes grain; then for red, green and blue in
 // turn, [2 + 3i] (size, cos, sin, octaves), [3 + 3i] (the origin, 0) and
 // [4 + 3i] (intensity, black, minimum, 0). Written without indexing vectors at run time, which
-// D3D's FXC compiler handles badly.
+// D3D's FXC compiler handles badly. [11].xy mixes own and shared noise.
 
-// Channel i's value c with grain added, at pixel p.
-fn grain(c: f32, p: vec2<i32>, i: i32, amount: f32) -> f32 {
+fn field(p: vec2<i32>, i: i32) -> f32 {
     let a = sys.extra[2 + 3 * i];
     let o = sys.extra[3 + 3 * i];
-    let b = sys.extra[4 + 3 * i];
     var n = 0.0;
     if (a.x > 0.0) {
         // Divided by the size, then turned about y and about x.
@@ -28,7 +26,13 @@ fn grain(c: f32, p: vec2<i32>, i: i32, amount: f32) -> f32 {
         }
         n *= 0.885;
     }
-    return max(c + amount * n * (c * b.x + b.y), b.z);
+    return n;
+}
+
+fn grain(c: f32, n: f32, i: i32, amount: f32) -> f32 {
+    let b = sys.extra[4 + 3 * i];
+    let value = select(0.0, n, sys.extra[2 + 3 * i].x > 0.0);
+    return max(c + amount * value * (c * b.x + b.y), b.z);
 }
 
 fn main_pixel(p: vec2<i32>) -> vec4<f32> {
@@ -40,6 +44,11 @@ fn main_pixel(p: vec2<i32>) -> vec4<f32> {
         let hot = vec4<f32>(0.0, 1.0, 2.0, 3.0) == vec4<f32>(e.y);
         a = clamp(dot(read_alpha(p), select(vec4<f32>(0.0), vec4<f32>(1.0), hot)), 0.0, 1.0);
     }
-    let g = vec4<f32>(grain(c.x, p, 0, e.x), grain(c.y, p, 1, e.x), grain(c.z, p, 2, e.x), c.w);
+    var n = vec3<f32>(field(p, 0), field(p, 1), field(p, 2));
+    let weights = sys.extra[11].xy;
+    if (weights.y > 0.0) {
+        n = weights.x * n + vec3<f32>(weights.y * (n.x + n.y + n.z));
+    }
+    let g = vec4<f32>(grain(c.x, n.x, 0, e.x), grain(c.y, n.y, 1, e.x), grain(c.z, n.z, 2, e.x), c.w);
     return select(c, c + (g - c) * a, take == vec4<f32>(1.0));
 }

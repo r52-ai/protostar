@@ -39,6 +39,9 @@ use protostar_engine::{Ctx, ImageInfo, Input, Op, Result, Tile, TileId};
 
 use crate::premult::alpha_source;
 
+#[path = "match.rs"]
+pub mod matching;
+
 /// Ken Perlin's permutation, from his improved noise (2002).
 pub const PERMUTATION: [u8; 256] = [
     151, 160, 137, 91, 90, 15, 131, 13, 201, 95, 96, 53, 194, 233, 7, 225, 140, 36, 103, 30, 69, 142, 8, 99, 37, 240,
@@ -186,6 +189,16 @@ impl Channel {
     }
 }
 
+/// Coefficients for mixing three independent noise fields with equal
+/// pairwise correlation. For Yᵢ = a Xᵢ + b Σ X, Var(Yᵢ) = a² + 2ab + 3b²
+/// and Cov(Yᵢ,Yⱼ) = 2ab + 3b² for unit-variance inputs. Keep RMS stable.
+#[must_use]
+pub fn mixing(shared: f32) -> [f32; 2] {
+    let r = shared.clamp(0., 1.);
+    let a = (1. - r).sqrt();
+    [a, ((1. + 2. * r).sqrt() - a) / 3.]
+}
+
 /// The settings, read once.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GrainParams {
@@ -211,6 +224,17 @@ impl GrainParams {
             ctx.f64("seed")?,
             std::array::from_fn(|i| [size[i], irr[i], intensity[i], black[i], minimum[i]]),
         ))
+    }
+
+    /// The same combination of noise fields used for the preview and the render.
+    #[must_use]
+    pub fn texture(&self, x: i32, y: i32, [own, shared]: [f32; 2]) -> [f32; 3] {
+        let n = self.channels.map(|ch| ch.noise_at(x, y));
+        if shared == 0. {
+            return n;
+        }
+        let common = shared * (n[0] + n[1] + n[2]);
+        std::array::from_fn(|i| if self.channels[i].size > 0. { own * n[i] + common } else { 0. })
     }
 
     /// From each channel's size, irregularity, intensity, black and minimum.
@@ -274,6 +298,7 @@ impl Op for Grain {
     fn render(&self, ctx: &Ctx<'_>, info: &ImageInfo, tile: TileId, inputs: &[Option<Input>]) -> Result<Tile> {
         let layer = ctx.str("layer")?;
         let p = GrainParams::from_ctx(ctx)?;
+        let weights = mixing(ctx.f32("shared_grain")?);
         let input = inputs[0].as_ref().ok_or_else(|| ctx.error("needs its in input connected"))?;
         let alpha = if p.through_alpha {
             let (l, s) = alpha_of(info, layer).ok_or_else(|| ctx.error("has no alpha to apply grain through"))?;
@@ -288,12 +313,13 @@ impl Op for Grain {
             for x in r.x0..r.x1 {
                 let i = protostar_engine::Plane::index(tile, x, y);
                 let a = alpha.as_ref().map_or(1.0, |(pl, s)| pl.px[i][*s].clamp(0.0, 1.0));
+                let texture = p.texture(x, y, weights);
                 for (s, ch) in p.channels.iter().enumerate() {
                     if !take[s] {
                         continue;
                     }
                     let c = plane.px[i][s];
-                    let g = ch.apply(c, ch.noise_at(x, y), p.amount);
+                    let g = ch.apply(c, texture[s], p.amount);
                     plane.px[i][s] = c + (g - c) * a;
                 }
             }

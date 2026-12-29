@@ -98,7 +98,8 @@ impl ParamsLayout {
                     | ParamType::Shapes
                     | ParamType::Curve
                     | ParamType::HueCurve
-                    | ParamType::Tracks => return None,
+                    | ParamType::Tracks
+                    | ParamType::Paint => return None,
                 };
                 Some(Field { name: name.clone(), ident: ident(name), kind, offset: 0 })
             })

@@ -1,5 +1,108 @@
 # ProtoStar changelog
 
+## Unreleased · M3 Grain matching and optical defocus
+
+**26 December 2026 · Windows desktop UAT pending**
+
+- **Sample Viewer** on [Grain](nodes/grain/lesson.md) measures an opaque
+  RGB patch from the current Viewer at full resolution before display
+  processing. Click for 128 × 128 pixels or Shift-click for 64 × 64.
+  A background worker checks for blank patches, edges, missing channels
+  and invalid data. The panel flags approximate matches.
+- Compare equal-gain **Plate** and **Proposed** swatches. **Apply match**
+  sets Amount, Size, Shared grain, Irregularity, Intensity and Black in
+  one Undo step. Seed, Minimum, Through alpha, mask and mix stay in place.
+  The comp stores applied settings. The temporary swatches stay in the UI.
+- **Shared grain** controls how much texture the RGB channels have in
+  common on CPU and GPU. Existing comps default to independent channels.
+  One sample estimates strength at one exposure. Check other brightness
+  levels by eye and adjust Black and Intensity as needed.
+- [Defocus](nodes/defocus/lesson.md) gains a live aperture outline and
+  Round, Pentagon, Hexagon and Anamorphic presets. Set 3–12 blades,
+  clockwise Rotation, Roundness and Iris aspect in even or depth mode.
+  The outline and both render paths use the same aperture model.
+  A circle at aspect 1 preserves the original default.
+- Presets change only the aperture in a single Undo step, keeping
+  animated focus, depth and radius in place. Both preset and grain
+  actions protect keyed and expression-driven target settings.
+- Added [Match grain on a repair](examples/match-grain/guide.md) and
+  [Shape out-of-focus lights](examples/shape-bokeh/guide.md) under
+  **File → Open an example**. Both generate all imagery locally. The
+  [offline comparison](design/ux/protostar-finishing.html) includes
+  a draggable split, four aperture shapes and three focus positions.
+- [Verification](docs/m3-finishing.md#verification)
+  covered both saved exercises, a 24-frame texture comparison and a
+  41-frame focus pull. Each channel's measured grain strength was within
+  1.3% of the reference. At two lamp centres the largest CPU/GPU relative
+  difference was 0.067%. Filmed material and delivery-size performance
+  still need review.
+
+## Unreleased · M3 LensDistortion and STMap
+
+**25 December 2026 · Windows desktop UAT pending**
+
+- Added [LensDistortion](nodes/lens-distortion/lesson.md) with manual
+  K1, K2 and lens centre, pixel aspect, overscan and a straight Viewer
+  grid. Use Undistort before tracking. Use Redistort with the same
+  coefficients after compositing. Inspect missing coverage with Valid
+  area, then switch back to Image.
+- **Add redistort** and **Create ST map** link the coefficients and centre
+  to the selected lens. **Apply to source** connects the map and plate.
+  Each action creates one node. One Undo also restores the Viewer slot.
+- Added [STMap](nodes/st-map/lesson.md) with named Source and Map inputs,
+  layer and channel selection, two UV origins, edge or centre coordinates
+  and optional map alpha. Both nodes run on CPU and GPU with Nearest,
+  Bilinear and Bicubic filtering. Invalid lens projections are transparent.
+- Added **Raw data** on Read for coordinate EXRs. It bypasses colour
+  conversion and premultiplication and keeps a separate proxy cache.
+  STMap flags a directly connected colour-managed Read. Use a dedicated
+  Read when other branches need the regular colour pipeline.
+- Added **File → Open an example → Check a lens** with a grouped chart,
+  four ready-to-compare Viewer slots, a [practice guide](examples/check-a-lens/guide.md)
+  and an [interactive walkthrough](design/ux/protostar-lens.html).
+- [Verification](docs/m3-lens.md#verification)
+  covered a synthetic round trip within 0.000183 px, GPU identity, a
+  full-float EXR with overscan and saved comps. Filmed lens charts and
+  third-party maps still need validation. Automatic calibration is outside
+  this preview.
+
+## Unreleased · M3 Clone Paint
+
+**25 December 2026 · Windows desktop UAT passed**
+
+The artist accepted the moving marker cleanup workflow. Filmed material
+and physical tablet pressure remain separate checks.
+
+- Added [ClonePaint](nodes/clone-paint/lesson.md) as a standalone node
+  and an **Export motion** action on Tracker2D and PlanarTracker. Point
+  tracks carry translation, rotation and uniform scale. Planar tracks
+  carry perspective. Each repair keeps a copy of the measured motion.
+  Re-export after a track correction. Unmeasured frames pass through.
+- Use **Pick source** or Alt-click to sample clean texture. The cyan cross
+  follows the surface as you scrub. Stamp once or drag the amber brush.
+  Escape cancels the draft and releasing commits one undoable stroke.
+  The brush reads pressure when the input device supplies it.
+- Choose the plate or a separate **Clean** input. Use **Current** for
+  moving texture or **Hold** for a particular clean frame. Each stroke
+  can cover one frame, an inclusive range or the whole available span.
+  Source and destination follow the track even when sampled at different
+  times. Channel selection, mix and masks limit the repair.
+- Added a newest-first stroke list with individual visibility, jump to
+  draw frame, brush reuse, opacity, lifetime, sample timing and removal.
+  Stroke data survives saving and reopening. Brush changes for a new
+  stroke leave previous repairs intact.
+- The renderer prepares active brushes once per frame and shares repeated
+  held-frame requests. It samples original pixels across tile boundaries
+  and scales brush coordinates for proxies. GPU sessions currently run
+  the brush on CPU tiles.
+- Added **File → Open an example → Clean a moving panel** with a
+  [two-method walkthrough](examples/clean-a-panel/guide.md) and an
+  [offline browser study](design/ux/protostar-clonepaint.html).
+  [Windows checks](docs/m3-clone-paint.md#verification) covered both
+  tracker exports, Undo, cancellation, save and reopen. Both repairs
+  removed the marker at its centre on all 39 affected frames of the
+  generated shot. Filmed plates and a physical tablet remain to be tested.
+
 ## Unreleased · M3 PlanarTracker and screen replacement
 
 **25 December 2026 · PlanarTracker design accepted and Windows UAT passed**

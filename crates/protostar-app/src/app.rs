@@ -688,6 +688,24 @@ impl App {
         self.request(json!({"cmd": "txn.commit"})).map(|_| ())
     }
 
+    /// Create a branch and show it in one edit, including any change to the wipe.
+    fn add_lens_branch(&mut self, request: Json) -> Result<Id, Refusal> {
+        self.try_send(json!({"cmd":"txn.begin","label":"Add lens branch"}))?;
+        let done = self.request(request).and_then(|result| {
+            let id = serde_json::from_value::<Id>(result["id"].clone())
+                .map_err(|_| Refusal { text: "The lens node could not be identified.".into(), hint: None })?;
+            self.request(json!({"cmd":"viewer.set_slot","slot":self.viewer.shown.to_string(),"node":id}))?;
+            let w = &self.session.comp().viewer.wipe;
+            if w.on {
+                self.request(json!({"cmd":"viewer.set_wipe","a":w.a,"b":w.b,"on":false,"position":w.position}))?;
+            }
+            Ok(id)
+        });
+        let end = if done.is_ok() { "txn.commit" } else { "txn.abort" };
+        self.request(json!({"cmd":end}))?;
+        done
+    }
+
     /// Adds a Read or sets one's path, as one undo step with fitting the
     /// comp to it when it is the comp's first sequence.
     fn read_files(&mut self, label: &str, request: Json, fit: bool) -> Result<Json, Refusal> {
@@ -942,21 +960,42 @@ impl App {
                         self.props.coverage = Some((id, self.session.rev(), self.frame, bins));
                     }
                 }
+                Ask::PickGrain(target) => {
+                    if let Some(id) = target {
+                        self.playing = None;
+                        self.viewer.stop_peek();
+                        self.answer(vec![Ask::Select(vec![id])], ctx);
+                    }
+                    self.viewer.grain.arm(target);
+                }
                 Ask::SampleSource(id) => {
                     self.turn_wipe_off();
                     self.viewer.sample_source(id, self.session.comp(), self.session.registry());
                 }
-                Ask::ShowTracker(id) => {
+                Ask::ShowTracker(id) | Ask::ShowPaint(id) => {
                     self.playing = None;
                     self.answer(vec![Ask::Select(vec![id]), Ask::View(id)], ctx);
                 }
                 Ask::Track { node, end } => self.track(ctx, node, end),
+                Ask::AddLensBranch(request) => match self.add_lens_branch(request) {
+                    Ok(id) => {
+                        self.playing = None;
+                        self.viewer.stop_peek();
+                        self.viewer.layer = "rgba".into();
+                        self.answer(vec![Ask::Select(vec![id])], ctx);
+                    }
+                    Err(r) => show(self, r, None),
+                },
                 Ask::CancelTrack => self.tracking.cancel(ctx),
                 Ask::ExportTracks { node, request } => {
                     if let Some(result) = self.send(request)
                         && let Ok(id) = serde_json::from_value::<Id>(result["id"].clone())
                         && let Some(n) = self.session.comp().node(id)
                     {
+                        if n.ty.is("protostar.clone-paint") {
+                            self.answer(vec![Ask::ShowPaint(id)], ctx);
+                            continue;
+                        }
                         let next = if n.inputs.get("in").is_some_and(Option::is_some) {
                             "Select it and press 1 to view the result."
                         } else {
@@ -2200,6 +2239,7 @@ impl App {
         let target = self.active();
         let scene = GraphScene {
             props: PropScene {
+                grain: None,
                 comp: self.session.comp(),
                 registry: &self.registry,
                 recipes: self.session.recipes(),
@@ -2562,6 +2602,7 @@ impl App {
         self.refresh_changes();
         self.refresh_screen();
         self.finish_tracking(&ctx);
+        self.viewer.grain.update(&ctx, self.inspected(), self.session.rev(), self.frame, self.playing.is_some());
         let typing = std::mem::replace(&mut self.typing, ctx.egui_wants_keyboard_input()) || self.typing;
         let helped = self.studio.as_ref().is_some_and(|s| s.help.on());
         let over = self.library.on || self.library.dialog.is_some() || helped || self.media.open;

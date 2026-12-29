@@ -7,13 +7,27 @@ by how far away it is, using a render's depth.
 
 ## Using it {#using}
 
+Select **Round**, **Pentagon**, **Hexagon** or **Anamorphic** to try a
+highlight shape. The outline beside the presets shows the iris at a fixed
+scale. A preset changes only the shape settings in one Undo. A linked or
+animated shape disables the presets. Focal plane keys are safe to keep.
+
+Choose **Blades** under Aperture to expose Blade count, Rotation and
+Roundness. To compare the silhouette with the actual points of light,
+open **File → Open an example → Shape out-of-focus lights**.
+
 | Setting | Also called | What it does |
 |---|---|---|
 | Defocus | mode | The same everywhere, or By depth. |
-| Size | defocus, size | The disc's radius in pixels. By depth, the radius of something very far away. |
+| Size | defocus, size | The long radius in pixels. By depth, the radius of something very far away. |
 | Focal plane | focus distance | How far away things are sharp, in the depth layer's units. |
 | Maximum | maximum | The largest disc By depth makes. Lower is faster. |
-| Depth layer | depth channel | The layer that holds the distances. Under More. |
+| Depth layer | depth channel | The layer that holds the distances. Shown in By depth mode. |
+| Aperture | iris shape | Circle or Blades. Circle with aspect 1 preserves the original disc. |
+| Blade count | blade count | Choose 3 to 12 sides. |
+| Roundness | blade curvature | 0 keeps straight sides, 1 makes a circle before applying aspect. |
+| Rotation | blade angle | Degrees clockwise from a vertex pointing up. |
+| Iris aspect | anamorphic bokeh | Width divided by height before the blade cut. 0.5 is tall and 2 is wide. |
 
 | Input | What it's for |
 |---|---|
@@ -81,7 +95,8 @@ Depth Blur
 
 ## Checked against {#checked}
 
-Not checked against another app: a point of light, a flat image and two
-depths are worked by hand in `tests/cases.toml` and
-`crates/protostar-nodes/tests/defocus.rs`. It has a round disc only, with
-none of the rings, blades or squeeze a real lens adds.
+A point of light, a flat image and two depths have hand-calculated
+checks in `tests/cases.toml` and `crates/protostar-nodes/tests/defocus.rs`.
+The tests also check odd-blade orientation, rotation, aspect, light
+conservation and CPU/GPU agreement. Optical rings, lens breathing and
+changes of aperture across the image remain outside this model.

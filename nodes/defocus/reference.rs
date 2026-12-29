@@ -29,7 +29,11 @@
 //! blurred foreground over a sharp background keeps a harder edge than a
 //! lens gives; defocus the two apart and merge them.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+#[path = "aperture.rs"]
+mod aperture;
+pub use aperture::Aperture;
 
 use protostar_engine::{Ctx, ImageInfo, Input, LayerSet, Op, Plane, Rect, Result, Tile, TileId};
 
@@ -82,7 +86,7 @@ impl DefocusParams {
 /// How much a pixel `d` away with a disc of radius `r` counts.
 #[must_use]
 pub fn weight(r: f32, d: f32) -> f32 {
-    (r - d + 0.5).clamp(0.0, 1.0) / (r + 0.5).max(std::f32::consts::PI * (r * r + 1.0 / 12.0))
+    aperture::weight_with_area(std::f32::consts::PI, r, d)
 }
 
 /// The slot of the depth in `info`'s layer `name`: its `z`, or its first
@@ -103,9 +107,17 @@ fn depth_of<T>(inputs: &[Option<T>]) -> Option<&T> {
 }
 
 #[derive(Debug, Default)]
-pub struct Defocus;
+pub struct Defocus {
+    // Only a frame-specific operation can cache a kernel. The registry
+    // instance must never carry settings across frames or requests.
+    prepared: Option<OnceLock<aperture::Kernel>>,
+}
 
 impl Op for Defocus {
+    fn prepare_frame(&self, _: &Ctx<'_>) -> Result<Option<Arc<dyn Op>>> {
+        Ok(Some(Arc::new(Self { prepared: Some(OnceLock::new()) })))
+    }
+
     fn narrows(&self) -> bool {
         true
     }
@@ -155,6 +167,9 @@ impl Op for Defocus {
             _ => None,
         };
 
+        let aperture = Aperture::from_ctx(ctx)?;
+        let local = OnceLock::new();
+        let kernel = self.prepared.as_ref().unwrap_or(&local).get_or_init(|| aperture.kernel(p));
         // The colour, distance and radius of everything in reach.
         let area = tile.rect().intersect(&info.data_window);
         let mut plane = Plane::zero();
@@ -179,21 +194,22 @@ impl Op for Defocus {
                 let i = (y - around.y0) as usize * w + (x - around.x0) as usize;
                 let (_, zp, rp) = near[i];
                 let (mut sum, mut total) = ([0.0f32; 4], 0.0f32);
-                for dy in -reach..=reach {
-                    let row = (i as isize + dy as isize * w as isize - reach as isize) as usize;
-                    for (k, (c, zq, rq)) in near[row..=row + 2 * reach as usize].iter().enumerate() {
-                        let dx = k as i32 - reach;
-                        let r = if *zq > zp { rq.min(rp) } else { *rq };
-                        let d = ((dx * dx + dy * dy) as f32).sqrt();
-                        if d >= r + 0.5 {
+                for t in &kernel.taps {
+                    let j = (i as isize + t.dy as isize * w as isize + t.dx as isize) as usize;
+                    let (c, zq, rq) = near[j];
+                    let v = if p.by_depth {
+                        let r = if zq > zp { rq.min(rp) } else { rq };
+                        if t.d >= r + 0.5 {
                             continue;
                         }
-                        let v = weight(r, d);
-                        for s in 0..4 {
-                            sum[s] += v * c[s];
-                        }
-                        total += v;
+                        aperture::weight_with_area(kernel.area, r, t.d)
+                    } else {
+                        t.weight
+                    };
+                    for s in 0..4 {
+                        sum[s] += v * c[s];
                     }
+                    total += v;
                 }
                 // Its own disc always covers a pixel, so total is above 0.
                 plane.px[Plane::index(tile, x, y)] = sum.map(|v| v / total);

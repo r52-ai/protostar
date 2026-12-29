@@ -19,6 +19,14 @@ label = "File"
 term = "file"
 tip = "The image, sequence or movie to read: #### or %04d stands for the frame number."
 
+[params.raw_data]
+type = "bool"
+default = false
+animatable = false
+label = "Raw data"
+term = "raw"
+tip = "Preserve stored channels for ST maps and other numeric data. Skip colour conversion and alpha multiplication. Use 32-bit float EXR for UV maps."
+
 [params.colour_space]
 type = "string"
 names = "colour_spaces"

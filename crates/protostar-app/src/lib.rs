@@ -28,6 +28,7 @@
 //! - [`command_bar`], [`keys`], [`theme`], [`icons`].
 
 pub mod animate;
+mod aperture;
 pub mod app;
 pub mod art;
 pub mod ask;
@@ -46,6 +47,7 @@ pub mod fields;
 pub mod files;
 pub mod fold;
 pub mod footage;
+mod grain;
 pub mod graph;
 pub mod handles;
 mod hue_panel;
@@ -56,12 +58,14 @@ pub mod labels;
 pub mod layers;
 pub mod layout;
 pub mod learn;
+mod lens;
 pub mod lessons;
 pub mod library;
 mod lut;
 mod media;
 pub mod okhsl;
 pub mod overlay;
+mod paint;
 pub mod panels;
 pub mod peek;
 pub mod picker;

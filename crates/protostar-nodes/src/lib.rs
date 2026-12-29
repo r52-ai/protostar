@@ -11,6 +11,8 @@ use protostar_graph::{Manifest, Registry};
 
 #[path = "../../../nodes/blur/reference.rs"]
 pub mod blur_node;
+#[path = "../../../nodes/clone-paint/reference.rs"]
+pub mod clone_paint;
 #[path = "../../../nodes/colour-space/reference.rs"]
 pub mod colour_space;
 #[path = "../../../nodes/constant/reference.rs"]
@@ -49,6 +51,8 @@ pub mod hue_correct;
 pub mod invert_alpha;
 #[path = "../../../nodes/keyer/reference.rs"]
 pub mod keyer;
+#[path = "../../../nodes/lens-distortion/reference.rs"]
+pub mod lens_distortion;
 #[path = "../../../nodes/light-wrap/reference.rs"]
 pub mod light_wrap;
 #[path = "../../../nodes/matte-grade/reference.rs"]
@@ -82,6 +86,8 @@ pub mod saturation;
 pub mod shape;
 #[path = "../../../nodes/shuffle/reference.rs"]
 pub mod shuffle;
+#[path = "../../../nodes/st-map/reference.rs"]
+pub mod st_map;
 #[path = "../../../nodes/text/reference.rs"]
 pub mod text;
 #[path = "../../../nodes/time-offset/reference.rs"]
@@ -123,6 +129,12 @@ pub const BUILTINS: &[Builtin] = &[
         manifest: include_str!("../../../nodes/blur/node.toml"),
         lesson: include_str!("../../../nodes/blur/lesson.md"),
         op: || Arc::new(blur_node::Blur),
+    },
+    Builtin {
+        folder: "clone-paint",
+        manifest: include_str!("../../../nodes/clone-paint/node.toml"),
+        lesson: include_str!("../../../nodes/clone-paint/lesson.md"),
+        op: || Arc::new(clone_paint::ClonePaint::default()),
     },
     Builtin {
         folder: "colour-space",
@@ -170,7 +182,7 @@ pub const BUILTINS: &[Builtin] = &[
         folder: "defocus",
         manifest: include_str!("../../../nodes/defocus/node.toml"),
         lesson: include_str!("../../../nodes/defocus/lesson.md"),
-        op: || Arc::new(defocus::Defocus),
+        op: || Arc::new(defocus::Defocus::default()),
     },
     Builtin {
         folder: "despill",
@@ -237,6 +249,12 @@ pub const BUILTINS: &[Builtin] = &[
         manifest: include_str!("../../../nodes/keyer/node.toml"),
         lesson: include_str!("../../../nodes/keyer/lesson.md"),
         op: || Arc::new(keyer::Keyer),
+    },
+    Builtin {
+        folder: "lens-distortion",
+        manifest: include_str!("../../../nodes/lens-distortion/node.toml"),
+        lesson: include_str!("../../../nodes/lens-distortion/lesson.md"),
+        op: || Arc::new(lens_distortion::LensDistortion),
     },
     Builtin {
         folder: "light-wrap",
@@ -327,6 +345,12 @@ pub const BUILTINS: &[Builtin] = &[
         manifest: include_str!("../../../nodes/shuffle/node.toml"),
         lesson: include_str!("../../../nodes/shuffle/lesson.md"),
         op: || Arc::new(shuffle::Shuffle),
+    },
+    Builtin {
+        folder: "st-map",
+        manifest: include_str!("../../../nodes/st-map/node.toml"),
+        lesson: include_str!("../../../nodes/st-map/lesson.md"),
+        op: || Arc::new(st_map::STMap),
     },
     Builtin {
         folder: "text",

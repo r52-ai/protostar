@@ -251,6 +251,9 @@ impl Read {
 
     /// The input colour space: the parameter, else the file's tag or rules.
     fn input_space(ctx: &Ctx<'_>, path: &Path, opened: &Opened) -> Result<String> {
+        if ctx.bool("raw_data")? {
+            return Ok(ctx.working.to_owned());
+        }
         let set = ctx.str("colour_space")?;
         if !set.is_empty() {
             return ctx
@@ -466,6 +469,9 @@ impl Opened {
         // Bump the algorithm tag on changes to decoding or proxy maths.
         ("read-exr-v1", env!("CARGO_PKG_VERSION"), cfg!(target_endian = "little"), TILE).hash(&mut h);
         (at, self.stamp, content, self.origin, self.data_window).hash(&mut h);
+        if ctx.bool("raw_data").ok()? {
+            "raw-data".hash(&mut h);
+        }
         (ctx.proxy, tile, ctx.output, &info.layers, info.data_window).hash(&mut h);
         for format in [&self.format, &info.format, ctx.format] {
             (format.width, format.height, format.aspect.to_bits()).hash(&mut h);
@@ -493,10 +499,21 @@ impl Op for Read {
         };
         let opened = self.open(ctx, &at)?;
         Self::input_space(ctx, &at.0, &opened)?;
+        let raw = ctx.bool("raw_data")?;
         Ok(ImageInfo {
             format: ctx.proxy.format(opened.format),
             data_window: ctx.proxy.rect(opened.data_window),
-            layers: opened.layers.iter().map(|l| l.info.clone()).collect(),
+            layers: opened
+                .layers
+                .iter()
+                .map(|l| {
+                    let mut layer = l.info.clone();
+                    if raw {
+                        layer.precision = Precision::Float;
+                    }
+                    layer
+                })
+                .collect(),
             colour_space: ctx.colour.resolve(ctx.working).unwrap_or(ctx.working).to_owned(),
             attributes: Arc::clone(&opened.attributes),
         })
@@ -645,6 +662,7 @@ impl Read {
     fn full_tile(&self, ctx: &Ctx<'_>, info: &ImageInfo, tile: TileId, at: &At, opened: &Opened) -> Result<Tile> {
         let mut out = Tile::default();
         let space = Self::input_space(ctx, &at.0, opened)?;
+        let raw = ctx.bool("raw_data")?;
         let to_working = ctx.colour.convert(&space, ctx.working)?;
         let r = tile.rect();
         let (ox, oy) = opened.origin;
@@ -698,7 +716,7 @@ impl Read {
                     }
                 }
             }
-            if l.colour && !to_working.is_no_op() {
+            if !raw && l.colour && !to_working.is_no_op() {
                 let alpha = l.info.slot("a");
                 for px in &mut plane.px {
                     let a = px[3];
@@ -709,7 +727,7 @@ impl Read {
                     px[3] = a;
                 }
             }
-            if l.colour && opened.file.straight_alpha() && l.info.slot("a") == Some(3) {
+            if !raw && l.colour && opened.file.straight_alpha() && l.info.slot("a") == Some(3) {
                 for px in &mut plane.px {
                     let a = px[3];
                     for c in &mut px[..3] {

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check a lens · ProtoStar</title>
+<style>
+:root{color-scheme:dark;--bg:#151618;--panel:#232529;--line:#393c40;--muted:#b2b5bc;--gold:#ffb454;--cyan:#74dada}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f3f3f4;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main,header>div{max-width:1440px;padding:0 clamp(16px,4vw,60px);margin:auto}
+header{border-bottom:1px solid var(--line);background:#1c1d20}
+header>div,nav,.row,.pick,figcaption{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header>div{height:58px;color:var(--muted);font-size:14px}
+header strong{font-size:17px;color:white;letter-spacing:-.3px}
+header i{height:20px;border-left:1px solid #525559;margin:0 6px}
+header small{margin-left:auto;font:12px Consolas,monospace}
+h1{margin:28px 0 2px;font-size:clamp(26px,2.35vw,34px);font-weight:600;letter-spacing:-.8px}
+p{margin:4px 0;color:var(--muted)}
+button{font:inherit;font-size:14px;color:#d9dbdf;background:transparent;cursor:pointer;border:1px solid transparent;border-radius:5px;padding:6px 13px}
+button:hover{background:#32353a}
+button:focus-visible,.screen:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+nav{gap:4px;border-bottom:1px solid var(--line);margin:16px 0}
+nav button{border-radius:0;border-bottom:2px solid transparent;padding:9px 15px}
+nav button[aria-pressed=true]{color:var(--gold);border-bottom-color:var(--gold)}
+nav button span{color:#989da6;margin-right:9px;font:13px Consolas,monospace}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{margin:0;min-width:0;border:1px solid var(--line);background:var(--panel);border-radius:7px;overflow:hidden}
+figcaption{padding:9px 14px;font-weight:600}
+figcaption b{font:13px Consolas,monospace;color:var(--muted);margin-left:auto}
+figcaption:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold)}
+figure+figure figcaption:before{background:var(--cyan)}
+.screen{position:relative;background:#08090a;outline-offset:-2px;aspect-ratio:16/9;touch-action:pan-y;user-select:none}
+.screen:focus-visible{outline-offset:-2px}
+#first{cursor:crosshair}
+img{width:100%;display:block;pointer-events:none}
+.mark{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border:2px solid var(--gold);border-radius:50%;box-shadow:0 0 0 1px #000b,inset 0 0 0 1px #000b;pointer-events:none}
+.mark:before{content:"";position:absolute;top:50%;left:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;background:white;box-shadow:0 0 0 1px #111}
+#match{border-color:var(--cyan)}
+.row{justify-content:space-between;padding:15px 0;gap:12px;border-bottom:1px solid var(--line)}
+.pick{gap:6px;color:var(--muted);font-size:14px}
+.pick button{border-color:#474b52;border-radius:4px;padding:4px 11px}
+.pick button:hover,.pick button[aria-pressed=true]{background:#3d4148;color:white}
+output{font:14px/1.6 Consolas,monospace;color:var(--cyan)}
+article{display:grid;grid-template-columns:1fr auto;gap:8px 32px;padding:18px 0}
+h2{margin:0;font-size:18px;font-weight:600}
+article p{max-width:800px}aside{padding-left:20px;border-left:1px solid var(--line);color:var(--muted);font:14px/1.7 Consolas,monospace}
+aside strong{color:white}footer{padding:8px 0 28px;font-size:13px;color:#9a9fa8}
+@media(max-width:810px){section,article{grid-template-columns:1fr}nav button{padding:7px 8px}header small,nav span{display:none}aside{border-left:0;padding:0}.screen{max-height:unset}}
+</style>
+</head>
+<body>
+<header><div><strong>ProtoStar</strong><i></i>M3 &nbsp; / &nbsp; Lens lab<small>960 × 540 &nbsp;·&nbsp; FRAME 1001</small></div></header>
+<main>
+<h1>Follow a pixel through the lens</h1>
+<p id="intro">Choose a ring or move the pointer across the left image. The cyan marker shows where the colour comes from.</p>
+<nav aria-label="Compare lens passes">
+<button><span>01</span>Undistort</button><button><span>02</span>Restore</button><button><span>03</span>ST map</button><button><span>04</span>Compare</button>
+</nav>
+<section>
+<figure><figcaption><span id="titleA"></span><b id="xy"></b></figcaption>
+<div class="screen" id="first" tabindex="0" role="group" aria-label="Output pixel. Move with the arrow keys."><img id="a" alt="Rendered lens chart"><div class="mark" id="spot"></div></div></figure>
+<figure><figcaption><span id="titleB"></span><b id="source"></b></figcaption>
+<div class="screen"><img id="b" alt="Source chart"><div class="mark" id="match"></div></div></figure>
+</section>
+<div class="row"><div class="pick">Inspect &nbsp;<button>A</button><button>B</button><button>C</button><button>D</button><button>Centre</button><button>Corner</button></div>
+<output id="uv"></output></div>
+<article><div><h2 id="task"></h2><p id="explain"></p></div><aside><strong>Radial model</strong><br>K1 &nbsp;+0.22 &nbsp; K2 &nbsp;−0.02<br>Centre &nbsp;480, 270</aside></article>
+<footer>Rendered in ProtoStar · File → Open an example → Check a lens. Positions use the chart’s radial equation. The centre of the first pixel is (0.5, 0.5).</footer>
+</main>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id);
+const tabs=[...document.querySelectorAll("nav button")],picks=[...document.querySelectorAll(".pick button")];
+const modes=[
+ ["correct","plate","1 · Correct","2 · Plate","Straighten the photographed lines","Look at ring A. Its centre moves inward when the lines straighten. Try Corner to find an output pixel with no matching plate data. In the app, choose Valid area to see the supported region."],
+ ["restore","correct","3 · Restore","1 · Correct","Put the lens back after compositing","Redistort solves the same equation in reverse. Keep the signs of both coefficients. Compare the outer cyan lines with Plate in the previous view. Filtering twice can soften edges."],
+ ["lensuv","plate","LensUV · display preview","2 · Plate","Read coordinates from red and green","Each map pixel stores a horizontal position in red and a vertical position in green. The UV readout uses the raw math. The coloured preview has a display transform. When importing an EXR, enable Raw data on Read."],
+ ["viamap","correct","4 · ViaMap","1 · Correct","Check two routes to the same result","Both images should line up at the same pixel. ViaMap reads the UV image. Correct computes the position directly. If the top and bottom swap, check Origin. If the edges drift, check the 0 and 1 setting and the map precision."]
+];
+let mode=0,x=150.5,y=120.5,active=0;
+function gain(r){return 1+r*r*(.22-.02*r*r)}
+const norm=Math.hypot(480,270);
+function mapPoint(x,y,inverse) {
+ const dx=x-480,dy=y-270,r=Math.hypot(dx,dy)/norm;
+ let f=gain(r);
+ if(inverse && r>0){
+   let lo=0,hi=1;
+   for(let i=0;i<32;i++){const m=(lo+hi)/2;if(m*gain(m)<r)lo=m;else hi=m}
+   f=(lo+hi)/(2*r);
+ }
+ return [480+dx*f,270+dy*f]
+}
+function locate(id,x,y){
+ const el=byId(id);el.style.left=(100*x/960)+"%";el.style.top=(100*y/540)+"%";
+}
+function update(){
+ const [s,t]=mode===3?[x,y]:mapPoint(x,y,mode===1);
+ const valid=s>=.5 && s<=959.5 && t>=.5 && t<=539.5;
+ byId("xy").textContent=x.toFixed(1)+", "+y.toFixed(1);
+ byId("source").textContent=valid?s.toFixed(2)+", "+t.toFixed(2):"Outside full coverage";
+ byId("uv").textContent=mode===3?"Both results at the same pixel":"U "+(s/960).toFixed(5)+"   ·   V "+(1-t/540).toFixed(5)+"   ·   bottom left";
+ locate("spot",x,y); locate("match",s,t);byId("match").hidden=!valid;
+ picks.forEach((b,i)=>b.setAttribute("aria-pressed",i===active));
+}
+function point(a,b,i=-1){
+ x=Math.max(0,Math.min(959,Math.floor(a)))+.5;y=Math.max(0,Math.min(539,Math.floor(b)))+.5;active=i;update()
+}
+function pick(i){
+ let [x,y]=[[150,120],[810,120],[150,420],[810,420],[480,270],[8,8]][i];
+ if(mode===1 && i<4)[x,y]=mapPoint(x,y,false);
+ point(x,y,i)
+}
+function show(i){
+ mode=i;
+ const [a,b,left,right,title,copy]=modes[i];
+ const path="../../docs/images/lens/";
+ for(const [side,name,caption] of [["a",a,left],["b",b,right]]){
+  const img=byId(side);img.src=path+name+".png";img.alt=caption;
+  byId("title"+side.toUpperCase()).textContent=caption;
+ }
+ byId("intro").textContent=mode===3?"Inspect a location in both results. Look for a shift in the lettering, centre mark or grid.":"Choose a ring or move across the first image. The cyan marker shows where the colour comes from.";
+ byId("task").textContent=title;byId("explain").textContent=copy;
+ tabs.forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+ if(active>=0)pick(active);else update();
+}
+tabs.forEach((b,i)=>b.onclick=()=>show(i));picks.forEach((b,i)=>b.onclick=()=>pick(i));
+const panel=byId("first");
+function probe(e){
+ const r=panel.getBoundingClientRect();point(960*(e.clientX-r.left)/r.width,540*(e.clientY-r.top)/r.height);
+}
+panel.onpointermove=probe; panel.onpointerdown=probe;
+panel.onkeydown=e=>{
+ const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowRight:[1,0],ArrowLeft:[-1,0]}[e.key];
+ if(d){e.preventDefault();const k=e.shiftKey?10:1;point(x+d[0]*k,y+d[1]*k)}
+};
+show(0);
+</script>
+</body>
+</html>

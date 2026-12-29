@@ -1,0 +1,80 @@
+[node]
+id = "protostar.st-map"
+version = 1
+category = "transform"
+label = "STMap"
+summary = "{map_layer} · {channels}"
+quick = ["map_layer", "channels", "origin", "filter"]
+aka = ["ST Map", "UV", "UV map", "Lens map", "Distortion map", "Remap"]
+lesson = "lesson.md"
+
+[ports.inputs]
+in = "image"
+map = "image"
+
+[ports.roles]
+in = "Source"
+map = "Map"
+
+[ports.outputs]
+out = "image"
+
+[params.map_layer]
+type = "string"
+default = "rgba"
+animatable = false
+layers_of = ["map"]
+label = "Map layer"
+term = "UV layer"
+tip = "Choose the layer containing source coordinates on Map. The result keeps the layers of Source."
+
+[params.channels]
+type = "enum"
+options = ["rg", "ba", "uv", "xy", "st"]
+option_labels = ["Red / Green", "Blue / Alpha", "U / V", "X / Y", "S / T"]
+default = "rg"
+animatable = false
+label = "Coordinates"
+term = "UV channels"
+tip = "First channel gives horizontal position, second gives vertical. Choose the pair in the selected layer."
+
+[params.origin]
+type = "enum"
+options = ["bottom", "top"]
+option_labels = ["Bottom left", "Top left"]
+default = "bottom"
+animatable = false
+label = "Origin"
+term = "UV origin"
+tip = "Use Bottom left for a ProtoStar lens map. If the result is upside down, try Top left."
+
+[params.convention]
+type = "enum"
+options = ["edges", "centres"]
+option_labels = ["Image edges", "Pixel centres"]
+default = "edges"
+animatable = false
+label = "0 and 1"
+term = "normalization"
+tip = "Image edges samples pixel centres at (x + 0.5) / width. Pixel centres maps zero and one to the first and last pixel centres."
+
+[params.use_alpha]
+type = "bool"
+default = true
+animatable = false
+label = "Use map alpha"
+term = "validity"
+tip = "Multiply by the map alpha when available. Turn off for maps with an unused black alpha. Ignored when alpha carries a coordinate."
+
+[params.filter]
+type = "enum"
+options = ["linear", "cubic", "nearest"]
+option_labels = ["Bilinear", "Bicubic", "Nearest"]
+default = "linear"
+animatable = false
+label = "Filter"
+term = "resampling"
+tip = "Bilinear blends adjacent pixels. Bicubic preserves more detail but may overshoot. Nearest copies one pixel."
+
+[kernel]
+roi = "code"

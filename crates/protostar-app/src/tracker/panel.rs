@@ -412,6 +412,13 @@ fn export_controls(ui: &mut Ui, scene: &PropScene<'_>, id: Id, data: &Tracks, st
             {
                 action = Some(if planar { Output::StabilizePlane } else { Output::Stabilize });
             }
+            if ui
+                .button("Clone Paint")
+                .on_hover_text("Copy this motion to a new ClonePaint node and open it in the Viewer")
+                .clicked()
+            {
+                action = Some(Output::Paint);
+            }
             if !planar && graph.nodes.values().any(|n| n.ty.is("protostar.roto")) {
                 options(true, &mut state.roto, ui);
                 if ui

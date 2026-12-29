@@ -1,0 +1,29 @@
+{
+  "label": "Clean a moving panel",
+  "summary": "Select Follow, track forward and return to Ref 1001. Export Clone Paint, pick clean teal texture and stamp over the red marker.",
+  "settings": {"format":{"width":960,"height":540,"aspect":1},"frames":{"first":1001,"last":1041}},
+  "nodes": [
+    {"name":"Alloy","type":"noise","pos":[280,0],"params":{"size":16,"octaves":4,"contrast":1.15,"dark_colour":[0.006,0.038,0.056,1],"bright_colour":[0.017,0.084,0.106,1]}},
+    {"name":"Trim","type":"shape","pos":[40,155],"params":{"size":[936,516],"border":12,"colour":[0.08,0.87,0.76,1]}},
+    {"name":"Rim","type":"merge","pos":[280,155],"inputs":{"b":"Alloy","a":"Trim"}},
+    {"name":"Stripe","type":"shape","pos":[40,310],"params":{"size":[792,6],"position":[0,96],"colour":[1.15,0.44,0.065,1]}},
+    {"name":"Rule","type":"merge","pos":[280,310],"inputs":{"b":"Rim","a":"Stripe"}},
+    {"name":"Unit","type":"text","pos":[40,465],"params":{"text":"RELAY","size":126,"typeface":"semibold","tracking":0.06,"position":[-189,-8],"colour":[1.02,1.08,1.02,1]}},
+    {"name":"Label","type":"merge","pos":[280,465],"inputs":{"b":"Rule","a":"Unit"}},
+    {"name":"Serial","type":"text","pos":[40,620],"params":{"text":"SECTOR   07      /      SERVICE   PANEL","typeface":"mono","position":[-104,154],"size":25,"colour":[0.52,0.87,0.82,1]}},
+    {"name":"CleanFace","type":"merge","pos":[280,620],"inputs":{"b":"Label","a":"Serial"}},
+    {"name":"Marker","type":"shape","pos":[40,833],"params":{"shape":"ellipse","position":[288,0],"size":[35,35],"colour":[1.22,0.014,0.14,1]}},
+    {"name":"Marked","type":"merge","pos":[280,833],"params":{"mix":{"keys":[{"frame":1001,"value":1},{"frame":1039,"value":1},{"frame":1040,"value":0},{"frame":1041,"value":0}]}},"inputs":{"b":"CleanFace","a":"Marker"}},
+    {"name":"Slide","type":"corner-pin","pos":[280,988],"params":{"top_left":{"keys":[{"frame":1001,"value":[80,112]},{"frame":1041,"value":[240,72]}]},"top_right":{"keys":[{"frame":1001,"value":[720,112]},{"frame":1041,"value":[880,72]}]},"bottom_right":{"keys":[{"frame":1001,"value":[720,472]},{"frame":1041,"value":[880,432]}]},"bottom_left":{"keys":[{"frame":1001,"value":[80,472]},{"frame":1041,"value":[240,432]}]}},"inputs":{"in":"Marked"}},
+    {"name":"Wall","type":"ramp","pos":[530,1143],"params":{"shape":"radial","start":[690,24],"end":[400,605],"start_colour":[0.079,0.098,0.135,1],"end_colour":[0.005,0.009,0.018,1]}},
+    {"name":"Plate","type":"merge","pos":[530,1298],"inputs":{"a":"Slide","b":"Wall"}},
+    {"name":"Follow","type":"tracker-2d","pos":[530,1516],"params":{"tracks":{"version":1,"reference":1001,"points":[{"name":"Trim","enabled":true,"keys":[{"frame":1001,"at":[88,120]}]}]}},"inputs":{"in":"Plate"}}
+  ],
+  "notes": [
+    {"label":"1. Build the panel","colour":"#344f65","nodes":["Alloy","Trim","Rim","Stripe","Rule","Unit","Label","Serial","CleanFace"]},
+    {"label":"2. Add marker and movement","colour":"#674534","nodes":["Marker","Marked","Slide","Wall","Plate"]},
+    {"label":"3. Track and repair","colour":"#21524e","nodes":["Follow"]}
+  ],
+  "view": ["Follow","Plate"],
+  "frame": 1001
+}

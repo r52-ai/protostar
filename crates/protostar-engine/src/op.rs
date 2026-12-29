@@ -142,6 +142,19 @@ pub trait Op: Send + Sync {
     /// What the output is at `ctx.frame`, from the inputs' descriptions.
     fn info(&self, ctx: &Ctx<'_>, inputs: &[Option<&ImageInfo>]) -> Result<ImageInfo>;
 
+    /// Optional per-evaluation operation. Build immutable render data once
+    /// before planning input times, then share it across all tiles.
+    fn prepare_frame(&self, _ctx: &Ctx<'_>) -> Result<Option<std::sync::Arc<dyn Op>>> {
+        Ok(None)
+    }
+
+    /// Additional (input index, frame) pairs, appended after ordinary
+    /// inputs and the optional adjacent frame. The normal graph walk
+    /// resolves, caches and bounds requests for these samples.
+    fn extra_frames(&self) -> &[(usize, f64)] {
+        &[]
+    }
+
     /// The frame asked of input `input`: `ctx.source_frame` unless this is a
     /// time node.
     fn input_frame(&self, ctx: &Ctx<'_>, input: usize) -> f64 {

@@ -5,7 +5,7 @@ category = "filter"
 label = "Defocus"
 summary = "{mode}, {size} px"
 quick = ["mode", "size", "focus"]
-aka = ["Defocus", "ZDefocus", "Camera Lens Blur", "Lens Blur", "Depth of field", "Bokeh"]
+aka = ["Defocus", "ZDefocus", "Camera Lens Blur", "Lens Blur", "Depth of field", "Bokeh", "Optical defocus", "Aperture", "Anamorphic"]
 lesson = "lesson.md"
 
 [ports.inputs]
@@ -34,7 +34,7 @@ max = 64.0
 unit = "px"
 label = "Size"
 term = "defocus, size"
-tip = "The radius of the disc a point of light becomes, in pixels. By depth, that of something very far away."
+tip = "The long radius of a defocused highlight in pixels. By depth, that of something very far away."
 
 [params.focus]
 type = "float"
@@ -56,6 +56,56 @@ label = "Maximum"
 term = "maximum"
 tip = "The largest disc By depth makes, in pixels. Things very near the camera would otherwise grow without end. Lower is faster."
 
+[params.aperture]
+type = "enum"
+options = ["circle", "blades"]
+option_labels = ["Circle", "Blades"]
+default = "circle"
+animatable = false
+label = "Aperture"
+term = "iris shape"
+tip = "The outline of an out-of-focus point of light. Choose Blades to shape its corners."
+
+[params.blades]
+type = "int"
+default = 6
+min = 3.0
+max = 12.0
+range = [3.0, 12.0]
+animatable = false
+label = "Blade count"
+term = "blade count"
+tip = "Number of sides on the aperture. Six makes a hexagon."
+
+[params.roundness]
+type = "float"
+default = 0.0
+min = 0.0
+max = 1.0
+range = [0.0, 1.0]
+label = "Roundness"
+term = "blade curvature"
+tip = "0 gives straight blades. 1 rounds the aperture into a circle before the aspect is applied."
+
+[params.rotation]
+type = "float"
+default = 0.0
+range = [-180.0, 180.0]
+unit = "°"
+label = "Rotation"
+term = "blade angle"
+tip = "Clockwise degrees from the top vertex. A circle looks the same at every rotation."
+
+[params.aspect]
+type = "float"
+default = 1.0
+min = 0.25
+max = 4.0
+range = [0.25, 2.0]
+label = "Iris aspect"
+term = "anamorphic bokeh"
+tip = "Width divided by height before the blade cut. Try 0.5 for a tall oval or 2 for a wide oval. Size stays the long radius."
+
 [params.depth_layer]
 type = "string"
 default = "depth"
@@ -64,7 +114,6 @@ label = "Depth layer"
 term = "depth channel"
 tip = "The layer that says how far away each pixel is. Taken from the depth input, or the main input when that isn't connected."
 layers_of = ["depth", "in"]
-section = "More"
 
 [shared]
 scope = true
